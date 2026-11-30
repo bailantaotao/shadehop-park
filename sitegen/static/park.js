@@ -4,6 +4,10 @@
   "use strict";
   document.dispatchEvent(new CustomEvent("shadehop:favs"));  // show the saved star state
 
+  // Opening a park page is a park_open, same as opening its card on the map.
+  var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[nwro][0-9]+)\//) || [])[1];
+  if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId });
+
   // ------------------------------------------------------------- share
   var status = document.getElementById("copyStatus");
   var shareBtn = document.getElementById("shareLink");
@@ -33,6 +37,7 @@
   }
   if (shareBtn) {
     shareBtn.addEventListener("click", function () {
+      if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: parkId });
       var url = shareBtn.dataset.url;
       // Phones: the system share sheet (LINE, Messages...); elsewhere copy the link.
       if (navigator.share) {

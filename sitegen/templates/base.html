@@ -69,25 +69,11 @@
   {% endblock %}
   <p><a href="{{ root }}about-us/">關於我們</a> · <a href="{{ root }}about/">資料與方法</a> · <a href="{{ root }}terms/">使用條款與隱私權</a> · <a href="{{ root }}llms.txt">給 AI 的資料說明（llms.txt）</a> · 資料版本 {{ (meta.generated_from_osm_base or '')[:10] }}</p>
 </footer>
+{# Anonymous usage counting (docs/TRACKING.md): loaded before the page scripts so they can call
+   ShadeHopTrack; it also sends the home page's landing count itself. #}
+<script src="{{ root }}{{ asset('static/track.js') }}"></script>
 {% block scripts %}{% endblock %}
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("{{ root }}sw.js").catch(function () {}); });</script>
 {% if CF_BEACON_TOKEN %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": {{ CF_BEACON_TOKEN | tojson }}}'></script>{% endif %}
-{# Anonymous landing count (docs/TRACKING.md): home page only, and only when the visit came from
-   somewhere - a UTM-tagged link (e.g. via /go/<channel>) or another site. No cookies, nothing
-   identifying is sent; the server hashes the connection address with a daily salt. #}
-<script>(function () {
-  if (location.pathname !== "/") return;
-  var q = new URLSearchParams(location.search);
-  var source = q.get("utm_source"), campaign = q.get("utm_campaign") || "";
-  if (!source && document.referrer) {
-    try {
-      var h = new URL(document.referrer).hostname;
-      if (h && h !== location.hostname) source = h.replace(/^www\./, "");
-    } catch (e) {}
-  }
-  if (!source || !navigator.sendBeacon) return;
-  var body = JSON.stringify({ event: "landing", source: source, campaign: campaign });
-  navigator.sendBeacon("{{ root }}api/track", new Blob([body], { type: "application/json" }));
-})();</script>
 </body>
 </html>

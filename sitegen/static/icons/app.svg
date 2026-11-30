@@ -1,12 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- ShadeHop app icon: a slide carrying a kid out of the sun's corner and into the shade. -->
+  <!-- ShadeHop: a tower whose corner follows the sun, and a slide sitting in its shadow. -->
   <defs><clipPath id="t"><rect width="512" height="512" rx="112"/></clipPath></defs>
   <g clip-path="url(#t)">
-    <rect width="512" height="512" fill="#1f6f5c"/>
+    <rect width="512" height="512" fill="#2a8a70"/>
     <circle cx="478" cy="34" r="150" fill="#f4c542"/>
-    <ellipse cx="332" cy="462" rx="250" ry="92" fill="#154f42"/>
-    <path d="M114 150V408M170 150V408M114 214H170M114 278H170M114 342H170" stroke="#8fd9b6" stroke-width="18" stroke-linecap="round" fill="none"/>
-    <path d="M142 150C276 150 246 386 442 398" stroke="#ffffff" stroke-width="64" stroke-linecap="round" fill="none"/>
-    <circle cx="268" cy="262" r="34" fill="#f4c542" stroke="#1f6f5c" stroke-width="14"/>
+    <!-- tower: top-right corner is an arc 22px outside the sun -->
+    <path d="M296 540V150H351A172 172 0 0 0 520 201V540Z" fill="#e9f3ee"/>
+    <g fill="#9cc7b7">
+      <rect x="322" y="176" width="34" height="38" rx="5"/>
+      <rect x="322" y="240" width="34" height="38" rx="5"/><rect x="380" y="240" width="34" height="38" rx="5"/><rect x="438" y="240" width="34" height="38" rx="5"/>
+      <rect x="322" y="304" width="34" height="38" rx="5"/><rect x="380" y="304" width="34" height="38" rx="5"/><rect x="438" y="304" width="34" height="38" rx="5"/>
+      <rect x="322" y="368" width="34" height="38" rx="5"/><rect x="380" y="368" width="34" height="38" rx="5"/><rect x="438" y="368" width="34" height="38" rx="5"/>
+      <rect x="322" y="432" width="34" height="38" rx="5"/><rect x="380" y="432" width="34" height="38" rx="5"/><rect x="438" y="432" width="34" height="38" rx="5"/>
+    </g>
+    <!-- slide, drawn before the shadow so the shadow visibly falls across it -->
+    <path d="M118 292L102 452M88 292L72 452M95 330H122M91 370H118M87 410H114" stroke="#8fd9b6" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <path d="M98 290H128L210 418Q220 434 240 434H262" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="166" cy="352" r="24" fill="#f4c542" stroke="#154f42" stroke-width="10"/>
+    <!-- the tower's shadow, cast down and left, away from the sun -->
+    <path d="M296 196L-20 360V540H296Z" fill="#0f3d33" opacity=".45"/>
   </g>
 </svg>

@@ -203,9 +203,9 @@
   };
 
   function osmNote(items) {
-    var text = "涼溜溜家長回報：這裡有兒童遊戲場" + (items.length ? "（遊具：" + items.join("、") + "）" : "") + "。\n" +
+    var text = "ShadeHop 家長回報：這裡有兒童遊戲場" + (items.length ? "（遊具：" + items.join("、") + "）" : "") + "。\n" +
       "公園：" + box.dataset.name + "\n" + box.dataset.url + "\n" +
-      "（使用者在涼溜溜（遮陽公園地圖）送出；請志工確認後以 leisure=playground 標示。）";
+      "（使用者在 ShadeHop 遮陽公園地圖送出；請志工確認後以 leisure=playground 標示。）";
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {  // never leave test notes on the real map
       console.info("[dev] OSM note not sent:", text);
       return Promise.resolve(null);

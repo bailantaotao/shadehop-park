@@ -417,6 +417,9 @@ def build(out: Path = OUT) -> None:
     render("index.html", "index.html", parks=parks, dataset_ld=dataset_ld)
     render("about.html", "about/index.html", dataset_ld=dataset_ld)
     render("terms.html", "terms/index.html")
+    # Without a top-level 404.html, Cloudflare Pages answers every unknown path with the home page and
+    # status 200 (search engines count those as soft 404s). It can be served at any depth: absolute links.
+    (out / "404.html").write_text(env.get_template("404.html").render(**ctx, root="/"))
     shadier = shadier_nearby(parks)
     share_month = date.today().month  # link previews name this month's shadiest time
     for p in parks:

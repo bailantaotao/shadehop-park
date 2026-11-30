@@ -89,6 +89,9 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     ld = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
     assert ld["@type"] == "Playground" and ld["geo"]["latitude"]
     assert "GPTBot" in (out / "robots.txt").read_text()
+    # A real 404 page (Cloudflare Pages otherwise serves the home page with 200), with links that work at any depth.
+    nf = (out / "404.html").read_text()
+    assert 'name="robots" content="noindex"' in nf and 'href="/static/style.css' in nf and "../" not in nf
     terms = (out / "terms" / "index.html").read_text()
     assert "免責聲明" in terms and "隱私權" in terms and "ODbL" in terms and "/terms/" in (out / "sitemap.xml").read_text()
     assert "terms/" in page  # footer link on every page

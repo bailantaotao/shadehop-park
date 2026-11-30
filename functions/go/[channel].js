@@ -71,7 +71,7 @@ async function record(env, request, source, campaign) {
   ).bind(day, visitor).first();
   const cutoff = taipeiDay(new Date(now - KEEP_DAYS * 86400000));
   await db.batch([
-    db.prepare("INSERT INTO events (day, event, source, campaign, park_id, detail, visitor, created_at) VALUES (?, 'go_click', ?, ?, '', '', ?, ?)")
+    db.prepare("INSERT INTO events (day, event, source, campaign, park_id, visitor, created_at) VALUES (?, 'go_click', ?, ?, '', ?, ?)")
       .bind(day, source, campaign, visitor, now.toISOString()),
     db.prepare(`INSERT INTO daily_counts (day, event, source, campaign, total, visitors) VALUES (?, 'go_click', ?, ?, 1, ?)
                 ON CONFLICT (day, event, source, campaign) DO UPDATE SET total = total + 1, visitors = visitors + excluded.visitors`)

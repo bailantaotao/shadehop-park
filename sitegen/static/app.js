@@ -242,15 +242,6 @@
       "</div></div>";
   }
 
-  // Keep the popup clear of the zoom buttons (top left) and the charger toggle (top right), and never
-  // wider than the map: on a 375px phone 280px plus that padding would push the close button off.
-  function popupOptions() {
-    // The popup box is about 31px wider than its content; 56px on the left clears the zoom/locate buttons.
-    var w = map.getSize().x, max = Math.min(280, w - 100);
-    return { className: "park-pop", minWidth: Math.min(240, max), maxWidth: max,
-      autoPanPaddingTopLeft: L.point(56, 70), autoPanPaddingBottomRight: L.point(8, 24) };
-  }
-
   var TICK_ZOOM = 14;
   var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.2l5 5 10-10.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var tickMode = null;
@@ -259,7 +250,7 @@
   // what was hit and which dot the open card belongs to. Canvas dots cannot animate, hence the copy.
   var looks = {}, redrawing = false, popupSel = null, selMarker = null, selShown = null, selKey = null;
   function selectedId() {
-    if (!phone.matches) return popupSel;
+    if (!phone.matches) return panelOpen() ? state.selected : null;
     var sp = document.getElementById("sheetPark");
     return sp && !sp.hidden ? state.selected : null;
   }
@@ -291,9 +282,6 @@
     if (tickMode !== null && t !== tickMode) drawMarkers();
   });
   function drawMarkers() {
-    // Redrawing replaces every marker, which would close an open popup; reopen it afterwards.
-    var open = null;
-    Object.keys(markers).forEach(function (id) { if (markers[id].isPopupOpen()) open = id; });
     redrawing = true;
     markerLayer.clearLayers();
     markers = {};
@@ -329,19 +317,22 @@
       }
       m.options.bubblingMouseEvents = false;  // a tap on a park is not a tap on the empty map
       if (!looks[p.id]) looks[p.id] = { ll: ll, r: m.options.radius, fill: m.options.fillColor, stroke: m.options.color, weight: m.options.weight };
-      // Keep the popup clear of the zoom buttons (top left) and the charger toggle (top right) when it opens.
-      if (phone.matches) m.on("click", function () { showPark(f); });
-      else m.bindPopup(function () { return popupHtml(f); }, popupOptions());
+      // A tapped park opens in the bottom sheet (phones) or the side panel (wider screens).
+      m.on("click", function () { showPark(f); });
       m.addTo(markerLayer);
       markers[p.id] = m;
     });
-    if (open && markers[open]) markers[open].openPopup();
     redrawing = false;
     drawSel();
     if (phone.matches && state.selected && !$("#sheetPark").hidden) {
       var sel = state.features.find(function (x) { return x.properties.id === state.selected; });
       if (sel && passes(sel)) parkCard(sel);  // the selected time changed
       else { closePark(); setSheet("peek"); }  // a filter just hid it
+    }
+    if (panelOpen() && state.selected) {
+      var cur = state.features.find(function (x) { return x.properties.id === state.selected; });
+      if (cur && passes(cur)) fillPanel(cur);  // the selected time changed
+      else closePanel({ keepFocus: true });  // a filter just hid it
     }
   }
 
@@ -686,7 +677,7 @@
   });
   // ------------------------------------------------------- nearby places
   // 停車 / 廁所 / 超商 / 充電 on a park card: those places around the park, the park in the middle.
-  var nearLayer = L.layerGroup().addTo(map), nearShown = null, parkCache = {};
+  var nearLayer = L.layerGroup().addTo(map), nearShown = null, parkCache = {}, nearRows = [];
   var NEAR = {
     parking: { label: "停車場", icon: "parking" }, toilet: { label: "公廁", icon: "toilet" },
     shop: { label: "便利商店", icon: "store" }, charge: { label: "充電站", icon: "bolt" },
@@ -735,6 +726,9 @@
   }
   function clearNear() {
     nearLayer.clearLayers();
+    nearRows = [];
+    var pn = document.getElementById("panelNear");
+    if (pn) { pn.hidden = true; pn.innerHTML = ""; }
     if (!nearShown) return;
     nearShown = null;
     document.querySelectorAll("[data-near][aria-pressed=true]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
@@ -742,7 +736,7 @@
   // A tile expands its kind to every place nearby; tapping it again goes back to the overview.
   function showNear(btn) {
     var id = btn.dataset.park, kind = btn.dataset.near;
-    if (nearShown === id + "|" + kind) { phone.matches ? nearFor(id, "all", { fit: false }) : clearNear(); return; }
+    if (nearShown === id + "|" + kind) { phone.matches || panelOpen() ? nearFor(id, "all", { fit: false }) : clearNear(); return; }
     btn.classList.add("busy");
     nearFor(id, kind, { fit: true }).then(function () { btn.classList.remove("busy"); });
   }
@@ -769,7 +763,7 @@
       nearShown = id + "|" + kind;
       if (kind !== "all") document.querySelectorAll('[data-near="' + kind + '"][data-park="' + CSS.escape(id) + '"]').forEach(function (b) { b.setAttribute("aria-pressed", "true"); });
       var c = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), area = d.region ? d.region.city + (d.region.district !== d.region.city ? d.region.district : "") : "";
-      var pts = [c];
+      var pts = [c], cover = panelCover(), rows = [];
       items.forEach(function (it) {
         var x = it.x, k = it.k, ll = L.latLng(x.location.lat, x.location.lng), fast = x.speed === "fast" || x.speed === "both";
         var icon = k === "charge" ? (fast ? "bolt" : "plug") : NEAR[k].icon;
@@ -785,29 +779,36 @@
         var go = function (href, label, primary) {
           return '<a class="pp-btn' + (primary ? " primary" : "") + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + label + "</a>";
         };
-        var btns = lot ? (x.google_place_id ? go(placeLink(x, k, area), "在 Google 地圖開啟", true)
-            : nameless ? go(placeLink({ name: d.name + " 附近停車場", location: x.location }, k, area), "搜尋附近停車場", true)
-            : go(placeRoute(x, k, area), "導航", true))
-          : go(placeRoute(x, k, area), "導航", true) + (placeName(x, k) !== NEAR[k].label ? go(placeLink(x, k, area), "在 Google 地圖查看") : "");
-        L.marker(ll, { pane: "near", keyboard: true, title: placeName(x, k) + " " + x.distance_m + "m", icon: L.divIcon({ className: "near-mk " + k + (fast ? " fast" : ""),
+        // The main link for this place, as the map popup words it and as the panel row does (shorter).
+        var main = lot ? (x.google_place_id ? [placeLink(x, k, area), "在 Google 地圖開啟", "開啟"]
+            : nameless ? [placeLink({ name: d.name + " 附近停車場", location: x.location }, k, area), "搜尋附近停車場", "搜尋"]
+            : [placeRoute(x, k, area), "導航", "導航"])
+          : [placeRoute(x, k, area), "導航", "導航"];
+        var btns = go(main[0], main[1], true) +
+          (!lot && placeName(x, k) !== NEAR[k].label ? go(placeLink(x, k, area), "在 Google 地圖查看") : "");
+        var mk = L.marker(ll, { pane: "near", keyboard: true, title: placeName(x, k) + " " + x.distance_m + "m", icon: L.divIcon({ className: "near-mk " + k + (fast ? " fast" : ""),
           html: '<span class="near-in">' + I(icon) + "<b>" + x.distance_m + "m</b></span>", iconSize: [0, 0], iconAnchor: [0, 0] }) })
           .bindPopup('<div class="near-pop"><strong>' + esc(title) + "</strong>" +
             (sub ? '<span class="muted">' + esc(sub) + "</span>" : "") +
             '<div class="near-btns">' + btns + "</div></div>",
-            { className: "near-popup", closeButton: false, autoPanPaddingTopLeft: L.point(16, overlayBottom() + 12),
+            { className: "near-popup", closeButton: false, autoPanPaddingTopLeft: L.point(16 + cover, overlayBottom() + 12),
               autoPanPaddingBottomRight: L.point(16, phone.matches ? sheetMetrics().half + 16 : 16) })
           .addTo(nearLayer);
+        rows.push({ mk: mk, k: k, fast: fast, icon: icon, title: nameless ? "停車場" : title, x: x, href: main[0], go: main[2],
+          sub: lot ? (sub ? sub + "・" : "") + "離公園 " + x.distance_m + "m" : sub });
       });
       // Fit them into the strip of map the floating chips and the sheet leave open. The overview only
       // zooms out when a place would be off screen; it never zooms in past where the park put it.
       var mapBox = map.getContainer().getBoundingClientRect();
       var top = $(".controls").getBoundingClientRect().bottom - mapBox.top + 24;
       var bottom = phone.matches ? mapBox.bottom - (window.innerHeight - sheetMetrics().half) + 24 : 40;
-      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
+      // `cover` is the part of the map a floating side panel hides (0 when the panel sits beside the map).
+      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40 + cover, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
+      if (panelOpen()) renderNearList(id, kind, rows);
       if (opt.fit) { pad.maxZoom = 18; map.fitBounds(b, pad); return; }
       // Measure against where the park's zoom-in lands, not a frame of its animation.
       var check = function () {
-        var z = map.getBoundsZoom(b, false, L.point(110, Math.max(40, top) + Math.max(40, bottom)));
+        var z = map.getBoundsZoom(b, false, L.point(110 + cover, Math.max(40, top) + Math.max(40, bottom)));
         if (z < map.getZoom()) centreOn(c, Math.floor(z));
       };
       if (map._animatingZoom) map.once("zoomend", check); else check();
@@ -815,6 +816,132 @@
       if (kind !== "all") mapToast("暫時載入不到附近設施，請稍後再試");
     });
   }
+
+  // ------------------------------------------------------ desktop park panel
+  // Wider screens: a tapped park opens in a panel beside the map instead of a popup on top of it, so the
+  // card can never cover the parking, toilet, shop and charger pins it asks the map to show. The same
+  // card the phone sheet shows; the places it lists get a row each, lit together with their pin.
+  var parkPanel = document.getElementById("parkPanel"), stage = document.getElementById("mapStage"), panelHtml = "";
+  function panelOpen() { return !!parkPanel && !phone.matches && !parkPanel.hidden; }
+  // Pixels of the map's left edge that a floating panel hides (0 when the panel sits beside the map).
+  function panelCover() {
+    if (!panelOpen()) return 0;
+    var p = parkPanel.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+    return Math.max(0, Math.min(p.right, m.right) - Math.max(p.left, m.left));
+  }
+  function fillPanel(f) {
+    var box = document.createElement("div");
+    box.innerHTML = popupHtml(f);
+    var head = box.querySelector(".pp-head");
+    head.remove();
+    var html = head.outerHTML + "|" + box.innerHTML;
+    if (html === panelHtml) return;  // nothing changed: keep focus and scroll where they are
+    panelHtml = html;
+    $("#panelHead").innerHTML = head.outerHTML + '<button type="button" class="panel-close" aria-label="關閉這座公園">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
+    $("#panelBody").innerHTML = box.innerHTML;
+  }
+  function openPanel(f) {
+    var id = f.properties.id, fresh = parkPanel.hidden;
+    if (nearShown && nearShown.split("|")[0] !== id) clearNear();
+    state.selected = id;
+    panelHtml = "";
+    fillPanel(f);
+    parkPanel.hidden = false;
+    if (fresh) {
+      parkPanel.classList.remove("opening"); void parkPanel.offsetWidth; parkPanel.classList.add("opening");
+      map.invalidateSize({ pan: false });  // the map just lost the panel's width
+    }
+    parkPanel.scrollTop = 0;
+    centreOn(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), Math.max(map.getZoom(), PARK_ZOOM));
+    render(true);
+    drawSel();
+    if (!nearShown || nearShown.split("|")[0] !== id) nearFor(id, "all", { fit: false });
+    parkPanel.focus({ preventScroll: true });
+  }
+  function closePanel(opt) {
+    if (parkPanel.hidden) return;
+    var hadFocus = parkPanel.contains(document.activeElement);
+    clearNear();
+    parkPanel.hidden = true; panelHtml = "";
+    state.selected = null; popupSel = null;
+    map.invalidateSize({ pan: false });  // the map gets the panel's width back
+    drawSel(); render(true);
+    if (hadFocus && !(opt && opt.keepFocus)) map.getContainer().focus({ preventScroll: true });
+  }
+  // The places on the map, one row each. A row and its pin light up together, whichever is pointed at.
+  function litNear(i, on, scroll) {
+    var r = nearRows[i];
+    if (!r) return;
+    var el = r.mk.getElement();
+    if (el) el.classList.toggle("near-hl", on);
+    r.mk.setZIndexOffset(on ? 1000 : 0);
+    var row = document.querySelector('#panelNear .near-row[data-i="' + i + '"]');
+    if (row) { row.classList.toggle("on", on); if (on && scroll) row.scrollIntoView({ block: "nearest" }); }
+  }
+  function renderNearList(id, kind, rows) {
+    var pn = $("#panelNear");
+    nearRows = rows;
+    pn.innerHTML = '<div class="panel-near-head"><h2 id="panelNearTitle">' + (kind === "all" ? "附近設施" : "附近的" + NEAR[kind].label) + "</h2>" +
+      (kind === "all" ? "" : '<button type="button" class="link" data-near-all="' + esc(id) + '">看全部設施</button>') + "</div>" +
+      '<ul class="near-list">' + rows.map(function (r, i) {
+        return '<li class="near-row ' + r.k + (r.fast ? " fast" : "") + '" data-i="' + i + '">' +
+          '<button type="button" class="near-main"><span class="near-ico">' + I(r.icon) + '</span><span class="near-txt"><b>' + esc(r.title) + "</b>" +
+          (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></button>" +
+          '<a class="near-go" href="' + esc(r.href) + '" target="_blank" rel="noopener" aria-label="' + esc(r.go + "：" + r.title) + '">' + r.go + "</a></li>";
+      }).join("") + "</ul>";
+    pn.hidden = false;
+    rows.forEach(function (r, i) {
+      r.mk.on("mouseover", function () { litNear(i, true, true); });
+      r.mk.on("mouseout", function () { litNear(i, false); });
+    });
+    $("#panelStatus").textContent = "地圖上顯示 " + rows.length + " 個" + (kind === "all" ? "附近設施" : NEAR[kind].label);
+  }
+  parkPanel.addEventListener("click", function (e) {
+    if (e.target.closest(".panel-close")) { closePanel(); return; }
+    var nb = e.target.closest("[data-near]"), all = e.target.closest("[data-near-all]"), go = e.target.closest("[data-goto]"),
+      j = e.target.closest("[data-jump]"), main = e.target.closest(".near-main");
+    if (nb) { showNear(nb); return; }
+    if (all) { nearFor(all.dataset.nearAll, "all", { fit: false }); return; }
+    if (go) { e.preventDefault(); focusPark(go.dataset.goto); return; }
+    if (j) { e.preventDefault(); state.slot = Number(j.dataset.jump); $("#slot").value = state.slot; atNow = false; render(); return; }
+    if (main) { var r = nearRows[Number(main.closest(".near-row").dataset.i)]; if (r) r.mk.openPopup(); }
+  });
+  ["mouseover", "mouseout"].forEach(function (type) {
+    $("#panelNear").addEventListener(type, function (e) {
+      var row = e.target.closest(".near-row");
+      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      litNear(Number(row.dataset.i), type === "mouseover");
+    });
+  });
+  $("#panelNear").addEventListener("focusin", function (e) { var row = e.target.closest(".near-row"); if (row) litNear(Number(row.dataset.i), true); });
+  $("#panelNear").addEventListener("focusout", function (e) { var row = e.target.closest(".near-row"); if (row) litNear(Number(row.dataset.i), false); });
+  // Whether a popup is open (its element lingers in the page while it fades out, so the DOM cannot say).
+  var popupOn = false;
+  map.on("popupopen", function () { popupOn = true; });
+  map.on("popupclose", function () { popupOn = false; });
+  // Esc steps back one layer: an open popup, then one kind of place back to the overview, then the panel.
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented || !panelOpen() || (e.target.closest && e.target.closest("input, textarea, select"))) return;
+    if (popupOn) { map.closePopup(); return; }
+    var shown = nearShown && nearShown.split("|");
+    if (shown && shown[1] !== "all") { nearFor(shown[0], "all", { fit: false }); return; }
+    closePanel();
+  }, true);
+  // The map fills the window below the filters; it follows them when the weather note or the window changes.
+  function sizeStage() {
+    if (phone.matches) { stage.style.removeProperty("--map-h"); return; }
+    var top = stage.getBoundingClientRect().top + window.scrollY;
+    stage.style.setProperty("--map-h", Math.max(520, window.innerHeight - top - 16) + "px");
+    map.invalidateSize({ pan: false });
+  }
+  sizeStage();
+  window.addEventListener("resize", sizeStage);
+  if (window.ResizeObserver) new ResizeObserver(sizeStage).observe($(".controls"));
+  if (phone.addEventListener) phone.addEventListener("change", function () {
+    if (phone.matches) closePanel({ keepFocus: true });
+    sizeStage();
+  });
 
   // ---------------------------------------------------------------- search
   // By city, park name or district, across all regions (they load on the first keystroke).
@@ -972,19 +1099,12 @@
     var m = markers[id];
     if (!m) return;
     state.selected = id;
-    if (phone.matches) {  // showPark zooms in and centres it above the sheet
-      showPark(state.features.find(function (x) { return x.properties.id === id; }));
-      return;
+    // showPark zooms in and centres the park above the sheet (phones) or beside the panel (wider screens).
+    showPark(state.features.find(function (x) { return x.properties.id === id; }));
+    if (!phone.matches) {  // the list is below the map: bring the map back into view
+      var box = document.getElementById("mapStage").getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight) document.getElementById("mapStage").scrollIntoView({ behavior: "smooth" });
     }
-    // Open the popup once the map has stopped moving: Leaflet skips its auto-pan during a zoom
-    // animation, which left the popup under the zoom/locate buttons on phones.
-    var open = function () { if (markers[id]) markers[id].openPopup(); };
-    var z = Math.max(map.getZoom(), 17), ll = m.getLatLng();
-    if (map.getZoom() === z && map.getCenter().distanceTo(ll) < 1) open();
-    else { map.once("moveend", open); map.setView(ll, z); }
-    var box = document.getElementById("map").getBoundingClientRect();
-    if (box.top < 0 || box.bottom > window.innerHeight) document.getElementById("map").scrollIntoView({ behavior: "smooth" });
-    render(true);
   }
 
   $("#list").addEventListener("click", function (e) {
@@ -1511,9 +1631,14 @@
   // left open between the floating chips and the half sheet.
   var PARK_ZOOM = 17;
   function centreOn(ll, z) {
-    var size = map.getSize(), mapTop = map.getContainer().getBoundingClientRect().top;
-    var top = $(".controls").getBoundingClientRect().bottom - mapTop, bottom = window.innerHeight - sheetMetrics().half - mapTop;
-    var want = L.point(size.x / 2, (top + bottom) / 2);
+    var size = map.getSize(), mapTop = map.getContainer().getBoundingClientRect().top, want;
+    if (phone.matches) {
+      var top = $(".controls").getBoundingClientRect().bottom - mapTop, bottom = window.innerHeight - sheetMetrics().half - mapTop;
+      want = L.point(size.x / 2, (top + bottom) / 2);
+    } else {  // wider screens: the middle of the map that no floating panel covers
+      var cv = panelCover();
+      want = L.point(cv + (size.x - cv) / 2, size.y / 2);
+    }
     var centre = map.unproject(map.project(ll, z).add(size.divideBy(2)).subtract(want), z);
     map.setView(centre, z);
   }
@@ -1602,6 +1727,7 @@
 
   function showPark(f) {
     if (!f) return;
+    if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     state.selected = f.properties.id;
     parkCard(f);  // the park answers the question; the search and area summary step aside

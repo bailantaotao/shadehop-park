@@ -45,7 +45,18 @@
   <div class="banner" id="weather" role="status"></div>
 </div>
 
+{# Wider screens: a tapped park opens in the panel beside the map (like Google Maps), so its card never covers the places around it. Phones use the bottom sheet below instead. #}
+<div class="map-stage" id="mapStage">
+<aside class="park-panel" id="parkPanel" aria-label="公園資訊" tabindex="-1" hidden>
+  <div class="panel-in">
+    <div class="panel-head" id="panelHead"></div>
+    <div class="panel-body" id="panelBody"></div>
+    <section class="panel-near" id="panelNear" aria-labelledby="panelNearTitle" hidden></section>
+    <p class="sr-only" id="panelStatus" role="status" aria-live="polite"></p>
+  </div>
+</aside>
 <div id="map" role="region" aria-label="地圖"></div>
+</div>
 
 {# First visit only (no saved view, no shared link): pick where to start instead of facing all of northern Taiwan. #}
 <section class="map-start" id="mapStart" aria-labelledby="mapStartTitle" hidden>

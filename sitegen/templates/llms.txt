@@ -1,4 +1,4 @@
-# {{ SITE_NAME }}（{{ meta.coverage }}）
+# {{ SITE_NAME }} {{ SITE_KIND }}（{{ meta.coverage }}）
 
 > {{ meta.coverage }}兒童遊戲場的遮陽/避雨資訊：哪些在高架或屋頂下（下雨可玩）、每個月每半小時被大樓陰影遮住多少、最遮陰的時段、附近停車場，以及電動車快充（DC）/慢充（AC）充電站。資料來自 OpenStreetMap（{{ meta.generated_from_osm_base }}），遮陰為模型推估。
 

@@ -1,4 +1,4 @@
-# {{ SITE_NAME }}（{{ meta.coverage }}）— 全部遊戲場
+# {{ SITE_NAME }} {{ SITE_KIND }}（{{ meta.coverage }}）— 全部遊戲場
 
 資料版本：{{ meta.generated_from_osm_base }}（OpenStreetMap）。遮陰為模型推估；距離為直線距離。說明見 {{ site_url }}/llms.txt
 {% for p in parks %}

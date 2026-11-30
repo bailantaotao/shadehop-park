@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- ShadeHop favicon: the app icon reduced to sun and slide so it still reads at 16px. -->
+  <!-- ShadeHop favicon: tower, its shadow and the slide, reduced so it still reads at 16px. -->
   <defs><clipPath id="t"><rect width="64" height="64" rx="15"/></clipPath></defs>
   <g clip-path="url(#t)">
-    <rect width="64" height="64" fill="#1f6f5c"/>
-    <circle cx="61" cy="3" r="22" fill="#f4c542"/>
-    <path d="M13 15C32 15 28 48 54 50" stroke="#ffffff" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <rect width="64" height="64" fill="#2a8a70"/>
+    <circle cx="60" cy="4" r="19" fill="#f4c542"/>
+    <path d="M36 68V18H43A22 22 0 0 0 66 25V68Z" fill="#e9f3ee"/>
+    <path d="M14 36L12 56" stroke="#8fd9b6" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M12 36H17L27 52Q28 54 31 54" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M36 24L-4 45V68H36Z" fill="#0f3d33" opacity=".45"/>
   </g>
 </svg>

@@ -200,9 +200,7 @@ footer p { margin: 0 0 4px; }
   .pp-pill { font-size: 11.5px; padding: 2px 8px; }
   .pp-best { font-size: 12px; margin-bottom: 6px; }
   .pp-grid { gap: 4px; margin-bottom: 8px; }
-  .pp-tile { padding: 4px 2px; font-size: 11px; }
-  .pp-tile span .i { width: 16px; height: 16px; }
-  .pp-tile b { font-size: 12px; }
+  .pp-tile { font-size: 12px; }
   .pp-btn { padding: 5px 8px; font-size: 12.5px; }
 }
 
@@ -324,13 +322,14 @@ footer p { margin: 0 0 4px; }
 .pp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 18px; }
 .pp-name { font-size: 16px; font-weight: 700; }
 .pp-sub { font-size: 12px; color: var(--muted); }
-.pp-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 8px; }
+.pp-pills { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 8px; }
 .pp-pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--chip); }
 .pp-pill.a { background: color-mix(in srgb, var(--a) 18%, var(--surface)); }
-.pp-best { font-size: 13px; margin-bottom: 8px; }
-.pp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-size: 12px; margin-bottom: 10px; }
-.pp-tile { background: var(--chip); border-radius: 8px; padding: 6px 2px; color: var(--muted); }
-a.pp-tile, button.pp-tile { text-decoration: none; border: 1px solid var(--line); font: inherit; width: 100%; cursor: pointer; }
+.pp-best { font-size: 13px; color: var(--muted); }
+.pp-best b { color: var(--text); font-weight: 600; }
+.pp-grid { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; margin-bottom: 10px; }
+.pp-tile { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); border-radius: 999px; padding: 0 10px; min-height: 36px; color: var(--muted); }
+a.pp-tile, button.pp-tile { text-decoration: none; border: 1px solid var(--line); font: inherit; cursor: pointer; }
 a.pp-tile:focus-visible, button.pp-tile:focus-visible { border-color: var(--accent); }
 @media (hover: hover) { a.pp-tile:hover, button.pp-tile:hover { border-color: var(--accent); } }  /* no sticky hover after a tap */
 button.pp-tile[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -353,12 +352,23 @@ button.pp-tile.busy { opacity: .6; }
 .near-popup .leaflet-popup-content-wrapper, .near-popup .leaflet-popup-tip { background: var(--surface); color: var(--text); }
 .near-popup .leaflet-popup-content-wrapper { border-radius: 14px; }
 .near-popup .leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }
-.pp-tile span { display: block; line-height: 1; margin-bottom: 3px; color: var(--accent); }
-.pp-tile span .i { width: 18px; height: 18px; vertical-align: 0; }
-.pp-tile b { display: block; color: var(--text); font-size: 13px; }
+.pp-tile span { line-height: 1; }
+.pp-tile > .i { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.pp-tile b { color: var(--text); font-weight: 600; }
 .pp-btns { display: flex; gap: 6px; }
 .pp-btn { flex: none; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text) !important; text-decoration: none; text-align: center; cursor: pointer; }
 .pp-btn.primary { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-ink) !important; }
+/* 評論 and 分享 are rarely the reason to open a card: they sit behind ⋯. */
+.pp-more { position: relative; flex: none; }
+.pp-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.pp-more > summary::-webkit-details-marker { display: none; }
+.pp-more > summary .i { width: 20px; height: 20px; }
+.pp-more[open] > summary { border-color: var(--accent); }
+.pp-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 9.5rem; padding: 4px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.16); display: grid; }
+.pp-menu a, .pp-menu button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+  font: inherit; font-size: 14px; color: var(--text); text-decoration: none; text-align: left; cursor: pointer; }
+.pp-menu a:hover, .pp-menu button:hover, .pp-menu a:focus-visible, .pp-menu button:focus-visible { background: var(--chip); }
 
 /* Terms page: tighter list indent on phones */
 .terms ol, .terms ul { padding-left: 1.3em; }
@@ -493,8 +503,7 @@ button.pp-tile.busy { opacity: .6; }
   .panel-body { padding: 4px 16px 4px; }
   .panel-body .pp-pill { font-size: 13px; padding: 3px 10px; }
   .panel-body .pp-best, .panel-body .pp-alt { font-size: 14px; }
-  .panel-body .pp-tile { padding: 8px 2px; font-size: 12.5px; }
-  .panel-body .pp-tile b { font-size: 14px; }
+  .panel-body .pp-tile { min-height: 40px; font-size: 14px; }
   .panel-body .pp-btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
   .panel-near { margin: 6px 16px 18px; padding-top: 12px; border-top: 1px solid var(--line); }
   .panel-near[hidden] { display: none; }
@@ -591,16 +600,16 @@ button.pp-tile.busy { opacity: .6; }
   #map .chg-btn[aria-pressed="true"] { background: var(--chg-fast); border-color: var(--chg-fast); color: #fff; }  /* on: keep the orange, or the white bolt vanishes */
   #map .map-ctl .locate { width: 44px; height: 44px; background: none; color: var(--text); border-radius: 12px; }
   #map .map-ctl.leaflet-bar { border-radius: 14px; overflow: hidden; }
-  .timeline-toolbar .timebar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 8px; }
+  .timeline-toolbar .timebar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; }
   .timebar .date-pick { display: inline-flex; position: relative; }
   .timebar .date-btn { display: inline-flex; align-items: center; }
   .timebar .date-pick input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
     opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
   .timebar .date-pick:focus-within .date-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .timeline-toolbar .timebar output { grid-area: 1 / 2; justify-self: start; text-align: left; font-size: 1.125rem; }
-  .timeline-toolbar .timebar #nowBtn { grid-area: 1 / 3; }
-  .timeline-toolbar .timebar #playBtn { grid-area: 1 / 4; }
-  .timeline-toolbar .timebar input[type=range] { grid-area: 2 / 1 / 3 / -1; width: 100%; min-height: 32px; margin: 0; }
+  .timeline-toolbar .timebar output { grid-area: 1 / 2; justify-self: start; text-align: left; font-size: 1.0625rem; min-width: 3em; }
+  .timeline-toolbar .timebar #nowBtn { grid-area: 1 / 4; }
+  .timeline-toolbar .timebar #playBtn { grid-area: 1 / 5; width: 44px; padding: 0; justify-content: center; }
+  .timeline-toolbar .timebar input[type=range] { grid-area: 1 / 3; width: 100%; min-height: 44px; margin: 0; }
   .timeline-toolbar .timebar .chip { min-height: 44px; padding: 0 10px; white-space: nowrap; }
 
   /* Map controls clear the floating panel; the on-map key and empty note move into the sheet head. */
@@ -658,8 +667,10 @@ button.pp-tile.busy { opacity: .6; }
   .pp-src { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
   .sheet-park .pp-pill { font-size: 13px; padding: 3px 10px; }
   .sheet-park .pp-best, .sheet-park .pp-alt { font-size: 14px; }
-  .sheet-park .pp-tile { padding: 8px 2px; font-size: 12.5px; }
-  .sheet-park .pp-tile b { font-size: 14px; }
+  .sheet-park .pp-tile { min-height: 40px; font-size: 14px; }
+  .sheet-park .pp-grid { margin-bottom: 12px; }
+  .sheet-park .pp-btn { min-width: 44px; }
+  .sheet-park:not([hidden]) { border-bottom: 0; }
   .sheet-park .pp-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
   .sheet-body .listbar { margin-top: 4px; }
   .sheet-body footer { padding: 16px 4px 8px; }

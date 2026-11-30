@@ -270,10 +270,8 @@
     var sp = document.getElementById("sheetPark");
     return sp && !sp.hidden ? state.selected : null;
   }
-  function drawSel() {
-    if (redrawing) return;
-    var id = selectedId(), lk = id && looks[id];
-    if (!lk) { if (selMarker) map.removeLayer(selMarker); selMarker = selShown = null; return; }
+  // A park's marker, enlarged: html and scale for a copy drawn on top of the real one.
+  function liftedLook(lk) {
     var d, inner;
     if (lk.html) { d = lk.size; inner = lk.html; }
     else if (lk.disc) { d = lk.size; inner = '<span class="' + lk.cls + '" style="width:' + d + 'px;height:' + d + 'px"></span>'; }
@@ -281,7 +279,15 @@
       d = 2 * lk.r + lk.weight;
       inner = '<span class="sel-dot" style="width:' + d + "px;height:" + d + "px;background:" + lk.fill + ";border:" + lk.weight + "px solid " + lk.stroke + '"></span>';
     }
-    var scale = lk.html ? 1.4 : lk.disc ? 1.5 : Math.max(1.7, 20 / d), box = Math.ceil(d * scale) + 12;
+    var scale = lk.html ? 1.4 : lk.disc ? 1.5 : Math.max(1.7, 20 / d);
+    return { inner: inner, scale: scale, box: Math.ceil(d * scale) + 12 };
+  }
+  function drawSel() {
+    if (redrawing) return;
+    var id = selectedId(), lk = id && looks[id];
+    if (!lk) { if (selMarker) map.removeLayer(selMarker); selMarker = selShown = null; return; }
+    if (hoverId === id) hoverPark(null);
+    var lf = liftedLook(lk), inner = lf.inner, scale = lf.scale, box = lf.box;
     var key = id + "|" + lk.ll + "|" + inner + scale;
     if (selMarker && selKey === key) return;  // unchanged: leave it, so a running pop is not cut short
     if (selMarker) map.removeLayer(selMarker);
@@ -290,6 +296,21 @@
       className: "mk-sel" + (selShown === id ? "" : " pop"), iconSize: [box, box], iconAnchor: [box / 2, box / 2],
       html: '<span class="mk-sel-in" style="--s:' + scale.toFixed(2) + '">' + inner + "</span>" }) }).addTo(map);
     selShown = id;
+  }
+  // Wider screens: pointing at a park in the list beside the map lifts its marker the same way, so the
+  // parent sees where it is before choosing it.
+  var hoverMarker = null, hoverId = null;
+  function hoverPark(id) {
+    if (id === hoverId) return;
+    if (hoverMarker) { map.removeLayer(hoverMarker); hoverMarker = null; }
+    hoverId = null;
+    var lk = id && id !== selectedId() && looks[id];
+    if (!lk) return;
+    var lf = liftedLook(lk);
+    hoverMarker = L.marker(lk.ll, { interactive: false, keyboard: false, zIndexOffset: 2900, icon: L.divIcon({
+      className: "mk-sel mk-hover pop", iconSize: [lf.box, lf.box], iconAnchor: [lf.box / 2, lf.box / 2],
+      html: '<span class="mk-sel-in" style="--s:' + lf.scale.toFixed(2) + '">' + lf.inner + "</span>" }) }).addTo(map);
+    hoverId = id;
   }
   // True while a finger zooms the map (below): the view changes every frame, so the redraws wait for the end.
   var zoomGesture = false;
@@ -557,6 +578,7 @@
     // moving to the park would otherwise rewrite the list as it slides away.
     if (!(asRows && listHold)) {
       $("#pcount").textContent = $("#count").textContent;
+      if (asRows) hoverPark(null);  // its row is being replaced
       (asRows ? $("#plist") : $("#list")).innerHTML = html;
     }
     document.body.classList.toggle("list-empty", !fs.length && view !== "saved");
@@ -1078,6 +1100,12 @@
       litNear(Number(row.dataset.i), type === "mouseover");
     });
   });
+  // Pointing at (or tabbing to) a park in the list lifts its marker on the map.
+  ["mouseover", "focusin"].forEach(function (type) {
+    $("#plist").addEventListener(type, function (e) { var row = e.target.closest("[data-prow]"); if (row) hoverPark(row.dataset.prow); });
+  });
+  $("#plist").addEventListener("mouseleave", function () { hoverPark(null); });
+  $("#plist").addEventListener("focusout", function (e) { if (!$("#plist").contains(e.relatedTarget)) hoverPark(null); });
   $("#panelNear").addEventListener("focusin", function (e) { var row = e.target.closest(".near-row"); if (row) litNear(Number(row.dataset.i), true); });
   $("#panelNear").addEventListener("focusout", function (e) { var row = e.target.closest(".near-row"); if (row) litNear(Number(row.dataset.i), false); });
   // Whether a popup is open (its element lingers in the page while it fades out, so the DOM cannot say).
@@ -1492,6 +1520,17 @@
   map.whenReady(function () { mapReady = true; if (wantView) { var w = wantView; wantView = null; setView(w); } });
   function setView(v, opt) {
     if (!mapReady) { wantView = v; return; }
+    // Every visit to 已儲存 starts fresh: stars set elsewhere (a park page, another tab) and, while on "now",
+    // the current half hour. Tapping the tab again while on it refreshes it too.
+    if (v === "saved" && !(opt && opt.restore)) {
+      if (atNow) setNow();
+      if (view === "saved") {
+        savedEl.scrollTop = 0;
+        render();
+        if (!phone.matches) fitSaved();
+        return;
+      }
+    }
     if (v === view) return;
     view = v;
     fitPending = false;

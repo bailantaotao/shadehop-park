@@ -297,12 +297,12 @@
     markers = {};
     looks = {};
     // Parks that suit the selected time stand out by size and a white ring, not by colour alone (a larger
-    // disc, drawn last so they sit on top); 還可以 is a smaller amber dot, and 太曬 parks a quiet ring, so a
+    // disc, drawn last so they sit on top); 部分遮陰 is a smaller amber dot, and 太曬 parks a quiet ring, so a
     // midday map of mostly sunny parks is not a wall of red.
     var discs = discMode = map.getZoom() >= DISC_ZOOM;
     var ordered = state.features.filter(passes).map(function (f) {
       // Parks with unconfirmed equipment look like any other: parents read the map for shade. The card
-      // still says 遊具待確認, and the 確定有遊戲場 filter hides them.
+      // still says 遊具待確認, and the 遊具已確認 filter hides them.
       var p = f.properties, cls = verdict(shadeAt(f)).cls;
       return { f: f, cls: cls, rank: cls === "hi" ? 5 : p.rain === true ? 3 : cls === "mid" ? 2 : 1 };
     }).sort(function (a, b) { return a.rank - b.rank; });
@@ -310,7 +310,7 @@
       var f = o.f, p = f.properties, cls = o.cls, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], m;
       var rain = p.rain === true;
       if (Favs.has(p.id)) {
-        // A saved park is a star instead of a dot: same colour (適合 / 還可以 / 太曬), so the answer still reads.
+        // A saved park is a star instead of a dot: same colour (適合 / 部分遮陰 / 太曬), so the answer still reads.
         var star = starHtml(cls);
         m = L.marker(ll, { title: p.name + "（已儲存）", zIndexOffset: 2000, icon: L.divIcon({
           className: "mk-star-wrap", html: star, iconSize: [STAR_SIZE, STAR_SIZE], iconAnchor: [STAR_SIZE / 2, STAR_SIZE / 2] }) });
@@ -326,7 +326,7 @@
       } else if (cls === "lo") {
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : css("--lo"), weight: rain ? 3 : 1.5, fillColor: css("--surface"), fillOpacity: .9 });
       } else {
-        // 還可以, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
+        // 部分遮陰, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
         var mid = cls === "mid";
         m = L.circleMarker(ll, { radius: rain ? 9 : mid ? 7 : 6, color: rain ? css("--a") : mid ? "#6b5000" : css("--surface"),
           weight: rain ? 3 : 1.5, fillColor: css(cls === "night" ? "--muted" : "--" + cls), fillOpacity: cls === "night" ? .85 : 1 });
@@ -558,7 +558,7 @@
 
   // No park in view matches: say which filters are on (each removable), when shade comes back, and
   // the nearest match outside the view.
-  var FILTER_LABEL = { rain: "下雨可玩", shade: "這個時間有遮陰", confirmed: "確定有遊戲場", parking: "停車 ≤ 300m",
+  var FILTER_LABEL = { rain: "下雨可玩", shade: "此時有遮陰", confirmed: "遊具已確認", parking: "停車 ≤ 300m",
     fast: CHARGER_R + "m 內有快充", slow: CHARGER_R + "m 內有慢充", toilet: "附近有廁所" };
   // Next half-hour today with shade for some park in view (other filters kept), or -1.
   function nextShadeSlot() {
@@ -703,7 +703,7 @@
   function setSort(mode) {
     state.sort = mode;
     document.querySelectorAll("[data-sort]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sort === mode)); });
-    $("#sortNote").textContent = mode === "near" ? "依離你的直線距離排序" : "推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多";
+    $("#sortNote").textContent = mode === "near" ? "依離你的直線距離排序" : "推薦順序：下雨可玩 → 遊具已確認 → 此時遮陰多";
     render(true);
   }
   document.querySelectorAll("[data-sort]").forEach(function (b) {
@@ -1268,9 +1268,9 @@
           ico = "rain"; msg = where.district + "未來 3 小時降雨機率 " + w.pop + "%" + (w.weather ? "（" + w.weather + "）" : "") + "。";
           if (!filters.rain) undo = '<button type="button" class="link" data-set="rain">只看下雨可玩的公園</button>';
         } else if (w.uv !== null && w.uv >= 6) {
-          ico = "sun"; msg = where.district + "今天紫外線指數 " + w.uv + "，挑標示「適合」的公園比較不會曬。";
+          ico = "sun"; msg = where.district + "紫外線指數 " + w.uv;
         }
-        $("#weather").innerHTML = msg ? I(ico) + esc(msg + "（天氣：中央氣象署）") + (undo ? " " + undo : "") : "";
+        $("#weather").innerHTML = msg ? I(ico) + esc(msg + (rainy ? "（天氣：中央氣象署）" : " · 中央氣象署")) + (undo ? " " + undo : "") : "";
         render();
       }).catch(function () {
         $("#weather").textContent = "暫時查不到天氣，這次沒有降雨和紫外線提醒。";
@@ -1384,7 +1384,7 @@
       return;
     }
     // Grouped by how the park suits the selected time, best shade first: the top of the page is where to go.
-    var GROUPS = [["hi", "現在適合"], ["mid", "現在還可以"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
+    var GROUPS = [["hi", "現在適合"], ["mid", "現在部分遮陰"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
     var groups = { hi: [], mid: [], lo: [], weak: [] };
     fs.forEach(function (f) {
       var c = verdict(shadeAt(f)).cls;
@@ -1736,7 +1736,7 @@
     options: { position: "bottomleft" },
     onAdd: function () {
       var box = L.DomUtil.create("div", "map-key");
-      box.innerHTML = '<span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>還可以</span><span><i class="dot lo"></i>太曬</span>' +
+      box.innerHTML = '<span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>部分遮陰</span><span><i class="dot lo"></i>太曬</span>' +
         '<span><i class="dot a"></i>下雨可玩</span>';
       box.setAttribute("aria-hidden", "true");  // the same words are in the list cards and popups
       return box;

@@ -244,9 +244,10 @@
       "</div></div>";
   }
 
-  var TICK_ZOOM = 14;
-  var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.2l5 5 10-10.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var tickMode = null;
+  // From this zoom up, parks that suit the time are a larger green disc ringed in white (DOM markers);
+  // further out they would be a heap of DOM icons, so they are canvas dots like the rest.
+  var DISC_ZOOM = 14;
+  var discMode = null;
 
   // The park the parent tapped grows and lifts (a copy of its marker drawn on top), so it is clear
   // what was hit and which dot the open card belongs to. Canvas dots cannot animate, hence the copy.
@@ -261,12 +262,12 @@
     var id = selectedId(), lk = id && looks[id];
     if (!lk) { if (selMarker) map.removeLayer(selMarker); selMarker = selShown = null; return; }
     var d, inner;
-    if (lk.tick) { d = lk.size; inner = '<span class="' + lk.cls + '" style="width:' + d + 'px;height:' + d + 'px">' + TICK_SVG + "</span>"; }
+    if (lk.disc) { d = lk.size; inner = '<span class="' + lk.cls + '" style="width:' + d + 'px;height:' + d + 'px"></span>'; }
     else {
       d = 2 * lk.r + lk.weight;
       inner = '<span class="sel-dot" style="width:' + d + "px;height:" + d + "px;background:" + lk.fill + ";border:" + lk.weight + "px solid " + lk.stroke + '"></span>';
     }
-    var scale = lk.tick ? 1.5 : Math.max(1.7, 20 / d), box = Math.ceil(d * scale) + 12;
+    var scale = lk.disc ? 1.5 : Math.max(1.7, 20 / d), box = Math.ceil(d * scale) + 12;
     var key = id + "|" + lk.ll + "|" + inner + scale;
     if (selMarker && selKey === key) return;  // unchanged: leave it, so a running pop is not cut short
     if (selMarker) map.removeLayer(selMarker);
@@ -280,18 +281,18 @@
   var zoomGesture = false;
   map.on("zoomend", function () {
     if (zoomGesture) return;
-    var t = map.getZoom() >= TICK_ZOOM;
-    if (tickMode !== null && t !== tickMode) drawMarkers();
+    var t = map.getZoom() >= DISC_ZOOM;
+    if (discMode !== null && t !== discMode) drawMarkers();
   });
   function drawMarkers() {
     redrawing = true;
     markerLayer.clearLayers();
     markers = {};
     looks = {};
-    // Parks that suit the selected time stand out (a tick, drawn last so they sit on top); 太曬 parks
-    // are a quiet ring, so a midday map of mostly
-    // sunny parks is not a wall of red. Zoomed far out, ticks would be a heap of DOM icons: dots instead.
-    var ticks = tickMode = map.getZoom() >= TICK_ZOOM;
+    // Parks that suit the selected time stand out by size and a white ring, not by colour alone (a larger
+    // disc, drawn last so they sit on top); 還可以 is a smaller amber dot, and 太曬 parks a quiet ring, so a
+    // midday map of mostly sunny parks is not a wall of red.
+    var discs = discMode = map.getZoom() >= DISC_ZOOM;
     var ordered = state.features.filter(passes).map(function (f) {
       // Parks with unconfirmed equipment look like any other: parents read the map for shade. The card
       // still says 遊具待確認, and the 確定有遊戲場 filter hides them.
@@ -301,12 +302,12 @@
     ordered.forEach(function (o) {
       var f = o.f, p = f.properties, cls = o.cls, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], m;
       var rain = p.rain === true;
-      if (cls === "hi" && ticks) {
-        var size = 26;
+      if (cls === "hi" && discs) {
+        var size = 22;
         m = L.marker(ll, { title: p.name, zIndexOffset: 1000, icon: L.divIcon({
-          className: "mk-hi" + (rain ? " rain" : ""), html: TICK_SVG,
+          className: "mk-hi" + (rain ? " rain" : ""), html: "",
           iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) });
-        looks[p.id] = { ll: ll, tick: true, size: size, cls: "mk-hi" + (rain ? " rain" : "") };
+        looks[p.id] = { ll: ll, disc: true, size: size, cls: "mk-hi" + (rain ? " rain" : "") };
       } else if (cls === "hi") {
         m = L.circleMarker(ll, { radius: 7, color: rain ? css("--a") : "#fff", weight: rain ? 3 : 1.5, fillColor: css("--hi"), fillOpacity: 1 });
       } else if (cls === "lo") {

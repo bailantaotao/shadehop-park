@@ -755,12 +755,9 @@
     return "https://www.google.com/maps/dir/?api=1&destination=" +
       encodeURIComponent(named ? placeName(x, kind) + " " + ((x.official || {}).address || area) : x.location.lat + "," + x.location.lng);
   }
-  // Bottom edge (in map pixels) of what floats over the top of the map: the chips and the night/weather note.
+  // Bottom edge of the floating filters, measured from the top of the map.
   function overlayBottom() {
-    var top = map.getContainer().getBoundingClientRect().top, b = $(".controls").getBoundingClientRect().bottom;
-    var w = document.getElementById("weather");
-    if (w && w.offsetParent && w.textContent.trim()) b = Math.max(b, w.getBoundingClientRect().bottom);
-    return Math.max(0, b - top);
+    return Math.max(0, $(".controls").getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top);
   }
   function clearNear() {
     nearLayer.clearLayers();
@@ -801,7 +798,7 @@
       nearShown = id + "|" + kind;
       if (kind !== "all") document.querySelectorAll('[data-near="' + kind + '"][data-park="' + CSS.escape(id) + '"]').forEach(function (b) { b.setAttribute("aria-pressed", "true"); });
       var c = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), area = d.region ? d.region.city + (d.region.district !== d.region.city ? d.region.district : "") : "";
-      var pts = [c], cover = panelCover(), rows = [];
+      var pts = [c], rows = [];
       items.forEach(function (it) {
         var x = it.x, k = it.k, ll = L.latLng(x.location.lat, x.location.lng), fast = x.speed === "fast" || x.speed === "both";
         var icon = k === "charge" ? (fast ? "bolt" : "plug") : NEAR[k].icon;
@@ -830,7 +827,7 @@
           .bindPopup('<div class="near-pop"><strong>' + esc(title) + "</strong>" +
             (sub ? '<span class="muted">' + esc(sub) + "</span>" : "") +
             '<div class="near-btns">' + btns + "</div></div>",
-            { className: "near-popup", closeButton: false, autoPanPaddingTopLeft: L.point(16 + cover, overlayBottom() + 12),
+            { className: "near-popup", closeButton: false, autoPanPaddingTopLeft: L.point(16, overlayBottom() + 12),
               autoPanPaddingBottomRight: L.point(16, phone.matches ? sheetMetrics().half + 16 : 16) })
           .addTo(nearLayer);
         rows.push({ mk: mk, k: k, fast: fast, icon: icon, title: nameless ? "停車場" : title, x: x, href: main[0], go: main[2], say: main[3],
@@ -839,15 +836,14 @@
       // Fit them into the strip of map the floating chips and the sheet leave open. The overview only
       // zooms out when a place would be off screen; it never zooms in past where the park put it.
       var mapBox = map.getContainer().getBoundingClientRect();
-      var top = $(".controls").getBoundingClientRect().bottom - mapBox.top + 24;
+      var top = overlayBottom() + 24;
       var bottom = phone.matches ? mapBox.bottom - (window.innerHeight - sheetMetrics().half) + 24 : 40;
-      // `cover` is the part of the map a floating side panel hides (0 when the panel sits beside the map).
-      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40 + cover, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
+      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
       if (panelOpen()) renderNearList(id, kind, rows);
       if (opt.fit) { pad.maxZoom = 18; map.fitBounds(b, pad); return; }
       // Measure against where the park's zoom-in lands, not a frame of its animation.
       var check = function () {
-        var z = map.getBoundsZoom(b, false, L.point(110 + cover, Math.max(40, top) + Math.max(40, bottom)));
+        var z = map.getBoundsZoom(b, false, L.point(110, Math.max(40, top) + Math.max(40, bottom)));
         if (z < map.getZoom()) centreOn(c, Math.floor(z));
       };
       if (map._animatingZoom) map.once("zoomend", check); else check();
@@ -860,7 +856,7 @@
   // Wider screens: a tapped park opens in a panel beside the map instead of a popup on top of it, so the
   // card can never cover the parking, toilet, shop and charger pins it asks the map to show. The same
   // card the phone sheet shows; the places it lists get a row each, lit together with their pin.
-  var parkPanel = document.getElementById("parkPanel"), stage = document.getElementById("mapStage"), panelHtml = "", panelFrom = null, panelFromFocus = null;
+  var parkPanel = document.getElementById("parkPanel"), panelHtml = "", panelFrom = null, panelFromFocus = null;
   // The panel always shows the parks in view; opening a park pushes its card in over the list (data-view="detail").
   var panelDetail = document.getElementById("panelDetail"), panelListEl = document.getElementById("panelList"), listScroll = 0;
   // Closing a park puts the map back where it was before the park was opened (unless the map was moved by hand meanwhile).
@@ -881,12 +877,6 @@
   }
   panelDetail.addEventListener("scroll", function () { $("#panelHead").classList.toggle("stuck", panelDetail.scrollTop > 0); }, { passive: true });
   function panelOpen() { return !!parkPanel && !phone.matches && parkPanel.dataset.view === "detail"; }
-  // Pixels of the map's left edge that a floating panel hides (0 when the panel sits beside the map).
-  function panelCover() {
-    if (!panelOpen()) return 0;
-    var p = parkPanel.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
-    return Math.max(0, Math.min(p.right, m.right) - Math.max(p.left, m.left));
-  }
   function fillPanel(f) {
     var box = document.createElement("div");
     box.innerHTML = popupHtml(f);
@@ -1047,29 +1037,14 @@
     if (shown && shown[1] !== "all") { nearFor(shown[0], "all", { fit: false }); return; }
     closePanel();
   }, true);
-  // The map fills the window below the filters; it follows them when the weather note or the window changes.
-  // The floor keeps the map usable on short laptop screens, where the page scrolls a little instead.
-  var STAGE_MIN = 420, stageH = 0;
-  function sizeStage() {
-    if (phone.matches) { stage.style.removeProperty("--map-h"); stageH = 0; return; }
-    var top = stage.getBoundingClientRect().top + window.scrollY;
-    var h = Math.round(Math.max(STAGE_MIN, window.innerHeight - top - 16));
-    if (h === stageH) return;
-    stageH = h;
-    stage.style.setProperty("--map-h", h + "px");
-    map.invalidateSize({ pan: false });
-  }
-  sizeStage();
-  window.addEventListener("resize", sizeStage);
-  window.addEventListener("load", sizeStage);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeStage);
+  // A weather message or wrapping toolbar can resize the map without a window resize.
   if (window.ResizeObserver) {
-    var ro = new ResizeObserver(sizeStage);
-    [$("header.top"), $(".controls")].forEach(function (el) { if (el) ro.observe(el); });
+    new ResizeObserver(function () {
+      if (!phone.matches) map.invalidateSize({ pan: false });
+    }).observe(map.getContainer());
   }
   if (phone.addEventListener) phone.addEventListener("change", function () {
     if (phone.matches) closePanel({ keepFocus: true });
-    sizeStage();
     render();  // the other list (cards in the sheet, rows in the panel)
   });
 
@@ -1141,11 +1116,9 @@
     } else if (li.dataset.region) {
       var r = state.regions.find(function (x) { return x.id === li.dataset.region; });
       if (r) map.fitBounds(regionBounds(r));
-      document.getElementById("map").scrollIntoView({ behavior: "smooth" });
     } else if (li.dataset.district || li.dataset.group) {
       var fs = li.dataset.group ? resultsEl._groups[Number(li.dataset.group)] : resultsEl._districts[li.dataset.district].fs;
       map.fitBounds(L.latLngBounds(fs.map(function (f) { return [f.geometry.coordinates[1], f.geometry.coordinates[0]]; })).pad(0.2), { maxZoom: 17 });
-      document.getElementById("map").scrollIntoView({ behavior: "smooth" });
     } else {
       return;
     }
@@ -1231,10 +1204,6 @@
     state.selected = id;
     // showPark zooms in and centres the park above the sheet (phones) or beside the panel (wider screens).
     showPark(state.features.find(function (x) { return x.properties.id === id; }));
-    if (!phone.matches) {  // the list is below the map: bring the map back into view
-      var box = document.getElementById("mapStage").getBoundingClientRect();
-      if (box.top < 0 || box.bottom > window.innerHeight) document.getElementById("mapStage").scrollIntoView({ behavior: "smooth" });
-    }
   }
 
   // "clear this filter" and "go to that park" links, in the empty-list help of both lists.
@@ -1911,14 +1880,9 @@
   // left open between the floating chips and the half sheet.
   var PARK_ZOOM = 17;
   function centreOn(ll, z) {
-    var size = map.getSize(), mapTop = map.getContainer().getBoundingClientRect().top, want;
-    if (phone.matches) {
-      var top = $(".controls").getBoundingClientRect().bottom - mapTop, bottom = window.innerHeight - sheetMetrics().half - mapTop;
-      want = L.point(size.x / 2, (top + bottom) / 2);
-    } else {  // wider screens: the middle of the map that no floating panel covers
-      var cv = panelCover();
-      want = L.point(cv + (size.x - cv) / 2, size.y / 2);
-    }
+    var size = map.getSize(), mapTop = map.getContainer().getBoundingClientRect().top;
+    var bottom = phone.matches ? window.innerHeight - sheetMetrics().half - mapTop : size.y;
+    var want = L.point(size.x / 2, (overlayBottom() + bottom) / 2);
     var centre = map.unproject(map.project(ll, z).add(size.divideBy(2)).subtract(want), z);
     map.setView(centre, z);
   }
@@ -2120,15 +2084,21 @@
     $("#dateBtn").textContent = diff === 0 ? "今天" : diff === 1 ? "明天" : p[1] + "/" + p[2];
   }
 
-  // Phones: search and the time row go into the sheet, every filter into the one chip row on top; back on wider screens.
-  var moved = [["#sheetSearch", ".search", true], ["#sheetTime", ".timebar", true], ["#chipsMain", "#moreFilters", true], ["#sheetHead", "#weather", true], ["#sheetBody", "footer", false]];
+  // Phones share the desktop search and weather notice inside the bottom sheet.
+  var moved = [["#sheetSearch", ".search"], ["#sheetHead", "#weather"]];
   var homes = moved.map(function (x) { var el = $(x[1]); var mark = document.createComment("home"); el.parentNode.insertBefore(mark, el); return { el: el, mark: mark, to: x[0] }; });
+  var legendBox = $(".legend-box"), footer = $("footer");
   function layoutForWidth() {
+    if (phone.matches) {
+      sheetBody.insertBefore(legendBox, $(".listbar"));
+      sheetBody.appendChild(footer);
+    } else {
+      panelListEl.append(legendBox, footer);
+    }
     homes.forEach(function (h) {
       if (phone.matches) { var to = $(h.to); if (to.tagName === "P") to.after(h.el); else to.appendChild(h.el); }
       else h.mark.parentNode.insertBefore(h.el, h.mark.nextSibling);
     });
-    $("#moreFilters").hidden = phone.matches ? false : $("#moreBtn").getAttribute("aria-expanded") !== "true";
     searchEl.readOnly = phone.matches && !searching;
     // Phones: pinch replaces the zoom buttons (CSS hides them); locate and chargers sit bottom right, near the thumb.
     locateCtl.setPosition(phone.matches ? "bottomright" : "topleft");
@@ -2141,13 +2111,15 @@
   }
   function syncOffsets() {
     var root = document.documentElement.style;
-    root.setProperty("--head-h", document.querySelector("header.top").offsetHeight + "px");
+    root.setProperty("--head-h", $(".timeline-toolbar").offsetHeight + "px");
     root.setProperty("--ctl-h", $(".controls").offsetHeight + "px");
     if (phone.matches) setSheet(sheetState);
   }
   // Space for the floating controls above the map's own buttons (they grow when search results open, etc.).
   if (window.ResizeObserver) {
-    new ResizeObserver(syncOffsets).observe($(".controls"));
+    var controlsObserver = new ResizeObserver(syncOffsets);
+    controlsObserver.observe($(".controls"));
+    controlsObserver.observe($(".timeline-toolbar"));
     // The head grows with the summary text and weather line; keep the peek height and map in step.
     new ResizeObserver(function () { if (phone.matches) setSheet(sheetState); }).observe(sheetHead);
   }

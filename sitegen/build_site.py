@@ -27,10 +27,14 @@ SITE_URL = (os.environ.get("SITE_URL") or "https://shadehop.nookly.cloud").rstri
 OLD_HOST = "shadehop-park.pages.dev"
 # Public Cloudflare Turnstile key for the "is there a playground?" reports; without it the form is hidden.
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+# Cloudflare Web Analytics beacon token (privacy-first, no cookies); without it no beacon is emitted.
+# Web Analytics alone cannot attribute channels (it does not record query strings), so channel
+# attribution lives in the first-party counters under functions/ (see docs/TRACKING.md).
+CF_BEACON_TOKEN = os.environ.get("CF_BEACON_TOKEN", "")
 REPORT_EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"]
 
 # Date of the current 使用條款與隱私權 text; change it whenever terms.html changes in substance.
-TERMS_DATE = "2026-10-15"
+TERMS_DATE = "2026-11-30"
 SPEED_LABEL = {"fast": "快充", "slow": "慢充", "both": "快充+慢充", "unknown": "未標示"}
 RAIN_LABEL = {True: "可以（有遮蔽）", "partial": "部分區域有遮蔽", False: "不行（未發現遮蔽）"}
 CONF_LABEL = {"high": "高", "medium": "中", "low": "低"}
@@ -364,7 +368,7 @@ def build(out: Path = OUT) -> None:
         "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
         "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE, "AUTHOR_ROLE": AUTHOR_ROLE, "CONTACT_EMAIL": CONTACT_EMAIL,
-        "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
+        "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "CF_BEACON_TOKEN": CF_BEACON_TOKEN, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
         "METHOD_LABEL": METHOD_LABEL, "SHADE_TYPE_LABEL": SHADE_TYPE_LABEL, "SLOT_LABELS": SLOT_LABELS,
     }
 

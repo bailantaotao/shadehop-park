@@ -585,36 +585,21 @@
         if (g) focusPark(g.dataset.goto);
       });
     }
-    var next = filters.shade ? nextShadeSlot() : -1;
-    var near = nearestMatch();
-    el.innerHTML = "沒有符合條件的公園" + (next >= 0 ? '・<button type="button" class="link" data-jump="' + next + '">' + slotLabel(next) + " 起有遮陰</button>" : "") +
-      (near ? '・<button type="button" class="link" data-goto="' + esc(near.f.properties.id) + '">最近：' + esc(near.f.properties.name) + " " + kmLabel(near.d) + "</button>" : "") +
-      '・<button type="button" class="link" data-clear="all">取消篩選</button>';
+    el.textContent = "這裡沒有符合的公園";
     el.hidden = false;
   }
 
-  function emptyHelp() {
-    var on = Object.keys(filters).filter(function (k) { return filters[k]; });
-    var out = '<div class="empty">';
-    if (on.length) {
-      out += '<p class="empty-filters">畫面中的公園都不符合：' + on.map(function (k) {
-        return '<button type="button" class="chip on" data-clear="' + k + '" aria-label="取消「' + FILTER_LABEL[k] + '」">' + FILTER_LABEL[k] + " ✕</button>";
-      }).join("") + (on.length > 1 ? '<button type="button" class="link" data-clear="all">全部取消</button>' : "") + "</p>";
-    }
+  // Nothing in view matches: one line and up to three ways out, said the same way in the sheet and the panel.
+  function noMatch() {
+    var on = Object.keys(filters).some(function (k) { return filters[k]; });
     var next = filters.shade ? nextShadeSlot() : -1;
-    if (next >= 0) {
-      var keep = state.slot; state.slot = next;
-      var n = state.features.filter(function (f) { return inView(f) && passes(f); }).length;
-      state.slot = keep;
-      out += '<p>' + slotLabel(next) + " 起有 " + n + ' 座有遮陰　<button type="button" class="link" data-jump="' + next + '">跳到 ' + slotLabel(next) + "</button></p>";
-    }
-    var near = nearestMatch();
-    if (near) {
-      out += '<p>畫面外最近的：<button type="button" class="link" data-goto="' + esc(near.f.properties.id) + '">' +
-        esc(near.f.properties.name) + '</button> <span class="muted">' + kmLabel(near.d) + "</span></p>";
-    }
-    return out + "</div>";
+    var near = on ? nearestMatch() : null;
+    return "<b>這裡沒有符合的公園</b>" + '<span class="sum-acts">' +
+      (next >= 0 ? '<button type="button" class="chip" data-jump="' + next + '">' + slotLabel(next) + " 起有遮陰</button>" : "") +
+      (near ? '<button type="button" class="chip" data-goto="' + esc(near.f.properties.id) + '">最近一座 ' + kmLabel(near.d) + "</button>" : "") +
+      (on ? '<button type="button" class="chip" data-clear="all">取消篩選</button>' : "") + "</span>";
   }
+  function emptyHelp() { return '<div class="empty">' + noMatch() + "</div>"; }
   // The closest park that passes the filters, measured from the user (if located) or the map centre.
   function nearestMatch() {
     var c = map.getCenter(), ref = state.user || [c.lng, c.lat], best = null, bestD = Infinity;
@@ -2054,12 +2039,7 @@
     var when = atNow ? "現在" : slotLabel(state.slot) + " ";
     var on = Object.keys(filters).some(function (k) { return filters[k]; });
     if (!fs.length) {
-      var next = filters.shade ? nextShadeSlot() : -1;
-      var near = on ? nearestMatch() : null;
-      el.innerHTML = "<b>畫面中沒有符合的公園</b>" + '<span class="sum-acts">' +
-        (next >= 0 ? '<button type="button" class="chip" data-jump="' + next + '">' + slotLabel(next) + " 起有遮陰</button>" : "") +
-        (near ? '<button type="button" class="chip" data-goto="' + esc(near.f.properties.id) + '">最近一座 ' + kmLabel(near.d) + "</button>" : "") +
-        (on ? '<button type="button" class="chip" data-clear="all">取消篩選</button>' : "") + "</span>";
+      el.innerHTML = noMatch();
       return;
     }
     if (dark) { el.innerHTML = "<b>" + when + (state.slot < 12 ? "日出前，還沒有直射陽光" : "天黑了，沒有直射陽光") + "</b>・畫面中 " + fs.length + " 座公園"; return; }

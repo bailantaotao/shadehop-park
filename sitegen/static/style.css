@@ -761,4 +761,5 @@ button.pp-tile.busy { opacity: .6; }
 }
 
 /* Nothing in view matches: the sort controls have nothing to sort. */
-body.list-empty :is(.listbar, #sortNote, .plist-head .chips, #pnote) { display: none; }
+body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weather) { display: none; }
+.empty .sum-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

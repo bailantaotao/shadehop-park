@@ -644,7 +644,6 @@ button.pp-tile.busy { opacity: .6; }
   opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s ease-out, transform .18s cubic-bezier(.2, .8, .2, 1); }
 .fav-toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .fav-toast span { flex: 1; font-size: .9rem; line-height: 1.4; }
-.fav-toast small { display: block; font-size: .78rem; opacity: .8; }
 .fav-toast button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .fav-toast { transition: none; } }
 

@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1f6f5c"/>
-  <circle cx="370" cy="150" r="46" fill="#f4c542"/>
-  <path d="M96 268c0-92 72-160 160-160s160 68 160 160c-18-20-40-30-64-30s-46 10-64 30c-18-20-40-30-64-30s-46 10-64 30c-18-20-40-30-64-30z" fill="#ffffff"/>
-  <path d="M256 238v150c0 28-20 44-42 44s-42-16-42-40" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 涼溜溜 favicon: the app icon reduced to sun and slide so it still reads at 16px. -->
+  <defs><clipPath id="t"><rect width="64" height="64" rx="15"/></clipPath></defs>
+  <g clip-path="url(#t)">
+    <rect width="64" height="64" fill="#1f6f5c"/>
+    <circle cx="61" cy="3" r="22" fill="#f4c542"/>
+    <path d="M13 15C32 15 28 48 54 50" stroke="#ffffff" stroke-width="11" stroke-linecap="round" fill="none"/>
+  </g>
 </svg>

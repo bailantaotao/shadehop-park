@@ -16,14 +16,7 @@
 </span>
 {% endblock %}
 {% block main %}
-<div class="controls" aria-label="篩選">
-  <div class="search" role="search">
-    <span class="search-ico">{{ icon("search") }}</span>
-    <input type="search" id="search" placeholder="搜尋公園或地區" autocomplete="off"
-           aria-label="搜尋公園" aria-controls="searchResults" aria-expanded="false">
-    <ul id="searchResults" class="search-results" role="listbox" hidden></ul>
-    <button type="button" class="search-cancel" id="searchCancel" hidden>取消</button>
-  </div>
+<div class="timeline-toolbar">
   <div class="timebar">
     <label for="date" class="tlabel">日期</label>
     {# Phones show 今天 / 明天 / M/D; the real date field lies on top of it, so a tap opens the
@@ -35,26 +28,41 @@
     <button class="chip" id="nowBtn" type="button">現在</button>
     <button class="chip" id="playBtn" type="button" aria-pressed="false" aria-label="播放一天">{{ icon("play") }}<span class="lbl">播放一天</span></button>
   </div>
+</div>
+<div class="map-stage" id="mapStage">
+  <div class="map-workspace">
+<div class="controls" aria-label="篩選">
   <div class="chips filters" id="chipsMain" role="group" aria-label="條件">
     <button class="filter-btn" id="filterBtn" type="button" aria-controls="sheetFilters" aria-expanded="false">{{ icon("filters") }}篩選<span class="n"></span></button>
     <button class="chip" data-filter="rain" aria-pressed="false">{{ icon("umbrella") }}下雨可玩</button>
     <button class="chip" data-filter="shade" aria-pressed="false">{{ icon("trees") }}這個時間有遮陰</button>
     <button class="chip" data-filter="confirmed" aria-pressed="false" title="隱藏遊具還沒確認的公園">{{ icon("kid") }}確定有遊戲場</button>
-    <button class="chip more" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreFilters">更多條件<span class="n"></span></button>
   </div>
+  <button class="chip more" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreFilters">更多條件<span class="n"></span></button>
   <div class="chips filters" id="moreFilters" role="group" aria-label="更多條件" hidden>
     <button class="chip" data-filter="parking" aria-pressed="false">{{ icon("parking") }}停車 ≤ 300m</button>
     <button class="chip" data-filter="toilet" aria-pressed="false">{{ icon("toilet") }}附近有廁所</button>
     <button class="chip" data-filter="fast" aria-pressed="false">{{ icon("bolt") }}{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有快充</button>
     <button class="chip" data-filter="slow" aria-pressed="false">{{ icon("plug") }}{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有慢充</button>
   </div>
-  <div class="banner" id="weather" role="status"></div>
 </div>
-
-{# Wider screens: a tapped park opens in the panel beside the map (like Google Maps), so its card never covers the places around it. Phones use the bottom sheet below instead. #}
-<div class="map-stage" id="mapStage">
-{# The panel is always there: the parks in view (pv-list), and the tapped park pushed in over it (pv-detail). #}
+    <div id="map" role="region" aria-label="地圖"></div>
+  </div>
+  <div class="planning-rail">
+    <div class="planning-tools">
+  <div class="panel-search">
+    <div class="search" role="search">
+      <span class="search-ico">{{ icon("search") }}</span>
+      <input type="search" id="search" placeholder="搜尋公園或地區" autocomplete="off"
+             aria-label="搜尋公園" aria-controls="searchResults" aria-expanded="false">
+      <ul id="searchResults" class="search-results" role="listbox" hidden></ul>
+      <button type="button" class="search-cancel" id="searchCancel" hidden>取消</button>
+    </div>
+  </div>
+  <div class="banner" id="weather" role="status"></div>
+    </div>
 <aside class="park-panel" id="parkPanel" data-view="list" aria-label="公園">
+  <div class="panel-views">
   <div class="pv pv-list" id="panelList">
     <div class="plist-head">
       <h2 id="pcount">公園</h2>
@@ -65,6 +73,15 @@
     </div>
     <p class="plist-note" id="pnote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>
     <div class="plist" id="plist"></div>
+<noscript>
+<section>
+<h2>全部公園</h2>
+<ul>
+{% for p in parks %}<li><a href="{{ root }}parks/{{ p.id }}/">{{ p.name }}</a>（{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}）— {{ p.level_label }}</li>
+{% endfor %}
+</ul>
+</section>
+</noscript>
   </div>
   <div class="pv pv-detail" id="panelDetail" aria-labelledby="panelTitle" tabindex="-1">
     <div class="panel-in">
@@ -74,13 +91,14 @@
       <p class="sr-only" id="panelStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
+  </div>
 </aside>
 {# 已儲存: a panel beside the map on wider screens, a full page over it on phones (the tab bar stays). #}
 <section class="saved" id="saved" aria-labelledby="savedTitle" tabindex="-1" hidden>
   <div class="saved-head"><h2 id="savedTitle">已儲存</h2><p class="saved-sub" id="savedSub"></p></div>
   <div class="saved-body" id="savedBody"></div>
 </section>
-<div id="map" role="region" aria-label="地圖"></div>
+  </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="主要分頁">
   <button type="button" class="tab" data-tab="explore" aria-current="page">{{ icon("pin") }}<span>探索</span></button>
@@ -104,14 +122,13 @@
   <button type="button" class="link start-skip" id="startSkip">先看整張地圖</button>
 </section>
 
-{# On phones this is a bottom sheet over a full-screen map (app.js); on wider screens it is the page below the map. #}
+{# The phone bottom sheet shares search, weather, legend, and attribution with the desktop layout. #}
 <section class="sheet" id="sheet" aria-label="公園清單">
 <div class="sheet-head" id="sheetHead">
   <button type="button" class="sheet-handle" id="sheetHandle" aria-controls="sheetBody" aria-label="展開清單"></button>
   {# Phones (like Apple Maps): search and the time row live here, within thumb reach. #}
   <div class="sheet-search" id="sheetSearch"></div>
   <div class="sheet-card-head" id="sheetCardHead" hidden></div>
-  <div class="sheet-time" id="sheetTime"></div>
   <div class="sheet-summary" id="sheetSummary" role="status" aria-live="polite">地圖載入中…</div>
   <div class="sheet-key" aria-hidden="true"><i class="dot hi"></i>適合<i class="dot mid"></i>還可以<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩</div>
 </div>
@@ -146,15 +163,6 @@
 <p class="sort-note" id="sortNote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>
 <div class="list" id="list"></div>
 
-<noscript>
-<section>
-<h2>全部公園</h2>
-<ul>
-{% for p in parks %}<li><a href="{{ root }}parks/{{ p.id }}/">{{ p.name }}</a>（{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}）— {{ p.level_label }}</li>
-{% endfor %}
-</ul>
-</section>
-</noscript>
 </div>
 </section>
 {% endblock %}

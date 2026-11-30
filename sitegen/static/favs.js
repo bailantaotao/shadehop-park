@@ -91,14 +91,11 @@
   });
 
   // A short note at the bottom after a star is tapped: what was saved and where to find it (查看), or an
-  // undo. The first time also says that the list stays in this browser. The map page registers its own
-  // 已儲存 view (ShadeHopOpenSaved); on other pages 查看 goes to the map with it open.
+  // undo. The map page registers its own 已儲存 view (ShadeHopOpenSaved); on other pages 查看 goes to the map with it open.
   var toastEl = null, toastTimer = null;
   function toast(id, on, name) {
     var f = window.ShadeHopFavs;
     name = name || (f.nameOf && f.nameOf(id)) || "這座公園";
-    var told = false;
-    try { told = localStorage.getItem("shadehop.favs.told") === "1"; if (on && !told) localStorage.setItem("shadehop.favs.told", "1"); } catch (e) { told = true; }
     if (!toastEl) {
       toastEl = document.createElement("div");
       toastEl.className = "fav-toast";
@@ -116,11 +113,11 @@
     }
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     toastEl.innerHTML = "<span>" + (on ? "已儲存「" : "已取消儲存「") + esc(name) + "」" +
-      (on && !told ? "<small>只留在這個瀏覽器，不需要登入</small>" : "") + "</span>" +
+      "</span>" +
       (on ? '<button type="button" data-act="view">查看</button>' : '<button type="button" data-act="undo" data-id="' + esc(id) + '">復原</button>');
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hide, on && !told ? 6000 : 4000);
+    toastTimer = setTimeout(hide, 4000);
   }
   function hide() { if (toastEl) toastEl.classList.remove("show"); }
   // Keep every star for the same park in sync after a change.

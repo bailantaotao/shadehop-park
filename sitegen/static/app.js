@@ -651,7 +651,6 @@
       drawShadows();
       drawList();
       drawSaved();
-      syncTabs();
     });
   }
 
@@ -923,13 +922,15 @@
   function closePanel(opt) {
     if (parkPanel.dataset.view !== "detail") return;
     var hadFocus = panelDetail.contains(document.activeElement), closedId = state.selected;
+    var savedOrigin = !(opt && opt.noRestore) ? savedParkOrigin : null;
+    savedParkOrigin = null;
     clearNear();
     parkPanel.dataset.view = "list"; panelHtml = "";  // the list slides back in
     state.selected = null;
     drawSel(); if (!listHold) render(true);
     // The map goes back to where it was; once it has, the list is the one that was there, the park just left lit for a moment.
     var from = panelFrom, fromFocus = panelFromFocus, keep = opt && opt.keepFocus;
-    var back = viewBefore && !viewMoved && !phone.matches && !(opt && opt.noRestore) ? viewBefore : null;
+    var back = !savedOrigin && viewBefore && !viewMoved && !phone.matches && !(opt && opt.noRestore) ? viewBefore : null;
     viewBefore = null;
     var settled = false;
     var settle = function () { if (settled) return; settled = true; listHold = false; render(true); requestAnimationFrame(function () { setTimeout(function () {
@@ -951,11 +952,13 @@
       map.once("moveend", function () { setTimeout(settle, 30); });  // after the list has been redrawn for the old view
       setTimeout(settle, 900);  // the map was already there: no moveend
       map.setView(back.c, back.z, { animate: !calm.matches, duration: 0.45 });
-    } else settle();
+    } else if (savedOrigin) listHold = false;
+    else settle();
     panelFrom = panelFromFocus = null;
     silentClose = !!(opt && opt.fromHistory);  // the address is already the one without a park
     unwindParkUrl();
     silentClose = false;
+    restoreSavedPark(savedOrigin);
   }
   function openPending() {
     var f = pendingPark && state.features.find(function (x) { return x.properties.id === pendingPark; });
@@ -1340,7 +1343,7 @@
   // Two tabs: 探索 (the map and the list) and 已儲存 (the starred parks). On phones the tab bar sits under the
   // bottom sheet and 已儲存 is a page over the map; on wider screens the tabs are in the header and 已儲存 is a
   // panel beside the map, which then shows only the saved parks. Everything is stored in this browser.
-  var savedEl = $("#saved"), savedBody = $("#savedBody"), fitPending = false;
+  var savedEl = $("#saved"), savedBody = $("#savedBody"), fitPending = false, savedParkOrigin = null;
   function savedFeatures() {
     var ids = Favs.list();
     return state.features.filter(function (f) { return ids.indexOf(f.properties.id) >= 0; });
@@ -1354,29 +1357,19 @@
     return "今天都不太適合";
   }
   function syncTabs() {
-    var n = Favs.list().length;
     document.querySelectorAll("[data-tab]").forEach(function (b) {
       b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false");
     });
-    // The number is how many saved parks suit the selected time (the rest are on the page): the tab answers the question.
-    var ok = savedFeatures().filter(function (f) { return verdict(shadeAt(f)).cls === "hi"; }).length;
-    document.querySelectorAll(".fav-n").forEach(function (el) {
-      el.textContent = ok || "";
-      el.classList.toggle("ok", ok > 0);
-    });
-    document.querySelectorAll('[data-tab="saved"]').forEach(function (b) {
-      b.title = ok ? "現在有 " + ok + " 座適合" : "";
-      b.setAttribute("aria-label", "已儲存" + (ok ? "，現在有 " + ok + " 座適合" : ""));
-    });
-    document.querySelectorAll('[data-tab="saved"]').forEach(function (b) { b.classList.toggle("has", n > 0); });
   }
   function drawSaved() {
     if (view !== "saved") return;
     var ids = Favs.list();
     var fs = savedFeatures();
     if (fitPending && fs.length === ids.length) { fitPending = false; fitSaved(); }  // all of them have loaded
+    var suitable = fs.filter(function (f) { return verdict(shadeAt(f)).cls === "hi"; }).length;
     $("#savedSub").textContent = ids.length
-      ? ids.length + " 座・遮陰是 " + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + " 的推估"
+      ? "已儲存 " + ids.length + " 座・" + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) +
+        (fs.length === ids.length ? " 適合 " + suitable + " 座（推估）" : "・正在載入遮陰資料")
       : "";
     if (!ids.length) {
       savedBody.innerHTML = '<div class="saved-empty"><p><b>還沒有儲存的公園</b>在探索頁點公園名稱旁的星號，就會收在這裡。</p>' +
@@ -1434,7 +1427,7 @@
       if (!(opt && opt.quiet)) savedEl.focus({ preventScroll: true });
     } else { parkPanel.hidden = false; if (!phone.matches) map.invalidateSize({ pan: false }); }
     render();
-    if (v === "saved" && !phone.matches) {
+    if (v === "saved" && !phone.matches && !(opt && opt.restore)) {
       fitPending = true;
       setTimeout(function () { if (fitPending && view === "saved") { fitPending = false; fitSaved(); } }, 2500);  // a saved park that no longer exists must not block this
     }
@@ -1445,28 +1438,34 @@
       .map(function (f) { return [f.geometry.coordinates[1], f.geometry.coordinates[0]]; });
     if (pts.length) map.fitBounds(L.latLngBounds(pts), { maxZoom: 15, padding: [40, 40] });
   }
+  function restoreSavedPark(origin) {
+    if (!origin) return false;
+    setView("saved", { quiet: true, restore: true });
+    map.setView(origin.center, origin.zoom, { animate: false });
+    requestAnimationFrame(function () {
+      if (view !== "saved") return;
+      savedEl.scrollTop = origin.scrollTop;
+      var row = savedEl.querySelector('[data-sgo="' + CSS.escape(origin.id) + '"]');
+      (row || savedEl).focus({ preventScroll: true });
+    });
+    return true;
+  }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-tab]"), g = e.target.closest("[data-sgo]");
-    if (t) { setView(t.dataset.tab); return; }
-    if (g) {
-      var id = g.dataset.sgo;
-      setView("explore", { quiet: true });
-      // The tapped park opens like any other: in the sheet on phones, in the panel beside the map elsewhere.
-      var f = state.features.find(function (x) { return x.properties.id === id; });
-      if (f) { map.setView([f.geometry.coordinates[1], f.geometry.coordinates[0]], Math.max(map.getZoom(), 15), { animate: false }); setTimeout(function () { showPark(f); }, 60); }
-    }
+    if (t) { savedParkOrigin = null; setView(t.dataset.tab); return; }
+    if (g) showPark(state.features.find(function (f) { return f.properties.id === g.dataset.sgo; }));
   });
   window.ShadeHopOpenSaved = function () { setView("saved"); };
   if (/(^|[?&])saved=1(&|$)/.test(location.search)) { wantView = "saved"; history.replaceState(null, "", location.pathname + location.hash); }
   syncTabs();
 
   // A star was toggled (the star buttons themselves update in favs.js): redraw the map's star markers, the
-  // 已儲存 list and the count on its tab.
+  // 已儲存 list and its shade summary.
   Favs.nameOf = function (id) {
     var f = state.features.find(function (x) { return x.properties.id === id; });
     return f && f.properties.name;
   };
-  document.addEventListener("shadehop:favs", function () { syncTabs(); render(); });
+  document.addEventListener("shadehop:favs", function () { render(); });
 
   // The address is #zoom/lat/lng, plus /park=<id> while a park's panel is open on a wider screen, so that
   // park can be shared and the Back button closes its panel. Only the view is remembered between visits.
@@ -1778,8 +1777,13 @@
     if (sheet.classList.contains("park-out")) return;
     var back = cardFrom === "search" && searchQ;
     var run = function () {
-      closePark(); render(true); restorePhoneView();
-      if (back) { searchFrom = "peek"; openSearch(false); } else setSheet("peek");
+      var savedOrigin = savedParkOrigin;
+      closePark(); render(true);
+      if (restoreSavedPark(savedOrigin)) { phoneViewBefore = null; setSheet("peek"); }
+      else {
+        restorePhoneView();
+        if (back) { searchFrom = "peek"; openSearch(false); } else setSheet("peek");
+      }
       sheet.classList.remove("park-out");
       sheet.classList.add("list-in");
       setTimeout(function () { sheet.classList.remove("list-in"); }, 320);
@@ -1914,8 +1918,11 @@
     if (st === "peek" && phone.matches) {
       if (!sheetPark.hidden) {  // dragged down: same as ✕
         var back = cardFrom === "search" && searchQ;
-        closePark(); render(true); restorePhoneView();
-        if (back) { searchFrom = "peek"; openSearch(false); return; }
+        var savedOrigin = savedParkOrigin;
+        closePark(); render(true);
+        if (restoreSavedPark(savedOrigin)) phoneViewBefore = null;
+        else restorePhoneView();
+        if (back && !savedOrigin) { searchFrom = "peek"; openSearch(false); return; }
       }
       if (!$("#sheetFilters").hidden) closeFilters();
       if (sheetPark.hidden && !parkBeforeFilters) phoneViewBefore = null;  // no card left to come back from
@@ -1973,6 +1980,13 @@
 
   function showPark(f) {
     if (!f) return;
+    if (view === "saved") {
+      var origin = savedParkOrigin = { id: f.properties.id, scrollTop: savedEl.scrollTop, center: map.getCenter(), zoom: map.getZoom() };
+      setView("explore", { quiet: true });
+      map.setView([f.geometry.coordinates[1], f.geometry.coordinates[0]], Math.max(map.getZoom(), 15), { animate: false });
+      setTimeout(function () { if (savedParkOrigin === origin) showPark(f); }, 60);
+      return;
+    }
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     if (!phoneViewBefore) { phoneViewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false; }
@@ -1999,7 +2013,7 @@
     clearNear();
     sheetPark.hidden = true; cardHead.hidden = true; cardKind = null;
     sheet.classList.remove("has-park", "card-chg"); state.selected = null; drawSel();
-    if (wasOpen) unwindParkUrl();
+    if (wasOpen) { savedParkOrigin = null; unwindParkUrl(); }
   }
   // Filters take the sheet over; the park card the parent was looking at comes back when they are done.
   var parkBeforeFilters = null;

@@ -671,8 +671,8 @@
   $("#nowBtn").addEventListener("click", function () { setNow(); render(); });
   $("#playBtn").addEventListener("click", function (e) {
     var btn = e.currentTarget;
-    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; btn.setAttribute("aria-pressed", "false"); btn.innerHTML = I("play") + '<span class="lbl">播放一天</span>'; return; }
-    btn.setAttribute("aria-pressed", "true"); btn.innerHTML = I("pause") + '<span class="lbl">暫停</span>';
+    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; btn.setAttribute("aria-pressed", "false"); return; }
+    btn.setAttribute("aria-pressed", "true");
     state.playTimer = setInterval(function () {
       state.slot = (state.slot + 1) % SLOTS; $("#slot").value = state.slot; render();
     }, 700);

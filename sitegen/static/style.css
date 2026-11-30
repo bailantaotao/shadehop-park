@@ -57,6 +57,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .chip { border: 1px solid var(--line); background: var(--chip); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .9rem; cursor: pointer;
   display: inline-flex; align-items: center; gap: .35em; transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
 .chip .i { color: var(--muted); }
+/* Both playback states size the same grid cell, even when one is hidden. */
+#playBtn { display: inline-grid; }
+#playBtn > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: .35em; }
+#playBtn[aria-pressed="false"] .play-active, #playBtn[aria-pressed="true"] .play-idle { visibility: hidden; }
 .chip:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .chip[aria-pressed="true"] .i { color: inherit; }
 a.chip { text-decoration: none; }

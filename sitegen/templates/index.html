@@ -26,7 +26,10 @@
     <input type="range" id="slot" min="0" max="23" step="1" value="8" aria-describedby="slotOut">
     <output id="slotOut" for="slot">10:00</output>
     <button class="chip" id="nowBtn" type="button">現在</button>
-    <button class="chip" id="playBtn" type="button" aria-pressed="false" aria-label="播放一天">{{ icon("play") }}<span class="lbl">播放一天</span></button>
+    <button class="chip" id="playBtn" type="button" aria-pressed="false" aria-label="播放一天">
+      <span class="play-idle" aria-hidden="true">{{ icon("play") }}<span class="lbl">播放一天</span></span>
+      <span class="play-active" aria-hidden="true">{{ icon("pause") }}<span class="lbl">暫停</span></span>
+    </button>
   </div>
 </div>
 <div class="map-stage" id="mapStage">

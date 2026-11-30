@@ -651,7 +651,12 @@ button.pp-tile.busy { opacity: .6; }
 .saved-list { list-style: none; margin: 8px 0 0; padding: 0 16px; }
 .saved-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .saved-row:last-child { border-bottom: 0; }
-.saved-row .dot { flex: none; margin: 0; width: 10px; height: 10px; }
+.saved-row .mk-star { flex: none; }
+.saved-go .pstrip { display: flex; gap: 1px; height: 6px; margin: 7px 0 0; max-width: 260px; }
+.saved-go .pstrip i { flex: 1; border-radius: 1px; background: var(--chip); }
+.saved-go .pstrip i.hi { background: var(--hi); } .saved-go .pstrip i.mid { background: var(--mid); } .saved-go .pstrip i.lo { background: var(--lo); }
+.saved-go .pstrip i.weak { background: var(--weak); } .saved-go .pstrip i.night { background: var(--night); opacity: .4; }
+.saved-go .pstrip i.cur { outline: 1.5px solid var(--text); position: relative; }
 .saved-go { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .saved-go b { display: block; font-weight: 600; line-height: 1.35; }
 .saved-go small { display: block; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }

@@ -249,8 +249,9 @@
   // further out they would be a heap of DOM icons, so they are canvas dots like the rest.
   var DISC_ZOOM = 14;
   var STAR_SIZE = 30;
-  function starHtml(cls) {
-    return '<span class="mk-star v-' + cls + '" style="width:' + STAR_SIZE + "px;height:" + STAR_SIZE + 'px">' + I("star-on") + "</span>";
+  function starHtml(cls, size) {
+    size = size || STAR_SIZE;
+    return '<span class="mk-star v-' + cls + '" style="width:' + size + "px;height:" + size + 'px">' + I("star-on") + "</span>";
   }
   var discMode = null;
 
@@ -1393,10 +1394,15 @@
       return;
     }
     savedBody.innerHTML = '<ul class="saved-list">' + fs.map(function (f) {
-      var p = f.properties, v = verdict(shadeAt(f));
-      return '<li class="saved-row"><i class="dot ' + v.cls + '"></i><button type="button" class="saved-go" data-sgo="' + esc(p.id) + '">' +
+      var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
+      var cells = row.map(function (x, i) {
+        return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
+      }).join("");
+      return '<li class="saved-row">' + starHtml(v.cls, 26) + '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '">' +
         "<b>" + esc(p.name) + "</b><small>" + esc(p.district || "") + (p.district ? "・" : "") + v.text +
-        (p.rain === true ? "・下雨可玩" : "") + "</small></button>" + Favs.button(p.id) + "</li>";
+        (p.rain === true ? "・下雨可玩" : "") + '</small><span class="pstrip" role="img" aria-label="' +
+        esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+        Favs.button(p.id) + "</li>";
     }).join("") + "</ul>" +
       (fs.length < ids.length ? '<p class="saved-wait muted">還在載入其他地區的公園…</p>' : "");
   }

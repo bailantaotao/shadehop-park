@@ -214,34 +214,33 @@
     var p = f.properties, v = shadeAt(f), t = slotLabel(state.slot);
     var now = taipeiNow(), today = state.date === now.y + "-" + String(now.m).padStart(2, "0") + "-" + String(now.d).padStart(2, "0");
     var vd = verdict(v), shade = '<span class="pp-pill ' + vd.cls + '">' + t + " " + vd.text + "</span>";
-    var rain = p.rain === true ? '<span class="pp-pill a">下雨可玩</span>'
-      : p.rain === "partial" ? '<span class="pp-pill">部分可躲雨</span>' : '<span class="pp-pill">下雨不適合</span>';
+    // Rain only earns a pill when it is good news; "not for rain" is the default and said on the park page.
+    var rain = p.rain === true ? '<span class="pp-pill a">下雨可玩</span>' : p.rain === "partial" ? '<span class="pp-pill">部分可躲雨</span>' : "";
     var best = bestDaytime((p.timetable || {})[String(month())] || []);
-    // A tile shows those places around the park on this map (Google Maps frames a category search
-    // its own way, never around the park); each place there opens Google Maps for that one spot.
-    var tile = function (icon, label, m, kind) {
-      var inner = "<span>" + icon + "</span>" + label + "<b>" + (m === null || m === undefined ? "—" : m + "m") + "</b>" +
-        (m === null || m === undefined ? "" : '<span class="sr-only">，在地圖上看附近的' + label + "</span>");
-      return m !== null && m !== undefined
-        ? '<button type="button" class="pp-tile" data-near="' + kind + '" data-park="' + esc(p.id) + '" aria-pressed="' +
-          String(nearShown === p.id + "|" + kind) + '" title="在地圖上看附近的' + label + '">' + inner + "</button>"
-        : '<div class="pp-tile">' + inner + "</div>";
+    // Nearby places in one row, each a button that draws them around the park on this map (Google Maps frames
+    // a category search its own way, never around the park). Places with no data are left out, not shown as "—".
+    var near = function (icon, label, m, kind, what) {
+      if (m === null || m === undefined) return "";
+      return '<button type="button" class="pp-tile" data-near="' + kind + '" data-park="' + esc(p.id) + '" aria-pressed="' +
+        String(nearShown === p.id + "|" + kind) + '" title="在地圖上看附近的' + esc(what) + '">' + icon + "<span>" + label + "</span><b>" + m + "m</b></button>";
     };
-    var charge = p.fast_nearest_m !== null && p.fast_nearest_m !== undefined ? tile(I("bolt"), "快充", p.fast_nearest_m, "charge") : tile(I("plug"), "慢充", p.slow_nearest_m, "charge");
+    var charge = p.fast_nearest_m !== null && p.fast_nearest_m !== undefined ? near(I("bolt"), "快充", p.fast_nearest_m, "charge", "快充")
+      : near(I("plug"), "慢充", p.slow_nearest_m, "charge", "慢充");
+    var places = near(I("parking"), "停車", p.parking_display_m, "parking", p.parking_display_name || "停車場") +
+      near(I("toilet"), "廁所", p.toilet_m, "toilet", "廁所") + near(I("store"), "超商", p.shop_m, "shop", "超商") + charge;
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
-      '<div class="pp-pills">' + shade + rain + "</div>" +
-      '<div class="pp-best">' + (today ? "今天" : "這天") + "最陰涼：" +
-      (best ? "<b>" + best.start + "–" + best.end + "</b>" : '<span class="muted">8–17 點沒有明顯遮陰時段，避開中午</span>') + "</div>" +
+      '<div class="pp-pills">' + shade + rain + '<span class="pp-best">' + (today ? "今天" : "這天") + "最陰涼 " +
+      (best ? "<b>" + best.start + "–" + best.end + "</b>" : '<span class="muted">沒有明顯遮陰時段</span>') + "</span></div>" +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
-      '<div class="pp-grid">' + tile(I("parking"), esc(p.parking_display_name || "停車"), p.parking_display_m, "parking") + tile(I("toilet"), "廁所", p.toilet_m, "toilet") +
-      tile(I("store"), "超商", p.shop_m, "shop") + charge + "</div>" +
+      (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
       '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航到公園</a>' : "") +
       '<a class="pp-btn' + (p.nav ? "" : " primary") + '" href="' + parkHref(p.id) + '">詳情</a>' +
-      (p.gmaps ? '<a class="pp-btn" href="' + esc(p.gmaps) + '" target="_blank" rel="noopener">評論</a>' : "") +
-      '<button type="button" class="pp-btn" data-share="' + esc(p.id) + '">分享</button>' +
+      '<details class="pp-more"><summary class="pp-btn" aria-label="更多動作" title="更多">' + I("dots") + "</summary><div class=\"pp-menu\">" +
+      (p.gmaps ? '<a href="' + esc(p.gmaps) + '" target="_blank" rel="noopener">Google 評論</a>' : "") +
+      '<button type="button" data-share="' + esc(p.id) + '">分享</button></div></details>' +
       "</div></div>";
   }
 
@@ -681,6 +680,14 @@
     $("#filterBtn .n").textContent = all ? "（" + all + "）" : "";
   }
   moreBtn.addEventListener("click", function () {
+    // Phones: a second row of chips over the map would cover what little map there is; the filters open in the sheet.
+    if (phone.matches) {
+      if (moreBox.parentNode !== $("#sheetFilters")) $("#grpGo").after(moreBox);
+      moreBox.hidden = false;
+      if ($("#sheetFilters").hidden) openFilters(); else if (!backToPark()) { closeFilters(); setSheet("peek"); }
+      return;
+    }
+    if (moreBox.parentNode !== moreBtn.parentNode) moreBtn.after(moreBox);  // back from a phone-sized window
     var open = moreBtn.getAttribute("aria-expanded") !== "true";
     moreBtn.setAttribute("aria-expanded", String(open));
     moreBox.hidden = !open;
@@ -1320,6 +1327,12 @@
   map.on("popupopen", function () { map.getContainer().classList.add("popup-open"); });
   map.on("popupclose", function () { map.getContainer().classList.remove("popup-open"); });
 
+  // The ⋯ menu on a park card closes on any tap outside it, and after one of its items is used.
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".pp-more[open]").forEach(function (d) {
+      if (!d.contains(e.target) || e.target.closest(".pp-menu a, .pp-menu button")) d.open = false;
+    });
+  });
   // 分享 on a park card: the system share sheet on phones (LINE, Messages...), else copy the link.
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-share]");
@@ -1898,7 +1911,7 @@
     var full = sheet.offsetHeight, peek = sheetHead.offsetHeight, half = Math.round(window.innerHeight * 0.48);
     // With a park or the filters open, "half" is just tall enough to show all of it (actions included).
     var open = !sheetPark.hidden ? sheetPark : !$("#sheetFilters").hidden ? $("#sheetFilters") : null;
-    if (open) half = peek + open.offsetHeight + 24;
+    if (open) half = peek + open.offsetHeight + 4;
     return { full: full, peek: peek, half: Math.min(full, Math.max(peek + 160, half)) };
   }
   function sheetOffset(st) {
@@ -2015,12 +2028,12 @@
     parkBeforeFilters = state.selected;
     closePark();
     $("#sheetFilters").hidden = false;
-    $("#filterBtn").setAttribute("aria-expanded", "true");
+    $("#filterBtn").setAttribute("aria-expanded", "true"); moreBtn.setAttribute("aria-expanded", "true");
     sheetBody.scrollTop = 0; setSheet("half");  // half: the map and the live count stay in view
   }
   function closeFilters() {
     $("#sheetFilters").hidden = true;
-    $("#filterBtn").setAttribute("aria-expanded", "false");
+    $("#filterBtn").setAttribute("aria-expanded", "false"); if (phone.matches) moreBtn.setAttribute("aria-expanded", "false");
   }
   $("#filterBtn").addEventListener("click", function () {
     if ($("#sheetFilters").hidden) openFilters(); else if (!backToPark()) { closeFilters(); setSheet("half"); }

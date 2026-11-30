@@ -869,6 +869,14 @@
     c.addEventListener("dblclick", function () { viewMoved = true; });
   });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".leaflet-control-zoom, .locate")) viewMoved = true; });
+  map.on("zoomstart", function () { if (zoomGesture) viewMoved = true; });  // a finger zooming (pinch, tap-and-drag)
+  map.getContainer().addEventListener("touchstart", function (e) { if (e.touches.length > 1) viewMoved = true; }, { passive: true });
+  // Phones: the same for the bottom sheet's park card.
+  var phoneViewBefore = null;
+  function restorePhoneView() {
+    var b = phoneViewBefore; phoneViewBefore = null;
+    if (b && !viewMoved && phone.matches) map.setView(b.c, b.z, { animate: !calm.matches, duration: 0.45 });
+  }
   panelDetail.addEventListener("scroll", function () { $("#panelHead").classList.toggle("stuck", panelDetail.scrollTop > 0); }, { passive: true });
   function panelOpen() { return !!parkPanel && !phone.matches && parkPanel.dataset.view === "detail"; }
   // Pixels of the map's left edge that a floating panel hides (0 when the panel sits beside the map).
@@ -1757,7 +1765,7 @@
     if (sheet.classList.contains("park-out")) return;
     var back = cardFrom === "search" && searchQ;
     var run = function () {
-      closePark(); render(true);
+      closePark(); render(true); restorePhoneView();
       if (back) { searchFrom = "peek"; openSearch(false); } else setSheet("peek");
       sheet.classList.remove("park-out");
       sheet.classList.add("list-in");
@@ -1898,10 +1906,11 @@
     if (st === "peek" && phone.matches) {
       if (!sheetPark.hidden) {  // dragged down: same as ✕
         var back = cardFrom === "search" && searchQ;
-        closePark(); render(true);
+        closePark(); render(true); restorePhoneView();
         if (back) { searchFrom = "peek"; openSearch(false); return; }
       }
       if (!$("#sheetFilters").hidden) closeFilters();
+      if (sheetPark.hidden && !parkBeforeFilters) phoneViewBefore = null;  // no card left to come back from
     }
     if (searching && st !== "full") endSearch();  // dragged down while searching
     sheetState = st;
@@ -1958,6 +1967,7 @@
     if (!f) return;
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
+    if (!phoneViewBefore) { phoneViewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false; }
     state.selected = f.properties.id;
     pushPark(f.properties.id);
     parkCard(f);  // the park answers the question; the search and area summary step aside

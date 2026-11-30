@@ -10,6 +10,7 @@
   var LIST_MAX = 60;
   var CHARGER_R = window.SHADEHOP_CHARGER_RADIUS_M || 500, PARKING_R = window.SHADEHOP_PARKING_RADIUS_M || 800;
   // Parks load per region as the map view reaches it; nobody has to pick a region first.
+  var pendingPark = null, panelPushes = 0;  // a shared link's park, still waiting for its region; history entries the panel added
   var state = { date: null, slot: 8, user: null, features: [], playTimer: null, regions: [], loaded: {}, sort: "shade" };
   // Chargers are off until asked for (the map is about shade); the choice is remembered.
   var chargersOn = storeGet("shadehop.chargers") === "1";
@@ -845,6 +846,8 @@
     var id = f.properties.id, fresh = parkPanel.hidden;
     if (nearShown && nearShown.split("|")[0] !== id) clearNear();
     state.selected = id;
+    // One history entry per park opened, so Back steps back through them and finally closes the panel.
+    if (hashPark() !== id) { history.pushState(null, "", "#" + viewStr() + parkPart(id)); panelPushes++; }
     panelHtml = "";
     fillPanel(f);
     parkPanel.hidden = false;
@@ -861,6 +864,8 @@
   }
   function closePanel(opt) {
     if (parkPanel.hidden) return;
+    var pushed = panelPushes;
+    panelPushes = 0;
     var hadFocus = parkPanel.contains(document.activeElement);
     clearNear();
     parkPanel.hidden = true; panelHtml = "";
@@ -868,7 +873,25 @@
     map.invalidateSize({ pan: false });  // the map gets the panel's width back
     drawSel(); render(true);
     if (hadFocus && !(opt && opt.keepFocus)) map.getContainer().focus({ preventScroll: true });
+    if (opt && opt.fromHistory) return;  // the address is already the one without a park
+    // Take back the entries this panel added (the view stays where it is); a link opened straight to a
+    // park added none, so only the address changes.
+    if (pushed) history.go(-pushed); else if (hashPark()) history.replaceState(null, "", "#" + viewStr());
   }
+  function openPending() {
+    var f = pendingPark && state.features.find(function (x) { return x.properties.id === pendingPark; });
+    if (!f) return;
+    pendingPark = null;
+    showPark(f);
+  }
+  // Back and Forward: the address says whether a park's panel is open.
+  window.addEventListener("popstate", function () {
+    var id = hashPark(), f = id && state.features.find(function (x) { return x.properties.id === id; });
+    if (f) { if (!(panelOpen() && state.selected === id)) showPark(f); }
+    else if (id) pendingPark = id;
+    else { pendingPark = null; if (panelOpen()) closePanel({ keepFocus: true, fromHistory: true }); }
+    saveView();
+  });
   // The places on the map, one row each. A row and its pin light up together, whichever is pointed at.
   function litNear(i, on, scroll) {
     var r = nearRows[i];
@@ -1192,6 +1215,7 @@
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
         state.features = state.features.concat(gj.features);
         render();
+        openPending();
         weatherIfMoved();  // the weather needs a park nearby to know the district
         if (searchQ) runSearch();  // results can come from a region that just loaded
       }).catch(function () { state.loaded[r.id] = false; });
@@ -1205,6 +1229,7 @@
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
         state.features = state.features.concat(gj.features);
         render();
+        openPending();
         weatherIfMoved();  // the weather needs a park nearby to know the district
         if (searchQ) runSearch();  // results can come from a region that just loaded
       }).catch(function () { state.loaded[r.id] = false; });
@@ -1263,15 +1288,21 @@
   // Re-filter when a star is toggled (the star buttons themselves update in favs.js).
   document.addEventListener("shadehop:favs", function () { if (filters.fav) render(); });
 
+  // The address is #zoom/lat/lng, plus /park=<id> while a park's panel is open on a wider screen, so that
+  // park can be shared and the Back button closes its panel. Only the view is remembered between visits.
+  function viewStr() { var c = map.getCenter(); return map.getZoom() + "/" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5); }
+  function parkPart(id) { return id ? "/park=" + encodeURIComponent(id) : ""; }
+  function hashPark() { var m = /\/park=([^/]+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; }
   function saveView() {
-    var c = map.getCenter(), v = map.getZoom() + "/" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5);
-    history.replaceState(null, "", "#" + v);
+    var v = viewStr();
+    history.replaceState(null, "", "#" + v + parkPart(panelOpen() ? state.selected : null));
     storeSet("shadehop.view", v);
   }
 
   function initialView() {
     // #zoom/lat/lng (shareable), an old #regionId link, the last view, or everything.
-    var h = location.hash.slice(1), saved = storeGet("shadehop.view");
+    var h = location.hash.slice(1).replace(/\/park=[^/]*$/, ""), saved = storeGet("shadehop.view");
+    pendingPark = hashPark();  // a shared link: the park opens as soon as its region has loaded
     var r = state.regions.find(function (x) { return x.id === h; });
     if (r) return map.fitBounds(regionBounds(r));
     var m = /^(\d+)\/(-?[\d.]+)\/(-?[\d.]+)$/.exec(h) || /^(\d+)\/(-?[\d.]+)\/(-?[\d.]+)$/.exec(saved || "");

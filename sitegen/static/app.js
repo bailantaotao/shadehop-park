@@ -210,17 +210,19 @@
 
   // Nearby places in one row, each a button that draws them around the park on this map (Google Maps frames
   // a category search its own way, never around the park). Places with no data are left out, not shown as "—".
-  // Shared by the park card and the phone list's cards; the list's are compact (icon and distance only).
-  function nearTiles(p, compact) {
+  // Four square tiles in one row (icon, what, distance); the parking tile names the lot. Shared by the park
+  // card and the phone list's cards.
+  function nearTiles(p) {
     var near = function (icon, label, m, kind, what) {
       if (m === null || m === undefined) return "";
       return '<button type="button" class="pp-tile" data-near="' + kind + '" data-park="' + esc(p.id) + '" aria-pressed="' +
-        String(nearShown === p.id + "|" + kind) + '" title="在地圖上看附近的' + esc(what) + '"' + (compact ? ' aria-label="' + label + " " + m + 'm"' : "") + ">" +
-        icon + (compact ? "" : "<span>" + label + "</span>") + "<b>" + m + "m</b></button>";
+        String(nearShown === p.id + "|" + kind) + '" title="在地圖上看附近的' + esc(what) + '"><span>' + icon + '</span><em class="pp-lb">' +
+        esc(label) + "</em><b>" + m + "m</b></button>";
     };
     var charge = p.fast_nearest_m !== null && p.fast_nearest_m !== undefined ? near(I("bolt"), "快充", p.fast_nearest_m, "charge", "快充")
       : near(I("plug"), "慢充", p.slow_nearest_m, "charge", "慢充");
-    return near(I("parking"), "停車", p.parking_display_m, "parking", p.parking_display_name || "停車場") +
+    var lot = p.parking_display_name && p.parking_display_name !== "未具名停車點" ? p.parking_display_name : "停車";
+    return near(I("parking"), lot, p.parking_display_m, "parking", p.parking_display_name || "停車場") +
       near(I("toilet"), "廁所", p.toilet_m, "toilet", "廁所") + near(I("store"), "超商", p.shop_m, "shop", "超商") + charge;
   }
 
@@ -489,7 +491,7 @@
     var dist = state.user ? " · 距離你 " + (distM(state.user, f.geometry.coordinates) / 1000).toFixed(1) + " km" : "";
     // The verdict for the selected time leads; the all-year grade is background, so it is a small note.
     var year = { B: "部分遮陽/樹蔭", C: "大樓陰影", none: "大多曝曬" }[p.level];
-    var tiles = nearTiles(p, true);
+    var tiles = nearTiles(p);
     return '<article class="card' + (state.selected === p.id ? " selected" : "") + '" data-park="' + esc(p.id) + '"><h3>' + Favs.button(p.id) + ' <button type="button" class="card-name" data-focus="' + esc(p.id) + '">' + esc(p.name) + "</button>" +
       (dupName[p.name] > 1 && p.district ? '<span class="h-district">' + esc(p.district) + "</span>" : "") + "</h3>" +
       '<div class="badges"><span class="badge v-' + verdict(v).cls + '">' + slotLabel(state.slot) + " " + verdict(v).text + "</span>" +
@@ -499,7 +501,7 @@
       '<div class="timeline" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells +
       '</div><div class="tl-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span></div>' +
       (dist ? '<div class="facts"><span class="small">' + dist.replace(/^ · /, "") + "</span></div>" : "") +
-      (tiles ? '<div class="pp-grid card-near">' + tiles + "</div>" : "") + "</article>";
+      (tiles ? '<div class="pp-grid">' + tiles + "</div>" : "") + "</article>";
   }
 
   // One park in the panel beside the map: shade verdict, name, a one-line answer and the day's shade as a thin strip.

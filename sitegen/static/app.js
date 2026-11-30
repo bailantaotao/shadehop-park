@@ -846,8 +846,7 @@
     var id = f.properties.id, fresh = parkPanel.hidden;
     if (nearShown && nearShown.split("|")[0] !== id) clearNear();
     state.selected = id;
-    // One history entry per park opened, so Back steps back through them and finally closes the panel.
-    if (hashPark() !== id) { history.pushState(null, "", "#" + viewStr() + parkPart(id)); panelPushes++; }
+    pushPark(id);
     panelHtml = "";
     fillPanel(f);
     parkPanel.hidden = false;
@@ -864,8 +863,6 @@
   }
   function closePanel(opt) {
     if (parkPanel.hidden) return;
-    var pushed = panelPushes;
-    panelPushes = 0;
     var hadFocus = parkPanel.contains(document.activeElement);
     clearNear();
     parkPanel.hidden = true; panelHtml = "";
@@ -873,10 +870,9 @@
     map.invalidateSize({ pan: false });  // the map gets the panel's width back
     drawSel(); render(true);
     if (hadFocus && !(opt && opt.keepFocus)) map.getContainer().focus({ preventScroll: true });
-    if (opt && opt.fromHistory) return;  // the address is already the one without a park
-    // Take back the entries this panel added (the view stays where it is); a link opened straight to a
-    // park added none, so only the address changes.
-    if (pushed) history.go(-pushed); else if (hashPark()) history.replaceState(null, "", "#" + viewStr());
+    silentClose = !!(opt && opt.fromHistory);  // the address is already the one without a park
+    unwindParkUrl();
+    silentClose = false;
   }
   function openPending() {
     var f = pendingPark && state.features.find(function (x) { return x.properties.id === pendingPark; });
@@ -887,9 +883,13 @@
   // Back and Forward: the address says whether a park's panel is open.
   window.addEventListener("popstate", function () {
     var id = hashPark(), f = id && state.features.find(function (x) { return x.properties.id === id; });
-    if (f) { if (!(panelOpen() && state.selected === id)) showPark(f); }
+    if (f) { if (urlPark() !== id) showPark(f); }
     else if (id) pendingPark = id;
-    else { pendingPark = null; if (panelOpen()) closePanel({ keepFocus: true, fromHistory: true }); }
+    else {
+      pendingPark = null;
+      if (phone.matches) { if (urlPark()) { silentClose = true; returnFromCard(); silentClose = false; } }
+      else if (panelOpen()) closePanel({ keepFocus: true, fromHistory: true });
+    }
     saveView();
   });
   // The places on the map, one row each. A row and its pin light up together, whichever is pointed at.
@@ -1292,10 +1292,34 @@
   // park can be shared and the Back button closes its panel. Only the view is remembered between visits.
   function viewStr() { var c = map.getCenter(); return map.getZoom() + "/" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5); }
   function parkPart(id) { return id ? "/park=" + encodeURIComponent(id) : ""; }
+  // The park whose card is open: in the bottom sheet on phones, in the side panel on wider screens.
+  function urlPark() {
+    if (phone.matches) return sheetPark && !sheetPark.hidden && cardKind === "park" ? state.selected : null;
+    return panelOpen() ? state.selected : null;
+  }
+  // One history entry per park opened, so Back steps back through them and finally closes the card.
+  function pushPark(id) {
+    var now = hashPark();
+    if (now === id) return;
+    // An entry that already holds a park but that this card did not add (a shared link, Forward) is
+    // replaced, so closing the card never lands back on it.
+    if (now && !panelPushes) { history.replaceState(null, "", "#" + viewStr() + parkPart(id)); return; }
+    history.pushState(null, "", "#" + viewStr() + parkPart(id));
+    panelPushes++;
+  }
+  // The card closed: take back the entries it added (the view stays where it is); a link opened straight to
+  // a park added none, so only the address changes. Back itself closes the card first (silentClose).
+  var silentClose = false;
+  function unwindParkUrl() {
+    var n = panelPushes;
+    panelPushes = 0;
+    if (silentClose) return;
+    if (n) history.go(-n); else if (hashPark()) history.replaceState(null, "", "#" + viewStr());
+  }
   function hashPark() { var m = /\/park=([^/]+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; }
   function saveView() {
     var v = viewStr();
-    history.replaceState(null, "", "#" + v + parkPart(panelOpen() ? state.selected : null));
+    history.replaceState(null, "", "#" + v + parkPart(urlPark()));
     storeSet("shadehop.view", v);
   }
 
@@ -1675,6 +1699,7 @@
   }
   function showCharger(f) {
     state.selected = null;
+    if (urlPark()) unwindParkUrl();  // the charger takes the card over from the park
     setCard("chg", chargerCard(f).head, chargerCard(f).body);
     closeFilters();
     sheetBody.scrollTop = 0;
@@ -1761,6 +1786,7 @@
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     state.selected = f.properties.id;
+    pushPark(f.properties.id);
     parkCard(f);  // the park answers the question; the search and area summary step aside
     closeFilters();
     sheetBody.scrollTop = 0;
@@ -1778,9 +1804,11 @@
   });
 
   function closePark() {
+    var wasOpen = !sheetPark.hidden;  // closePark also runs at start-up and from the search, with no card open
     clearNear();
     sheetPark.hidden = true; cardHead.hidden = true; cardKind = null;
     sheet.classList.remove("has-park", "card-chg"); state.selected = null; drawSel();
+    if (wasOpen) unwindParkUrl();
   }
   // Filters take the sheet over; the park card the parent was looking at comes back when they are done.
   var parkBeforeFilters = null;

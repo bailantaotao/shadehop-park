@@ -101,6 +101,9 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     # Parents' reports: without a Turnstile key the form stays hidden; the Function route is allowed.
     assert "這裡有遊戲場嗎" in page and "回報功能即將開放" in page and 'id="reportForm"' not in page
     assert "/api/reports" in (out / "_routes.json").read_text()
+    # Tracking routes (docs/TRACKING.md): without them in _routes.json the Functions never run.
+    assert "/api/track" in (out / "_routes.json").read_text()
+    assert "/go/*" in (out / "_routes.json").read_text()
     monkeypatch.setattr(bs, "TURNSTILE_SITE_KEY", "1x00000000000000000000AA")
     out2 = tmp_path / "public2"
     bs.build(out2)

@@ -88,6 +88,7 @@
     if (!b || e.defaultPrevented) return;  // already handled (e.g. inside a map popup)
     e.preventDefault();
     var id = b.dataset.fav, on = window.ShadeHopFavs.toggle(id);
+    if (on && window.ShadeHopTrack) window.ShadeHopTrack("fav_add", { park_id: id });
     toast(id, on, b.dataset.name);
   });
 

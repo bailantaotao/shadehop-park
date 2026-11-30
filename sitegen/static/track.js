@@ -1,0 +1,56 @@
+/* Anonymous usage counting, client side (docs/TRACKING.md; server: functions/api/track.js).
+   Loaded on every page before the page scripts, so app.js / park.js / favs.js can call
+   window.ShadeHopTrack(event, props).
+
+   Attribution: when a visit arrives with utm_source (e.g. via a /go/<channel> link), the source
+   and campaign are kept in sessionStorage - this visit only, gone when the tab closes - so a
+   later navigate_click can be credited to the channel that brought the parent here. Nothing is
+   stored across visits, and no identifier leaves the browser: the server hashes the connection
+   address with a daily salt and stores only counts. */
+(function () {
+  "use strict";
+  var KEY = "shadehop.attribution";
+  var meta = document.querySelector('meta[name="shadehop-root"]');
+  var root = meta ? meta.getAttribute("content") : "/";
+
+  function stored() {
+    try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch (e) { return {}; }
+  }
+  (function capture() {
+    var q = new URLSearchParams(location.search);
+    var source = q.get("utm_source");
+    if (source) {
+      try { sessionStorage.setItem(KEY, JSON.stringify({ source: source, campaign: q.get("utm_campaign") || "" })); } catch (e) {}
+    }
+  })();
+
+  window.ShadeHopTrack = function (event, props) {
+    try {
+      var a = stored();
+      var body = { event: event, source: a.source || "", campaign: a.campaign || "" };
+      if (props) for (var k in props) body[k] = props[k];
+      var url = root + "api/track", text = JSON.stringify(body);
+      if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([text], { type: "application/json" }));
+      else fetch(url, { method: "POST", body: text, headers: { "content-type": "application/json" }, keepalive: true }).catch(function () {});
+    } catch (e) { /* counting must never break the page */ }
+  };
+
+  // "導航" links carry data-nav="<park id>" (park page button, map popup button).
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-nav]");
+    if (a) window.ShadeHopTrack("navigate_click", { park_id: a.dataset.nav });
+  });
+
+  // Landing: home page only, and only when the visit came from somewhere - a UTM-tagged link
+  // or another site (the referrer's host stands in as the source when there is no UTM).
+  if (location.pathname === "/") {
+    var a = stored(), source = a.source, campaign = a.campaign || "";
+    if (!source && document.referrer) {
+      try {
+        var h = new URL(document.referrer).hostname;
+        if (h && h !== location.hostname) source = h.replace(/^www\./, "");
+      } catch (e) {}
+    }
+    if (source) window.ShadeHopTrack("landing", { source: source, campaign: campaign });
+  }
+})();

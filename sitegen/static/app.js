@@ -244,7 +244,7 @@
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
-      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航到公園</a>' : "") +
+      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" data-nav="' + esc(p.id) + '" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航到公園</a>' : "") +
       '<a class="pp-btn' + (p.nav ? "" : " primary") + '" href="' + parkHref(p.id) + '">詳情</a>' +
       '<details class="pp-more"><summary class="pp-btn" aria-label="更多動作" title="更多">' + I("dots") + "</summary><div class=\"pp-menu\">" +
       (p.gmaps ? '<a href="' + esc(p.gmaps) + '" target="_blank" rel="noopener">Google 評論</a>' : "") +
@@ -701,6 +701,7 @@
   document.querySelectorAll("[data-filter]").forEach(function (b) {
     b.addEventListener("click", function () {
       var k = b.dataset.filter; filters[k] = !filters[k];
+      if (filters[k] && window.ShadeHopTrack) window.ShadeHopTrack("filter_use", { detail: k });
       b.setAttribute("aria-pressed", String(filters[k]));
       if ((k === "fast" || k === "slow") && filters[k] && !chargersOn) setChargers(true);  // show what the filter is about
       render();
@@ -1444,6 +1445,7 @@
     var f = state.features.find(function (x) { return x.properties.id === b.dataset.share; });
     if (!f) return;
     var p = f.properties, url = new URL(parkHref(p.id), location.href).href;
+    if (window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: p.id });
     var text = p.name + "：" + (p.share || "");
     if (navigator.share) navigator.share({ title: p.name + "（" + p.district + "）幾點去不曬？", text: text, url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
@@ -2120,6 +2122,7 @@
       setTimeout(function () { if (savedParkOrigin === origin) showPark(f); }, 60);
       return;
     }
+    if (window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: f.properties.id });
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     if (!phoneViewBefore) { phoneViewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false; }

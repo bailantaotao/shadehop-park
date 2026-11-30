@@ -40,7 +40,8 @@ SHADE_TYPE_LABEL = {
     "shade_sail": "遮陽帆", "indoor": "室內場所", "tree_canopy": "樹蔭", "building_shadow": "周邊建物陰影",
 }
 OFFICIAL_METHOD_LABEL = {"name_match": "依名稱比對", "location_match": "依位置比對", "official_record": "OSM 尚未標示"}
-SITE_NAME = "遮陽公園地圖"
+SITE_NAME = "涼溜溜"
+SITE_KIND = "遮陽公園地圖"  # what the site is, said next to the name wherever the name alone would not explain it
 SLOT_LABELS = [f"{6 + i // 2:02d}:{'30' if i % 2 else '00'}" for i in range(24)]
 # OSM surface=* values parents care about (hot rubber in summer, sand to clean off...).
 SURFACE_LABEL = {
@@ -87,7 +88,7 @@ def park_jsonld(p: dict, meta: dict) -> dict:
         "amenityFeature": feats,
         "sameAs": (p["osm"] or {}).get("url") or p["official"]["source"],
         "dateModified": p["updated_at"],
-        "isPartOf": {"@type": "Dataset", "name": "ShadeHop 遮陽公園資料集", "url": f"{SITE_URL}/about/"},
+        "isPartOf": {"@type": "Dataset", "name": "涼溜溜 遮陽公園資料集", "url": f"{SITE_URL}/about/"},
     }
     if p["park_name"]:
         ld["containedInPlace"] = {"@type": "Park", "name": p["park_name"]}
@@ -354,7 +355,7 @@ def build(out: Path = OUT) -> None:
     publishers = [r["city_registry"]["publisher"] for r in meta["regions"].values() if r.get("city_registry")]
     ctx = {
         "site_url": SITE_URL, "meta": meta, "today": date.today().isoformat(), "regions": regions,
-        "SITE_NAME": SITE_NAME, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
+        "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
         "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE,
         "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
@@ -388,7 +389,7 @@ def build(out: Path = OUT) -> None:
     dataset_ld = {
         "@context": "https://schema.org",
         "@type": "Dataset",
-        "name": f"ShadeHop 遮陽公園資料集（{meta['coverage']}）",
+        "name": f"涼溜溜 遮陽公園資料集（{meta['coverage']}）",
         "description": f"{meta['coverage']}兒童遊戲場的遮陽/避雨分級、逐月逐半小時遮陰推估、附近停車場與電動車充電站（快充/慢充）。",
         "url": f"{SITE_URL}/about/",
         "license": "https://opendatacommons.org/licenses/odbl/1-0/",
@@ -445,7 +446,7 @@ def build(out: Path = OUT) -> None:
     # Installable web app: manifest at the root, service worker at the root (so its scope is the
     # whole site), its cache name tied to the static files so a deploy replaces old copies.
     _write_json(out / "manifest.webmanifest", {
-        "name": SITE_NAME, "short_name": "遮陽公園", "lang": "zh-Hant-TW",
+        "name": f"{SITE_NAME}｜{SITE_KIND}", "short_name": SITE_NAME, "lang": "zh-Hant-TW",
         "description": "找遮陽、下雨也能玩的兒童遊戲場，附近停車、公廁與充電站。",
         "start_url": "./", "scope": "./", "display": "standalone",
         "background_color": "#f7f7f4", "theme_color": "#1f6f5c",

@@ -94,17 +94,13 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 .dot.a { background: transparent; border: 3px solid var(--a); } .dot.hi { background: var(--hi); } .dot.mid { background: var(--mid); } .dot.lo { background: var(--lo); } .dot.night { background: var(--night); }
 /* Early morning, evening and night: no shade to compare, so no colour key (the answer says why). */
 .low-sun .sheet-key, .low-sun .map-key { display: none; }
-/* Map keys draw the dots the way the map draws markers: a tick for 適合, a quiet ring for 太曬. */
-:is(.map-key, .sheet-key, .legend-box) .dot.hi { width: 14px; height: 14px; vertical-align: -3px;
-  background: var(--hi) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+/* Map keys draw the dots the way the map draws markers: a larger white-ringed disc for 適合, a quiet ring for 太曬. */
+:is(.map-key, .sheet-key, .legend-box) .dot.hi { width: 14px; height: 14px; vertical-align: -3px; background: var(--hi);
+  border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 :is(.map-key, .sheet-key, .legend-box) .dot.lo { width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--lo); }
-/* Park markers that suit the selected time: a tick, on top of everything else. */
-.mk-hi { background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35);
-  display: flex; align-items: center; justify-content: center; color: #fff; }
-/* leaflet.css loads after this file and sets .leaflet-marker-icon { display: block }, which left the tick in
-   the top-left corner of the circle; the marker's own class needs the extra weight to stay a centring flexbox. */
-.leaflet-marker-icon.mk-hi { display: flex; }
-.mk-hi svg { width: 74%; height: 74%; display: block; flex: none; }
+/* Park markers that suit the selected time: a larger green disc ringed in white, on top of everything else.
+   Size and the ring (not colour alone) set it apart from the smaller amber 還可以 dot. */
+.mk-hi { display: block; background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .mk-hi.rain { box-shadow: 0 0 0 3px var(--a), 0 2px 6px rgba(0,0,0,.35); }
 /* The tapped park: its own marker, grown and lifted while its card or popup is open. */
 .leaflet-marker-icon.mk-sel { display: flex; align-items: center; justify-content: center; pointer-events: none; }

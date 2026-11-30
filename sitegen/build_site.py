@@ -476,8 +476,10 @@ def build(out: Path = OUT) -> None:
     })
     static_hash = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((ROOT / "sitegen" / "static").rglob("*")) if f.is_file())).hexdigest()[:12]
     (out / "sw.js").write_text((ROOT / "sitegen" / "static" / "sw.js").read_text().replace("__VERSION__", static_hash))
-    # Only /api/weather and /api/reports run Pages Functions (functions/api/); everything else stays static.
-    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports"], "exclude": []})
+    # Only these paths run Pages Functions (functions/); everything else stays static.
+    # /api/track and /go/* are the promotion counters (docs/TRACKING.md) - without them here the
+    # routes 404 even though the Function files are deployed.
+    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/track", "/go/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.

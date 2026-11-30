@@ -22,7 +22,7 @@ from .links import directions_url, google_maps_url, place_url
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "public"
-SITE_URL = (os.environ.get("SITE_URL") or "https://liangliuliu.nookly.cloud").rstrip("/")
+SITE_URL = (os.environ.get("SITE_URL") or "https://shadehop.nookly.cloud").rstrip("/")
 # The address the site lived at before it had its own domain; pages served there send visitors on to SITE_URL.
 OLD_HOST = "shadehop-park.pages.dev"
 # Public Cloudflare Turnstile key for the "is there a playground?" reports; without it the form is hidden.

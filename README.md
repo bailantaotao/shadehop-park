@@ -58,7 +58,7 @@ MCP Server（Claude Desktop / Claude Code 設定）：
 { "mcpServers": { "shadehop": { "command": "python", "args": ["-m", "mcp_server.server"], "cwd": "/path/to/shadehop-park" } } }
 ```
 
-可選環境變數：`SHADEHOP_DATA_URL`（改讀線上資料，例如 `https://liangliuliu.nookly.cloud/api/`）、`TDX_CLIENT_ID` / `TDX_CLIENT_SECRET`（即時車位）、`SITE_URL`。
+可選環境變數：`SHADEHOP_DATA_URL`（改讀線上資料，例如 `https://shadehop.nookly.cloud/api/`）、`TDX_CLIENT_ID` / `TDX_CLIENT_SECRET`（即時車位）、`SITE_URL`。
 
 ## 自動化
 

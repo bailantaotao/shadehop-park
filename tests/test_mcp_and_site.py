@@ -90,6 +90,9 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     assert ld["@type"] == "Playground" and ld["geo"]["latitude"]
     assert "GPTBot" in (out / "robots.txt").read_text()
     # A real 404 page (Cloudflare Pages otherwise serves the home page with 200), with links that work at any depth.
+    us = (out / "about-us" / "index.html").read_text()
+    assert "關於我們" in us and '"AboutPage"' in us and "/about-us/" in (out / "sitemap.xml").read_text()
+    assert 'href="../about-us/"' in (out / "terms" / "index.html").read_text()  # footer link on every page
     nf = (out / "404.html").read_text()
     assert 'name="robots" content="noindex"' in nf and 'href="/static/style.css' in nf and "../" not in nf
     terms = (out / "terms" / "index.html").read_text()

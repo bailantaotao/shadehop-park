@@ -44,6 +44,9 @@ SHADE_TYPE_LABEL = {
 }
 OFFICIAL_METHOD_LABEL = {"name_match": "依名稱比對", "location_match": "依位置比對", "official_record": "OSM 尚未標示"}
 SITE_NAME = "ShadeHop"
+# 關於我們: how the maker is introduced, and the public contact address (empty: the page offers only in-site reports).
+AUTHOR_ROLE = "爸爸"
+CONTACT_EMAIL = "info@nookly.cloud"
 SITE_KIND = "遮陽公園地圖"  # what the site is, said next to the name wherever the name alone would not explain it
 SLOT_LABELS = [f"{6 + i // 2:02d}:{'30' if i % 2 else '00'}" for i in range(24)]
 # OSM surface=* values parents care about (hot rubber in summer, sand to clean off...).
@@ -360,7 +363,7 @@ def build(out: Path = OUT) -> None:
         "site_url": SITE_URL, "site_host": urlparse(SITE_URL).hostname, "old_host": OLD_HOST, "meta": meta, "today": date.today().isoformat(), "regions": regions,
         "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
-        "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE,
+        "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE, "AUTHOR_ROLE": AUTHOR_ROLE, "CONTACT_EMAIL": CONTACT_EMAIL,
         "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
         "METHOD_LABEL": METHOD_LABEL, "SHADE_TYPE_LABEL": SHADE_TYPE_LABEL, "SLOT_LABELS": SLOT_LABELS,
     }
@@ -417,6 +420,11 @@ def build(out: Path = OUT) -> None:
     render("index.html", "index.html", parks=parks, dataset_ld=dataset_ld)
     render("about.html", "about/index.html", dataset_ld=dataset_ld)
     render("terms.html", "terms/index.html")
+    about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
+                "about": {"@type": "WebSite", "name": SITE_NAME, "url": f"{SITE_URL}/"}}
+    if CONTACT_EMAIL:
+        about_ld["about"]["publisher"] = {"@type": "Person", "email": CONTACT_EMAIL}
+    render("about-us.html", "about-us/index.html", about_ld=about_ld)
     # Without a top-level 404.html, Cloudflare Pages answers every unknown path with the home page and
     # status 200 (search engines count those as soft 404s). It can be served at any depth: absolute links.
     (out / "404.html").write_text(env.get_template("404.html").render(**ctx, root="/"))
@@ -435,7 +443,7 @@ def build(out: Path = OUT) -> None:
         + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"))
         + f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
-    urls = ["/", "/about/", "/terms/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
+    urls = ["/", "/about/", "/about-us/", "/terms/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
     lastmod = (meta.get("generated_from_osm_base") or date.today().isoformat())[:10]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

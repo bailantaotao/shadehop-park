@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{# Who made the site and why. Only facts the owner gave: no testimonials, numbers or photos (PRODUCT.md). #}
+{% block title %}關於我們｜{{ SITE_NAME }}{% endblock %}
+{% block description %}{{ SITE_NAME }}是一位帶小孩的{{ AUTHOR_ROLE }}做的免費地圖：找{{ meta.coverage }}幾點去不曬、下雨也能玩的兒童遊戲場，附近停車、充電與廁所一次看。{% endblock %}
+{% block canonical %}{{ site_url }}/about-us/{% endblock %}
+{% block head %}<script type="application/ld+json">{{ about_ld | tojson_ld | safe }}</script>{% endblock %}
+{% block main %}
+<div class="park terms">
+<p class="small"><a href="{{ root }}">← 回地圖</a></p>
+<section class="pcard">
+<h1 class="pname">關於 {{ SITE_NAME }}</h1>
+<p>我是住在台灣北部、帶小孩的{{ AUTHOR_ROLE }}。{{ SITE_NAME }}是我為了解決自己帶小孩出門的麻煩而做的地圖，也希望其他爸媽用得上。</p>
+</section>
+
+<section class="pcard">
+<h2 class="ptitle">為什麼做這個網站</h2>
+<ul>
+<li><b>夏天找不到不曬的公園。</b>常常到了才發現遊戲場整片曬在太陽下，溜滑梯燙到不能玩。一般地圖只告訴你哪裡有公園，不會告訴你幾點去才有陰影。</li>
+<li><b>下雨天沒地方放電。</b>想找有屋頂、或在高架橋下雨天也能玩的地方，地圖上很難查到。</li>
+<li><b>停車、充電、廁所要分開查。</b>出門前要開好幾個 App，才知道哪座公園方便。</li>
+</ul>
+<p>所以 {{ SITE_NAME }} 把「幾點去不曬」「下雨能不能玩」和停車場、電動車充電站、公廁、超商放在同一張地圖上，打開幾秒就能決定去哪裡。</p>
+</section>
+
+<section class="pcard">
+<h2 class="ptitle">資料從哪裡來</h2>
+<p>目前收錄{{ meta.coverage }}約 {{ meta.counts.parks }} 處兒童遊戲場與公園。資料全部來自開放資料：OpenStreetMap、各縣市政府的公園與遊戲場名冊、環境部公廁、交通部 TDX 的停車與充電站、中央氣象署天氣。</p>
+<p>遮陰是用周圍建物與高架的高度、加上太陽位置算出來的<b>推估</b>，不是實地量測，出門前請以現場為準。計算方式寫在<a href="{{ root }}about/">資料與方法</a>。</p>
+</section>
+
+<section class="pcard">
+<h2 class="ptitle">我們的原則</h2>
+<ul>
+<li><b>免費，不用註冊。</b>打開就能用。</li>
+<li><b>不追蹤你。</b>沒有會員、沒有廣告追蹤；儲存的公園和定位只留在你的瀏覽器裡。詳見<a href="{{ root }}terms/">使用條款與隱私權</a>。</li>
+<li><b>誠實標示。</b>推估就寫推估，沒資料就說沒資料，不會編造。</li>
+<li><b>資料開放回饋。</b>整理過的資料以 ODbL 授權公開，任何人都能取用。</li>
+</ul>
+</section>
+
+<section class="pcard" id="contact">
+<h2 class="ptitle">聯絡我</h2>
+{% if CONTACT_EMAIL %}<p>發現資料有錯、想建議新功能，或只是想打聲招呼，都歡迎寫信到 <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>。</p>{% endif %}
+<p>某座公園的遊具不對、遊戲場已經拆了，{% if CONTACT_EMAIL %}也{% endif %}可以直接在那座公園的頁面按「回報」，其他家長都看得到。</p>
+</section>
+</div>
+{% endblock %}

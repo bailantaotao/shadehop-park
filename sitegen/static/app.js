@@ -1166,7 +1166,16 @@
   searchEl.addEventListener("touchend", startSearch, { passive: false });
   searchEl.addEventListener("click", startSearch);
   searchEl.addEventListener("focus", function () {
+    document.body.classList.add("typing");  // the keyboard is up: the tab bar steps aside for it
     if (phone.matches) requestAnimationFrame(function () { window.scrollTo(0, 0); });
+  });
+  // The keyboard was put away (iOS's ✓, or a tap elsewhere): the tab bar comes back, and with nothing typed
+  // there is no search to stay in, so the sheet goes back to where it was.
+  searchEl.addEventListener("blur", function () {
+    document.body.classList.remove("typing");
+    setTimeout(function () {
+      if (searching && phone.matches && document.activeElement !== searchEl && !searchEl.value.trim()) leaveSearch();
+    }, 200);
   });
   function leaveSearch(toPark) {
     if (!searching) return;

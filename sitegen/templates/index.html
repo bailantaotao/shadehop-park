@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block body_class %}page-map{% endblock %}
+{# The map carries the OSM credit; other sources are on 資料與方法. TDX's wording and logo must stay. #}
+{% block footer_credit %}
+<p>遮陰是模型推估，出門前請以現場為準 · 資料介接「<a href="https://tdx.transportdata.tw/">交通部TDX平臺</a>」<a href="https://tdx.transportdata.tw/" class="tdx-logo"><img src="{{ root }}static/tdxlogo.png" alt="TDX 運輸資料流通服務" width="92" height="17"></a></p>
+{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ root }}static/vendor/leaflet-1.9.4/leaflet.css">
 {# Start fetching the vector base map right away so the map is drawn as soon as possible (app.js uses these). #}

@@ -403,6 +403,12 @@
   }
   function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
 
+  // "17:05 日落，已沒有陽光": the map's night label (wider screens) and the phone sheet's summary.
+  function nightText(c) {
+    var t = sunTimes(c), evening = SLOT_START + state.slot * SLOT_MIN >= 12 * 60;
+    return evening ? (t.down !== null ? hhmm(t.down) + " 日落，已沒有陽光" : "日落後，已沒有陽光")
+      : (t.up !== null ? hhmm(t.up) + " 日出，還沒有陽光" : "日出前，還沒有陽光");
+  }
   function drawNight(sun, c) {
     var label = map.getContainer().querySelector(".map-night");
     if (sun.altitude > 0) {
@@ -412,10 +418,8 @@
     }
     if (!map.hasLayer(nightLayer)) nightLayer.addTo(map);
     if (!label) { label = L.DomUtil.create("div", "map-night", map.getContainer()); label.setAttribute("role", "status"); }
-    var t = sunTimes(c), evening = SLOT_START + state.slot * SLOT_MIN >= 12 * 60;
-    label.innerHTML = evening
-      ? I("moon") + (t.down !== null ? hhmm(t.down) + " 日落，已沒有陽光" : "日落後，已沒有陽光")
-      : I("sunrise") + (t.up !== null ? hhmm(t.up) + " 日出，還沒有陽光" : "日出前，還沒有陽光");
+    var evening = SLOT_START + state.slot * SLOT_MIN >= 12 * 60;
+    label.innerHTML = I(evening ? "moon" : "sunrise") + nightText(c);
     label.hidden = false;
   }
 
@@ -1348,7 +1352,7 @@
         $("#weather").innerHTML = msg ? I(ico) + esc(msg + (rainy ? "（天氣：中央氣象署）" : " · 中央氣象署")) + (undo ? " " + undo : "") : "";
         render();
       }).catch(function () {
-        $("#weather").textContent = "暫時查不到天氣，這次沒有降雨和紫外線提醒。";
+        $("#weather").textContent = "";  // no weather, no banner: it only shows when there is something to say
       });
   }
 
@@ -2122,7 +2126,7 @@
       el.innerHTML = noMatch();
       return;
     }
-    if (dark) { el.innerHTML = "<b>" + when + (state.slot < 12 ? "日出前，還沒有直射陽光" : "天黑了，沒有直射陽光") + "</b>・畫面中 " + fs.length + " 座公園"; return; }
+    if (dark) { el.innerHTML = "<b>" + esc(nightText(map.getCenter())) + "</b>・畫面中 " + fs.length + " 座公園"; return; }
     if (low) { el.innerHTML = "<b>" + when + "太陽低，哪座都不太曬</b>，挑近的就好・畫面中 " + fs.length + " 座公園"; return; }
     var good = fs.filter(function (f) { return verdict(shadeAt(f)).cls === "hi" || f.properties.rain === true && verdict(shadeAt(f)).cls !== "lo"; });
     if (good.length) {

@@ -35,8 +35,8 @@
   <div class="chips filters" id="chipsMain" role="group" aria-label="條件">
     <button class="filter-btn" id="filterBtn" type="button" aria-controls="sheetFilters" aria-expanded="false">{{ icon("filters") }}篩選<span class="n"></span></button>
     <button class="chip" data-filter="rain" aria-pressed="false">{{ icon("umbrella") }}下雨可玩</button>
-    <button class="chip" data-filter="shade" aria-pressed="false">{{ icon("trees") }}這個時間有遮陰</button>
-    <button class="chip" data-filter="confirmed" aria-pressed="false" title="隱藏遊具還沒確認的公園">{{ icon("kid") }}確定有遊戲場</button>
+    <button class="chip" data-filter="shade" aria-pressed="false">{{ icon("trees") }}此時有遮陰</button>
+    <button class="chip" data-filter="confirmed" aria-pressed="false" title="隱藏遊具還沒確認的公園">{{ icon("kid") }}遊具已確認</button>
   </div>
   <button class="chip more" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreFilters">更多條件<span class="n"></span></button>
   <div class="chips filters" id="moreFilters" role="group" aria-label="更多條件" hidden>
@@ -71,7 +71,7 @@
         <button class="chip" data-sort="near" aria-pressed="false">{{ icon("pin") }}離我最近</button>
       </div>
     </div>
-    <p class="plist-note" id="pnote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>
+    <p class="plist-note" id="pnote">推薦順序：下雨可玩 → 遊具已確認 → 此時遮陰多</p>
     <div class="plist" id="plist"></div>
 <noscript>
 <section>
@@ -130,7 +130,7 @@
   <div class="sheet-search" id="sheetSearch"></div>
   <div class="sheet-card-head" id="sheetCardHead" hidden></div>
   <div class="sheet-summary" id="sheetSummary" role="status" aria-live="polite">地圖載入中…</div>
-  <div class="sheet-key" aria-hidden="true"><i class="dot hi"></i>適合<i class="dot mid"></i>還可以<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩</div>
+  <div class="sheet-key" aria-hidden="true"><i class="dot hi"></i>適合<i class="dot mid"></i>部分遮陰<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩</div>
 </div>
 <div class="sheet-body" id="sheetBody">
 <div class="sheet-filters" id="sheetFilters" hidden>
@@ -142,7 +142,7 @@
   <summary>圖例與說明</summary>
   <div class="legend">
   <span><span class="dot hi"></span>適合：此時遮陰 ≥ 60%</span>
-  <span><span class="dot mid"></span>還可以：30–60%</span>
+  <span><span class="dot mid"></span>部分遮陰：30–60%</span>
   <span><span class="dot lo"></span>太曬：&lt; 30%（空心小圈）</span>
   <span><span class="dot weak"></span>不太曬：8 點前、17 點後太陽低，哪座都不太曬</span>
   <span><span class="dot night"></span>日出前／日落後</span>
@@ -160,7 +160,7 @@
     <button class="chip" data-sort="near" aria-pressed="false">{{ icon("pin") }}離我最近</button>
   </div>
 </div>
-<p class="sort-note" id="sortNote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>
+<p class="sort-note" id="sortNote">推薦順序：下雨可玩 → 遊具已確認 → 此時遮陰多</p>
 <div class="list" id="list"></div>
 
 </div>

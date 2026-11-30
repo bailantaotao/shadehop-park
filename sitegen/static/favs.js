@@ -76,8 +76,8 @@
     button: function (id, withLabel) {
       var on = read().indexOf(id) >= 0;
       return '<button type="button" class="fav" data-fav="' + id + '" aria-pressed="' + on + '" title="' +
-        (on ? "從我的最愛移除" : "加入我的最愛") + '">' + STAR +
-        (withLabel ? '<span class="fav-label">' + (on ? "已加入我的最愛" : "加入我的最愛") + "</span>" : "") + "</button>";
+        (on ? "取消儲存" : "儲存這座公園") + '">' + STAR +
+        (withLabel ? '<span class="fav-label">' + (on ? "已儲存" : "儲存") + "</span>" : "") + "</button>";
     },
   };
 
@@ -86,17 +86,52 @@
     var b = e.target.closest("[data-fav]");
     if (!b || e.defaultPrevented) return;  // already handled (e.g. inside a map popup)
     e.preventDefault();
-    window.ShadeHopFavs.toggle(b.dataset.fav);
+    var id = b.dataset.fav, on = window.ShadeHopFavs.toggle(id);
+    toast(id, on, b.dataset.name);
   });
+
+  // A short note at the bottom after a star is tapped: what was saved and where to find it (查看), or an
+  // undo. The first time also says that the list stays in this browser. The map page registers its own
+  // 已儲存 view (ShadeHopOpenSaved); on other pages 查看 goes to the map with it open.
+  var toastEl = null, toastTimer = null;
+  function toast(id, on, name) {
+    var f = window.ShadeHopFavs;
+    name = name || (f.nameOf && f.nameOf(id)) || "這座公園";
+    var told = false;
+    try { told = localStorage.getItem("shadehop.favs.told") === "1"; if (on && !told) localStorage.setItem("shadehop.favs.told", "1"); } catch (e) { told = true; }
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "fav-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+      toastEl.addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.act === "undo") f.toggle(b.dataset.id);
+        else if (window.ShadeHopOpenSaved) window.ShadeHopOpenSaved();
+        else { var m = document.querySelector('meta[name="shadehop-root"]'); location.href = (m ? m.content : "./") + "?saved=1"; }
+        hide();
+      });
+    }
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    toastEl.innerHTML = "<span>" + (on ? "已儲存「" : "已取消儲存「") + esc(name) + "」" +
+      (on && !told ? "<small>只留在這個瀏覽器，不需要登入</small>" : "") + "</span>" +
+      (on ? '<button type="button" data-act="view">查看</button>' : '<button type="button" data-act="undo" data-id="' + esc(id) + '">復原</button>');
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hide, on && !told ? 6000 : 4000);
+  }
+  function hide() { if (toastEl) toastEl.classList.remove("show"); }
   // Keep every star for the same park in sync after a change.
   document.addEventListener("shadehop:favs", function () {
     document.querySelectorAll("[data-fav]").forEach(function (b) {
       var on = window.ShadeHopFavs.has(b.dataset.fav);
       b.setAttribute("aria-pressed", String(on));
-      b.title = on ? "從我的最愛移除" : "加入我的最愛";
+      b.title = on ? "取消儲存" : "儲存這座公園";
       var label = b.querySelector(".fav-label");
-      // A button can carry shorter labels (data-on / data-off), e.g. 收藏 / 已收藏 on park pages.
-      if (label) label.textContent = on ? (b.dataset.on || "已加入我的最愛") : (b.dataset.off || "加入我的最愛");
+      // A button can carry shorter labels (data-on / data-off), e.g. on park pages.
+      if (label) label.textContent = on ? (b.dataset.on || "已儲存") : (b.dataset.off || "儲存");
     });
   });
 })();

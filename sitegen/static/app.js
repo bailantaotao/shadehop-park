@@ -5,7 +5,8 @@
   var SHADOW_MIN_ZOOM = 16, MAX_SHADOW_M = 600;
   var PARK_HREF = window.SHADEHOP_PARK_HREF || "parks/{id}/";
   function parkHref(id) { return PARK_HREF.replace("{id}", encodeURIComponent(id)); }
-  var filters = { rain: false, shade: false, parking: false, fast: false, slow: false, toilet: false, fav: false, confirmed: false };
+  var filters = { rain: false, shade: false, parking: false, fast: false, slow: false, toilet: false, confirmed: false };
+  var view = "explore";  // 探索 (the map and its list) or 已儲存 (only the parks the parent starred)
   var Favs = window.ShadeHopFavs, I = window.ShadeHopIcon;
   var LIST_MAX = 60;
   var CHARGER_R = window.SHADEHOP_CHARGER_RADIUS_M || 500, PARKING_R = window.SHADEHOP_PARKING_RADIUS_M || 800;
@@ -164,7 +165,7 @@
     if (filters.fast && p.fast_nearest_m === null) return false;
     if (filters.slow && p.slow_nearest_m === null) return false;
     if (filters.toilet && !p.toilet) return false;
-    if (filters.fav && !Favs.has(p.id)) return false;
+    if (view === "saved" && !Favs.has(p.id)) return false;
     if (filters.confirmed && unsure(p)) return false;  // play equipment unconfirmed (or reported gone)
     return true;
   }
@@ -247,6 +248,10 @@
   // From this zoom up, parks that suit the time are a larger green disc ringed in white (DOM markers);
   // further out they would be a heap of DOM icons, so they are canvas dots like the rest.
   var DISC_ZOOM = 14;
+  var STAR_SIZE = 30;
+  function starHtml(cls) {
+    return '<span class="mk-star v-' + cls + '" style="width:' + STAR_SIZE + "px;height:" + STAR_SIZE + 'px">' + I("star-on") + "</span>";
+  }
   var discMode = null;
 
   // The park the parent tapped grows and lifts (a copy of its marker drawn on top), so it is clear
@@ -262,12 +267,13 @@
     var id = selectedId(), lk = id && looks[id];
     if (!lk) { if (selMarker) map.removeLayer(selMarker); selMarker = selShown = null; return; }
     var d, inner;
-    if (lk.disc) { d = lk.size; inner = '<span class="' + lk.cls + '" style="width:' + d + 'px;height:' + d + 'px"></span>'; }
+    if (lk.html) { d = lk.size; inner = lk.html; }
+    else if (lk.disc) { d = lk.size; inner = '<span class="' + lk.cls + '" style="width:' + d + 'px;height:' + d + 'px"></span>'; }
     else {
       d = 2 * lk.r + lk.weight;
       inner = '<span class="sel-dot" style="width:' + d + "px;height:" + d + "px;background:" + lk.fill + ";border:" + lk.weight + "px solid " + lk.stroke + '"></span>';
     }
-    var scale = lk.disc ? 1.5 : Math.max(1.7, 20 / d), box = Math.ceil(d * scale) + 12;
+    var scale = lk.html ? 1.4 : lk.disc ? 1.5 : Math.max(1.7, 20 / d), box = Math.ceil(d * scale) + 12;
     var key = id + "|" + lk.ll + "|" + inner + scale;
     if (selMarker && selKey === key) return;  // unchanged: leave it, so a running pop is not cut short
     if (selMarker) map.removeLayer(selMarker);
@@ -302,7 +308,13 @@
     ordered.forEach(function (o) {
       var f = o.f, p = f.properties, cls = o.cls, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], m;
       var rain = p.rain === true;
-      if (cls === "hi" && discs) {
+      if (Favs.has(p.id)) {
+        // A saved park is a star instead of a dot: same colour (適合 / 還可以 / 太曬), so the answer still reads.
+        var star = starHtml(cls);
+        m = L.marker(ll, { title: p.name + "（已儲存）", zIndexOffset: 2000, icon: L.divIcon({
+          className: "mk-star-wrap", html: star, iconSize: [STAR_SIZE, STAR_SIZE], iconAnchor: [STAR_SIZE / 2, STAR_SIZE / 2] }) });
+        looks[p.id] = { ll: ll, html: star, size: STAR_SIZE };
+      } else if (cls === "hi" && discs) {
         var size = 22;
         m = L.marker(ll, { title: p.name, zIndexOffset: 1000, icon: L.divIcon({
           className: "mk-hi" + (rain ? " rain" : ""), html: "",
@@ -493,8 +505,8 @@
   }
 
   function drawList() {
-    // "My favourites" lists every favourite, wherever it is; otherwise only parks in view.
-    var fs = state.features.filter(function (f) { return passes(f) && (filters.fav || inView(f)); });
+    // 已儲存 lists every saved park, wherever it is; otherwise only parks in view.
+    var fs = state.features.filter(function (f) { return passes(f) && (view === "saved" || inView(f)); });
     var near = state.sort === "near" && state.user;
     fs.sort(function (a, b) {
       if (near) return distM(state.user, a.geometry.coordinates) - distM(state.user, b.geometry.coordinates);
@@ -503,14 +515,14 @@
       // Rain-proof first, then confirmed playgrounds before parks whose equipment is unsure, then shade now.
       return rb - ra || cb - ca || (shadeAt(b) || 0) - (shadeAt(a) || 0);
     });
-    $("#count").textContent = filters.fav ? "我的最愛（" + fs.length + "）"
+    $("#count").textContent = view === "saved" ? "已儲存（" + fs.length + "）"
       : (fs.length ? "這個範圍有 " + fs.length + " 座公園" : "這個範圍沒有符合的公園") + "（" + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + "）";
     dupName = {};
     fs.slice(0, LIST_MAX).forEach(function (f) { dupName[f.properties.name] = (dupName[f.properties.name] || 0) + 1; });
     var html = fs.slice(0, LIST_MAX).map(card).join("");
     if (fs.length > LIST_MAX) html += '<p class="muted">還有 ' + (fs.length - LIST_MAX) + " 處，放大地圖可以縮小範圍。</p>";
-    if (!fs.length && filters.fav) {
-      html = '<p class="muted">還沒有收藏的公園。點公園名稱旁的星號就能加入；收藏只存在這個瀏覽器裡，不需要登入。</p>';
+    if (!fs.length && view === "saved") {
+      html = "";  // the 已儲存 panel says it
     } else if (!fs.length) {
       var covered = state.regions.some(function (r) { return regionInView(r); });
       html = covered ? emptyHelp()
@@ -518,13 +530,13 @@
     }
     $("#list").innerHTML = html;
     updateSummary(fs);
-    var anyFilter = Object.keys(filters).some(function (k) { return filters[k] && k !== "fav"; });
-    mapEmpty(!fs.length && anyFilter && !filters.fav && state.regions.some(function (r) { return regionInView(r); }));
+    var anyFilter = Object.keys(filters).some(function (k) { return filters[k]; });
+    mapEmpty(!fs.length && anyFilter && view !== "saved" && state.regions.some(function (r) { return regionInView(r); }));
   }
 
   // No park in view matches: say which filters are on (each removable), when shade comes back, and
   // the nearest match outside the view.
-  var FILTER_LABEL = { rain: "下雨可玩", shade: "這個時間有遮陰", confirmed: "確定有遊戲場", fav: "我的最愛", parking: "停車 ≤ 300m",
+  var FILTER_LABEL = { rain: "下雨可玩", shade: "這個時間有遮陰", confirmed: "確定有遊戲場", parking: "停車 ≤ 300m",
     fast: CHARGER_R + "m 內有快充", slow: CHARGER_R + "m 內有慢充", toilet: "附近有廁所" };
   // Next half-hour today with shade for some park in view (other filters kept), or -1.
   function nextShadeSlot() {
@@ -616,6 +628,7 @@
       pending = null;
       drawShadows();
       drawList();
+      drawSaved();
     });
   }
 
@@ -646,7 +659,6 @@
     b.addEventListener("click", function () {
       var k = b.dataset.filter; filters[k] = !filters[k];
       b.setAttribute("aria-pressed", String(filters[k]));
-      if (k === "fav" && filters[k]) loadAllRegions();  // favourites can be in any region
       if ((k === "fast" || k === "slow") && filters[k] && !chargersOn) setChargers(true);  // show what the filter is about
       syncMore();
       render();
@@ -657,7 +669,7 @@
   function syncMore() {
     var n = moreBox.querySelectorAll('[aria-pressed="true"]').length;
     moreBtn.querySelector(".n").textContent = n ? "（" + n + "）" : "";
-    var all = Object.keys(filters).filter(function (k) { return filters[k] && k !== "fav"; }).length;
+    var all = Object.keys(filters).filter(function (k) { return filters[k]; }).length;
     $("#filterBtn .n").textContent = all ? "（" + all + "）" : "";
   }
   moreBtn.addEventListener("click", function () {
@@ -1289,8 +1301,95 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
   });
 
-  // Re-filter when a star is toggled (the star buttons themselves update in favs.js).
-  document.addEventListener("shadehop:favs", function () { if (filters.fav) render(); });
+  // ------------------------------------------------------------ 已儲存
+  // Two tabs: 探索 (the map and the list) and 已儲存 (the starred parks). On phones the tab bar sits under the
+  // bottom sheet and 已儲存 is a page over the map; on wider screens the tabs are in the header and 已儲存 is a
+  // panel beside the map, which then shows only the saved parks. Everything is stored in this browser.
+  var savedEl = $("#saved"), savedBody = $("#savedBody"), fitPending = false;
+  function syncTabs() {
+    var n = Favs.list().length;
+    document.querySelectorAll("[data-tab]").forEach(function (b) {
+      b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false");
+    });
+    document.querySelectorAll(".fav-n").forEach(function (el) { el.textContent = n ? " " + n : ""; });
+    document.querySelectorAll('[data-tab="saved"]').forEach(function (b) { b.classList.toggle("has", n > 0); });
+  }
+  function drawSaved() {
+    if (view !== "saved") return;
+    var ids = Favs.list();
+    var fs = state.features.filter(function (f) { return ids.indexOf(f.properties.id) >= 0; })
+      .sort(function (a, b) { return ids.indexOf(b.properties.id) - ids.indexOf(a.properties.id); });  // newest first
+    if (fitPending && fs.length === ids.length) { fitPending = false; fitSaved(); }  // all of them have loaded
+    $("#savedSub").textContent = ids.length
+      ? ids.length + " 座・遮陰是 " + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + " 的推估"
+      : "";
+    if (!ids.length) {
+      savedBody.innerHTML = '<div class="saved-empty"><p><b>還沒有儲存的公園</b>在探索頁點公園名稱旁的星號，就會收在這裡。</p>' +
+        '<button type="button" class="btn-primary" data-tab="explore">回到探索</button></div>';
+      return;
+    }
+    savedBody.innerHTML = '<ul class="saved-list">' + fs.map(function (f) {
+      var p = f.properties, v = verdict(shadeAt(f));
+      return '<li class="saved-row"><i class="dot ' + v.cls + '"></i><button type="button" class="saved-go" data-sgo="' + esc(p.id) + '">' +
+        "<b>" + esc(p.name) + "</b><small>" + esc(p.district || "") + (p.district ? "・" : "") + v.text +
+        (p.rain === true ? "・下雨可玩" : "") + "</small></button>" + Favs.button(p.id) + "</li>";
+    }).join("") + "</ul>" +
+      (fs.length < ids.length ? '<p class="saved-wait muted">還在載入其他地區的公園…</p>' : "");
+  }
+  // The map has no view until the regions list has loaded and initialView() ran; drawing before that throws,
+  // so a tab tapped (or ?saved=1 opened) in the meantime waits for it.
+  var mapReady = false, wantView = null;
+  map.whenReady(function () { mapReady = true; if (wantView) { var w = wantView; wantView = null; setView(w); } });
+  function setView(v, opt) {
+    if (!mapReady) { wantView = v; return; }
+    if (v === view) return;
+    view = v;
+    fitPending = false;
+    syncTabs();
+    document.body.classList.toggle("view-saved", v === "saved");
+    savedEl.hidden = v !== "saved";
+    if (v === "saved") {
+      if (searching) endSearch();
+      if (phone.matches) { closePark(); closeFilters(); } else closePanel({ keepFocus: true });
+      loadAllRegions();  // a saved park can be in any region
+      savedEl.scrollTop = 0;
+      if (!phone.matches) map.invalidateSize({ pan: false });
+      if (!(opt && opt.quiet)) savedEl.focus({ preventScroll: true });
+    } else if (!phone.matches) map.invalidateSize({ pan: false });
+    render();
+    if (v === "saved" && !phone.matches) {
+      fitPending = true;
+      setTimeout(function () { if (fitPending && view === "saved") { fitPending = false; fitSaved(); } }, 2500);  // a saved park that no longer exists must not block this
+    }
+  }
+  // Wider screens: the map shows only the saved parks, so frame them.
+  function fitSaved() {
+    var ids = Favs.list(), pts = state.features.filter(function (f) { return ids.indexOf(f.properties.id) >= 0; })
+      .map(function (f) { return [f.geometry.coordinates[1], f.geometry.coordinates[0]]; });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { maxZoom: 15, padding: [40, 40] });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-tab]"), g = e.target.closest("[data-sgo]");
+    if (t) { setView(t.dataset.tab); return; }
+    if (g) {
+      var id = g.dataset.sgo;
+      setView("explore", { quiet: true });
+      // The tapped park opens like any other: in the sheet on phones, in the panel beside the map elsewhere.
+      var f = state.features.find(function (x) { return x.properties.id === id; });
+      if (f) { map.setView([f.geometry.coordinates[1], f.geometry.coordinates[0]], Math.max(map.getZoom(), 15), { animate: false }); setTimeout(function () { showPark(f); }, 60); }
+    }
+  });
+  window.ShadeHopOpenSaved = function () { setView("saved"); };
+  if (/(^|[?&])saved=1(&|$)/.test(location.search)) { wantView = "saved"; history.replaceState(null, "", location.pathname + location.hash); }
+  syncTabs();
+
+  // A star was toggled (the star buttons themselves update in favs.js): redraw the map's star markers, the
+  // 已儲存 list and the count on its tab.
+  Favs.nameOf = function (id) {
+    var f = state.features.find(function (x) { return x.properties.id === id; });
+    return f && f.properties.name;
+  };
+  document.addEventListener("shadehop:favs", function () { syncTabs(); render(); });
 
   // The address is #zoom/lat/lng, plus /park=<id> while a park's panel is open on a wider screen, so that
   // park can be shared and the Back button closes its panel. Only the view is remembered between visits.

@@ -321,13 +321,14 @@
           iconSize: [size, size], iconAnchor: [size / 2, size / 2] }) });
         looks[p.id] = { ll: ll, disc: true, size: size, cls: "mk-hi" + (rain ? " rain" : "") };
       } else if (cls === "hi") {
-        m = L.circleMarker(ll, { radius: 7, color: rain ? css("--a") : "#fff", weight: rain ? 3 : 1.5, fillColor: css("--hi"), fillOpacity: 1 });
+        m = L.circleMarker(ll, { radius: rain ? 8 : 7, color: rain ? css("--a") : "#fff", weight: rain ? 3 : 2, fillColor: css("--hi"), fillOpacity: 1 });
       } else if (cls === "lo") {
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : css("--lo"), weight: rain ? 3 : 1.5, fillColor: css("--surface"), fillOpacity: .9 });
       } else {
         // 部分遮陰, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
+        // Smaller than 適合 (radius 7 + white ring): the dark edge reads as part of the dot, so equal radii looked bigger.
         var mid = cls === "mid";
-        m = L.circleMarker(ll, { radius: rain ? 9 : mid ? 7 : 6, color: rain ? css("--a") : mid ? "#6b5000" : css("--surface"),
+        m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : mid ? "#6b5000" : css("--surface"),
           weight: rain ? 3 : 1.5, fillColor: css(cls === "night" ? "--muted" : "--" + cls), fillOpacity: cls === "night" ? .85 : 1 });
       }
       m.options.bubblingMouseEvents = false;  // a tap on a park is not a tap on the empty map
@@ -1794,18 +1795,27 @@
     drawChargers();
   }
 
-  // Colour key on the map itself (the full legend sits below the map, folded).
+  // Colour key on the map itself; tapping it opens the full legend in a dialog.
+  var legendDlg = $("#legendDialog");
+  document.body.appendChild(legendDlg);  // out of the phone sheet, which desktop hides
+  function openLegend() { if (!legendDlg.open) legendDlg.showModal(); }
+  legendDlg.addEventListener("click", function (e) { if (e.target === legendDlg || e.target.closest(".legend-close")) legendDlg.close(); });
   var KeyControl = L.Control.extend({
     options: { position: "bottomleft" },
     onAdd: function () {
-      var box = L.DomUtil.create("div", "map-key");
-      box.innerHTML = '<span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>部分遮陰</span><span><i class="dot lo"></i>太曬</span>' +
-        '<span><i class="dot a"></i>下雨可玩</span>';
-      box.setAttribute("aria-hidden", "true");  // the same words are in the list cards and popups
+      var box = L.DomUtil.create("button", "map-key");
+      box.type = "button";
+      box.setAttribute("aria-haspopup", "dialog");
+      box.setAttribute("aria-label", "圖例與說明");
+      box.innerHTML = '<span class="mk-dots"><span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>部分遮陰</span><span><i class="dot lo"></i>太曬</span>' +
+        '<span><i class="dot a"></i>下雨可玩</span></span><span class="mk-more">圖例說明 ›</span>';
+      L.DomEvent.disableClickPropagation(box);
+      box.addEventListener("click", openLegend);
       return box;
     },
   });
   map.addControl(new KeyControl());
+  $(".sheet-key").addEventListener("click", openLegend);
 
   // ----------------------------------------------------------- phone sheet
   // Three heights: peek (one-line answer), half (the tapped park or the first cards), full (list or
@@ -2140,14 +2150,10 @@
   // Phones share the desktop search and weather notice inside the bottom sheet.
   var moved = [["#sheetSearch", ".search"], ["#sheetHead", "#weather"]];
   var homes = moved.map(function (x) { var el = $(x[1]); var mark = document.createComment("home"); el.parentNode.insertBefore(mark, el); return { el: el, mark: mark, to: x[0] }; });
-  var legendBox = $(".legend-box"), footer = $("footer");
+  var footer = $("footer");
   function layoutForWidth() {
-    if (phone.matches) {
-      sheetBody.insertBefore(legendBox, $(".listbar"));
-      sheetBody.appendChild(footer);
-    } else {
-      panelListEl.append(legendBox, footer);
-    }
+    if (phone.matches) sheetBody.appendChild(footer);
+    else panelListEl.append(footer);
     homes.forEach(function (h) {
       if (phone.matches) { var to = $(h.to); if (to.tagName === "P") to.after(h.el); else to.appendChild(h.el); }
       else h.mark.parentNode.insertBefore(h.el, h.mark.nextSibling);

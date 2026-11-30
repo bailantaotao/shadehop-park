@@ -82,24 +82,37 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
    The whole map page, not just the map: iOS otherwise extends the selection over every text on the page. */
 .page-map { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .page-map input, .page-map textarea, .page-map .leaflet-popup { -webkit-user-select: text; user-select: text; }
-.legend { display: flex; gap: 8px 14px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
-.legend-box { margin: 0 0 4px; }
-.legend-box summary { cursor: pointer; color: var(--muted); font-size: .88rem; padding: 4px 0; }
-.legend-box[open] summary { margin-bottom: 6px; }
-.legend-box .prov { margin: 8px 0 0; }
+/* The full legend: a dialog opened from the map key (desktop) or the sheet key (phones). */
+.legend-dialog { width: min(400px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow-y: auto; box-sizing: border-box;
+  padding: 16px 18px 18px; border: 0; border-radius: 16px; background: var(--surface); color: var(--text);
+  box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+.legend-dialog::backdrop { background: rgba(0,0,0,.35); }
+.legend-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.legend-head h2 { margin: 0; font-size: 1.05rem; }
+.legend-close { flex: none; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: 12px; background: none;
+  color: var(--muted); font: inherit; font-size: 1.1rem; cursor: pointer; }
+.legend { display: flex; flex-direction: column; gap: 10px; font-size: .92rem; color: var(--text); }
+.legend-head h2:focus { outline: none; }
+/* Each row's symbol sits centred in a fixed slot so the words line up whatever the dot's size. */
+.legend > span { position: relative; display: flex; align-items: center; gap: 6px; min-height: 22px; padding-left: 30px; }
+.legend > span > :first-child { position: absolute; left: 11px; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+.legend-dialog .prov { margin: 14px 0 0; font-size: .85rem; color: var(--muted); }
+.mk-more { color: var(--accent); font-weight: 600; white-space: nowrap; }
 /* The colour key inside the map (bottom left), so colours are never decoded from below the fold. */
-.map-key { background: var(--surface); color: var(--text); border-radius: 8px;
+.map-key { background: var(--surface); color: var(--text); border-radius: 8px; border: 0; font: inherit; text-align: left; cursor: pointer;
   box-shadow: 0 1px 4px rgba(0,0,0,.25); padding: 5px 9px; display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: .78rem; max-width: 220px; }
 .map-key span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .map-key .dot { margin: 0; }
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
 .dot.a { background: transparent; border: 3px solid var(--a); } .dot.hi { background: var(--hi); } .dot.mid { background: var(--mid); } .dot.lo { background: var(--lo); } .dot.night { background: var(--night); }
 /* Early morning, evening and night: no shade to compare, so no colour key (the answer says why). */
-.low-sun .sheet-key, .low-sun .map-key { display: none; }
+.mk-dots { display: contents; }
+.low-sun :is(.sheet-key, .map-key) .mk-dots { display: none; }  /* only the 說明 link stays */
 /* Map keys draw the dots the way the map draws markers: a larger white-ringed disc for 適合, a quiet ring for 太曬. */
-:is(.map-key, .sheet-key, .legend-box) .dot.hi { width: 14px; height: 14px; vertical-align: -3px; background: var(--hi);
+:is(.map-key, .sheet-key, .legend-dialog) .dot.hi { width: 14px; height: 14px; vertical-align: -3px; background: var(--hi);
   border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-:is(.map-key, .sheet-key, .legend-box) .dot.lo { width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--lo); }
+:is(.map-key, .sheet-key, .legend-dialog) .dot.mid { width: 10px; height: 10px; }
+:is(.map-key, .sheet-key, .legend-dialog) .dot.lo { width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--lo); }
 /* Park markers that suit the selected time: a larger green disc ringed in white, on top of everything else.
    Size and the ring (not colour alone) set it apart from the smaller amber 部分遮陰 dot. */
 .mk-hi { display: block; background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
@@ -469,7 +482,6 @@ button.pp-tile.busy { opacity: .6; }
   }
   .panel-search .search input { padding-left: 36px; }
   .panel-views { position: relative; flex: 1; min-height: 0; overflow: clip; }
-  .panel-views .legend-box { margin: 8px 16px 0; }
   /* Two views in one panel: the parks in view, and the tapped park pushed in over them. */
   .pv { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface);
     transition: transform var(--push) var(--ease-out), opacity var(--push) var(--ease-out), visibility 0s linear var(--push); }
@@ -652,7 +664,9 @@ button.pp-tile.busy { opacity: .6; }
   .sheet-summary .link { font-size: inherit; }
   .sum-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .sum-acts .chip { min-height: 36px; padding: 0 12px; font-size: .875rem; }
-  .sheet-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 4px; font-size: .75rem; color: var(--muted); }
+  .sheet-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 4px; padding: 4px 0; border: 0; background: none;
+    font: inherit; font-size: .75rem; color: var(--muted); text-align: left; cursor: pointer; }
+  .sheet-key .mk-more { margin-left: 8px; }
   .sheet-key .dot { margin: 0 2px 0 8px; } .sheet-key .dot:first-child { margin-left: 0; }
   .sheet-head .banner { margin-top: 6px; }
   .sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 16px; -webkit-overflow-scrolling: touch; }
@@ -683,7 +697,6 @@ button.pp-tile.busy { opacity: .6; }
   .sheet-park .pp-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
   .sheet-body .listbar { margin-top: 4px; }
   .sheet-body footer { padding: 16px 4px 8px; }
-  .legend-box { margin-top: 0; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
 

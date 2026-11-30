@@ -617,7 +617,6 @@
       var b = document.querySelector('[data-filter="' + x + '"]');
       if (b) b.setAttribute("aria-pressed", "false");
     });
-    syncMore();
     render();
   }
 
@@ -662,35 +661,19 @@
       state.slot = (state.slot + 1) % SLOTS; $("#slot").value = state.slot; render();
     }, 700);
   });
+  // Wide screens: the filter row fades at the right edge only while there's more of it that way.
+  var chipRow = $("#chipsMain");
+  function markCut() { chipRow.classList.toggle("cut", chipRow.scrollLeft + chipRow.clientWidth < chipRow.scrollWidth - 2); }
+  chipRow.addEventListener("scroll", markCut, { passive: true });
+  window.addEventListener("resize", markCut);
+  requestAnimationFrame(markCut);
   document.querySelectorAll("[data-filter]").forEach(function (b) {
     b.addEventListener("click", function () {
       var k = b.dataset.filter; filters[k] = !filters[k];
       b.setAttribute("aria-pressed", String(filters[k]));
       if ((k === "fast" || k === "slow") && filters[k] && !chargersOn) setChargers(true);  // show what the filter is about
-      syncMore();
       render();
     });
-  });
-  // Secondary filters live behind "更多條件"; the button counts the ones that are on while hidden.
-  var moreBtn = $("#moreBtn"), moreBox = $("#moreFilters");
-  function syncMore() {
-    var n = moreBox.querySelectorAll('[aria-pressed="true"]').length;
-    moreBtn.querySelector(".n").textContent = n ? "（" + n + "）" : "";
-    var all = Object.keys(filters).filter(function (k) { return filters[k]; }).length;
-    $("#filterBtn .n").textContent = all ? "（" + all + "）" : "";
-  }
-  moreBtn.addEventListener("click", function () {
-    // Phones: a second row of chips over the map would cover what little map there is; the filters open in the sheet.
-    if (phone.matches) {
-      if (moreBox.parentNode !== $("#sheetFilters")) $("#grpGo").after(moreBox);
-      moreBox.hidden = false;
-      if ($("#sheetFilters").hidden) openFilters(); else if (!backToPark()) { closeFilters(); setSheet("peek"); }
-      return;
-    }
-    if (moreBox.parentNode !== moreBtn.parentNode) moreBtn.after(moreBox);  // back from a phone-sized window
-    var open = moreBtn.getAttribute("aria-expanded") !== "true";
-    moreBtn.setAttribute("aria-expanded", String(open));
-    moreBox.hidden = !open;
   });
   function setSort(mode) {
     state.sort = mode;
@@ -1222,7 +1205,7 @@
   // focus=false: back from a park chosen in the results; the results come back without the keyboard.
   function openSearch(focus) {
     searching = true;
-    closePark(); closeFilters();
+    closePark();
     sheet.classList.add("searching"); document.body.classList.add("searching");
     sheet.style.transition = "none"; setSheet("full"); void sheet.offsetHeight; sheet.style.transition = "";
     $("#searchCancel").hidden = false;
@@ -1501,7 +1484,7 @@
     savedEl.hidden = v !== "saved";
     if (v === "saved") {
       if (searching) endSearch();
-      if (phone.matches) { closePark(); closeFilters(); } else { closePanel({ keepFocus: true, noRestore: true }); parkPanel.hidden = true; }
+      if (phone.matches) closePark(); else { closePanel({ keepFocus: true, noRestore: true }); parkPanel.hidden = true; }
       loadAllRegions();  // a saved park can be in any region
       savedEl.scrollTop = 0;
       if (!phone.matches) map.invalidateSize({ pan: false });
@@ -1976,7 +1959,6 @@
     state.selected = null;
     if (urlPark()) unwindParkUrl();  // the charger takes the card over from the park
     setCard("chg", chargerCard(f).head, chargerCard(f).body);
-    closeFilters();
     sheetBody.scrollTop = 0;
     setSheet("half");
     keepInView(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]));
@@ -1986,9 +1968,8 @@
   var sheetState = "peek";
   function sheetMetrics() {
     var full = sheet.offsetHeight, peek = sheetHead.offsetHeight, half = Math.round(window.innerHeight * 0.48);
-    // With a park or the filters open, "half" is just tall enough to show all of it (actions included).
-    var open = !sheetPark.hidden ? sheetPark : !$("#sheetFilters").hidden ? $("#sheetFilters") : null;
-    if (open) half = peek + open.offsetHeight + 4;
+    // With a park open, "half" is just tall enough to show all of it (actions included).
+    if (!sheetPark.hidden) half = peek + sheetPark.offsetHeight + 4;
     return { full: full, peek: peek, half: Math.min(full, Math.max(peek + 160, half)) };
   }
   function sheetOffset(st) {
@@ -1996,13 +1977,9 @@
     return m.full - (st === "full" ? m.full : st === "half" ? m.half : m.peek);
   }
   function setSheet(st) {
-    // Collapsing to the one-line answer puts away the filters. A park card stays: dragged down it shrinks
-    // to its name row, so the map gets the room back with the park, its nearby places and the shade still
-    // on it. ✕ or a tap on the empty map closes it.
-    if (st === "peek" && phone.matches) {
-      if (!$("#sheetFilters").hidden) closeFilters();
-      if (sheetPark.hidden && !parkBeforeFilters) phoneViewBefore = null;  // no card left to come back from
-    }
+    // A park card dragged down shrinks to its name row, so the map gets the room back with the park, its
+    // nearby places and the shade still on it. ✕ or a tap on the empty map closes it.
+    if (st === "peek" && phone.matches && sheetPark.hidden) phoneViewBefore = null;  // no card left to come back from
     if (searching && st !== "full") endSearch();  // dragged down while searching
     sheetState = st;
     if (!phone.matches) { sheet.style.transform = ""; return; }
@@ -2085,7 +2062,6 @@
     state.selected = f.properties.id;
     pushPark(f.properties.id);
     parkCard(f);  // the park answers the question; the search and area summary step aside
-    closeFilters();
     sheetBody.scrollTop = 0;
     setSheet("half");
     centreOn(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), Math.max(map.getZoom(), PARK_ZOOM));
@@ -2107,31 +2083,6 @@
     sheet.classList.remove("has-park", "card-chg"); state.selected = null; drawSel();
     if (wasOpen) { savedParkOrigin = null; unwindParkUrl(); }
   }
-  // Filters take the sheet over; the park card the parent was looking at comes back when they are done.
-  var parkBeforeFilters = null;
-  function openFilters() {
-    parkBeforeFilters = state.selected;
-    closePark();
-    $("#sheetFilters").hidden = false;
-    $("#filterBtn").setAttribute("aria-expanded", "true"); moreBtn.setAttribute("aria-expanded", "true");
-    sheetBody.scrollTop = 0; setSheet("half");  // half: the map and the live count stay in view
-  }
-  function closeFilters() {
-    $("#sheetFilters").hidden = true;
-    $("#filterBtn").setAttribute("aria-expanded", "false"); if (phone.matches) moreBtn.setAttribute("aria-expanded", "false");
-  }
-  $("#filterBtn").addEventListener("click", function () {
-    if ($("#sheetFilters").hidden) openFilters(); else if (!backToPark()) { closeFilters(); setSheet("half"); }
-  });
-  function backToPark() {
-    var f = parkBeforeFilters && state.features.find(function (x) { return x.properties.id === parkBeforeFilters; });
-    parkBeforeFilters = null;
-    if (!f || !passes(f)) return false;
-    closeFilters(); showPark(f);
-    return true;
-  }
-  $("#filtersDone").addEventListener("click", function () { if (!backToPark()) { closeFilters(); setSheet("peek"); } });
-
   // The one-line answer in the sheet head: how many parks in view suit the selected time, or why none.
   function updateSummary(fs) {
     var el = $("#sheetSummary");
@@ -2205,7 +2156,7 @@
     // Phones: pinch replaces the zoom buttons (CSS hides them); locate and chargers sit bottom right, near the thumb.
     locateCtl.setPosition(phone.matches ? "bottomright" : "topleft");
     chargerCtl.setPosition(phone.matches ? "bottomright" : "topright");
-    if (!phone.matches) { closeFilters(); closePark(); }
+    if (!phone.matches) closePark();
     syncOffsets();
     drawMarkers();
     setSheet(phone.matches ? sheetState : "peek");

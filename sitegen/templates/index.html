@@ -36,17 +36,14 @@
   <div class="map-workspace">
 <div class="controls" aria-label="篩選">
   <div class="chips filters" id="chipsMain" role="group" aria-label="條件">
-    <button class="filter-btn" id="filterBtn" type="button" aria-controls="sheetFilters" aria-expanded="false">{{ icon("filters") }}篩選<span class="n"></span></button>
-    <button class="chip" data-filter="rain" aria-pressed="false">{{ icon("umbrella") }}下雨可玩</button>
-    <button class="chip" data-filter="shade" aria-pressed="false">{{ icon("trees") }}此時有遮陰</button>
-    <button class="chip" data-filter="confirmed" aria-pressed="false" title="隱藏遊具還沒確認的公園">{{ icon("kid") }}遊具已確認</button>
-  </div>
-  <button class="chip more" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreFilters">更多條件<span class="n"></span></button>
-  <div class="chips filters" id="moreFilters" role="group" aria-label="更多條件" hidden>
-    <button class="chip" data-filter="parking" aria-pressed="false">{{ icon("parking") }}停車 ≤ 300m</button>
-    <button class="chip" data-filter="toilet" aria-pressed="false">{{ icon("toilet") }}附近有廁所</button>
-    <button class="chip" data-filter="fast" aria-pressed="false">{{ icon("bolt") }}{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有快充</button>
-    <button class="chip" data-filter="slow" aria-pressed="false">{{ icon("plug") }}{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有慢充</button>
+    {# Every filter in one row, short names; the row scrolls sideways when it runs out of room. The title says it in full. #}
+    <button class="chip" data-filter="rain" aria-pressed="false" title="下雨也能玩（有頂蓋或室內）">{{ icon("umbrella") }}下雨可玩</button>
+    <button class="chip" data-filter="shade" aria-pressed="false" title="選的時間有遮陰">{{ icon("trees") }}有遮陰</button>
+    <button class="chip" data-filter="confirmed" aria-pressed="false" title="隱藏遊具還沒確認的公園">{{ icon("kid") }}有遊具</button>
+    <button class="chip" data-filter="parking" aria-pressed="false" title="300m 內有停車場">{{ icon("parking") }}好停車</button>
+    <button class="chip" data-filter="toilet" aria-pressed="false" title="附近有公廁">{{ icon("toilet") }}有廁所</button>
+    <button class="chip" data-filter="fast" aria-pressed="false" title="{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有快充">{{ icon("bolt") }}快充</button>
+    <button class="chip" data-filter="slow" aria-pressed="false" title="{{ meta.assumptions.CHARGER_RADIUS_M }}m 內有慢充">{{ icon("plug") }}慢充</button>
   </div>
 </div>
     <div id="map" role="region" aria-label="地圖"></div>
@@ -136,10 +133,6 @@
   <div class="sheet-key" aria-hidden="true"><i class="dot hi"></i>適合<i class="dot mid"></i>部分遮陰<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩</div>
 </div>
 <div class="sheet-body" id="sheetBody">
-<div class="sheet-filters" id="sheetFilters" hidden>
-  <div class="sheet-filters-head"><b>篩選條件</b><button type="button" class="link" id="filtersDone">完成</button></div>
-  <p class="sheet-group" id="grpGo">交通與設施</p>
-</div>
 <div class="sheet-park" id="sheetPark" hidden></div>
 <details class="legend-box">
   <summary>圖例與說明</summary>

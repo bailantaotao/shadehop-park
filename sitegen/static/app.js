@@ -1996,16 +1996,10 @@
     return m.full - (st === "full" ? m.full : st === "half" ? m.half : m.peek);
   }
   function setSheet(st) {
-    // Collapsing to the one-line answer puts away whatever was open.
+    // Collapsing to the one-line answer puts away the filters. A park card stays: dragged down it shrinks
+    // to its name row, so the map gets the room back with the park, its nearby places and the shade still
+    // on it. ✕ or a tap on the empty map closes it.
     if (st === "peek" && phone.matches) {
-      if (!sheetPark.hidden) {  // dragged down: same as ✕
-        var back = cardFrom === "search" && searchQ;
-        var savedOrigin = savedParkOrigin;
-        closePark(); render(true);
-        if (restoreSavedPark(savedOrigin)) phoneViewBefore = null;
-        else restorePhoneView();
-        if (back && !savedOrigin) { searchFrom = "peek"; openSearch(false); return; }
-      }
       if (!$("#sheetFilters").hidden) closeFilters();
       if (sheetPark.hidden && !parkBeforeFilters) phoneViewBefore = null;  // no card left to come back from
     }
@@ -2048,13 +2042,26 @@
     if (!drag || e.pointerId !== drag.id) return;
     sheet.classList.remove("dragging");
     var d = drag; drag = null;
-    if (!d.moved) { if (d.tap) setSheet(sheetState === "peek" ? "half" : sheetState === "half" ? "full" : "peek"); else setSheet(sheetState); return; }
+    if (!d.moved) {
+      if (d.tap) { ghostUntil = Date.now() + 500; setSheet(sheetState === "peek" ? "half" : sheetState === "half" ? "full" : "peek"); }
+      else setSheet(sheetState);
+      return;
+    }
     var y = new DOMMatrix(getComputedStyle(sheet).transform).m42;
     var best = ["peek", "half", "full"].reduce(function (a, b) {
       return Math.abs(sheetOffset(b) - y) < Math.abs(sheetOffset(a) - y) ? b : a;
     });
     setSheet(best);
   });
+  // A tap on the head moves the sheet, and iOS sends its click after the finger lifts: by then a tile or
+  // button of the sliding card can be under it (a tap on the park's name pressed 停車). That one click is dropped.
+  var ghostUntil = 0;
+  document.addEventListener("click", function (e) {
+    if (Date.now() > ghostUntil) return;
+    ghostUntil = 0;
+    if (e.target.closest && e.target.closest("#sheetHead")) return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
   $("#sheetHandle").addEventListener("keydown", function (e) {
     if (e.key === "ArrowUp") { e.preventDefault(); setSheet(sheetState === "peek" ? "half" : "full"); }
     if (e.key === "ArrowDown") { e.preventDefault(); setSheet(sheetState === "full" ? "half" : "peek"); }

@@ -53,12 +53,26 @@
 
 {# Wider screens: a tapped park opens in the panel beside the map (like Google Maps), so its card never covers the places around it. Phones use the bottom sheet below instead. #}
 <div class="map-stage" id="mapStage">
-<aside class="park-panel" id="parkPanel" aria-labelledby="panelTitle" tabindex="-1" hidden>
-  <div class="panel-in">
-    <div class="panel-head" id="panelHead"></div>
-    <div class="panel-body" id="panelBody"></div>
-    <section class="panel-near" id="panelNear" aria-labelledby="panelNearTitle" hidden></section>
-    <p class="sr-only" id="panelStatus" role="status" aria-live="polite"></p>
+{# The panel is always there: the parks in view (pv-list), and the tapped park pushed in over it (pv-detail). #}
+<aside class="park-panel" id="parkPanel" data-view="list" aria-label="公園">
+  <div class="pv pv-list" id="panelList">
+    <div class="plist-head">
+      <h2 id="pcount">公園</h2>
+      <div class="chips" role="group" aria-label="排序">
+        <button class="chip" data-sort="shade" aria-pressed="true" aria-describedby="pnote">推薦</button>
+        <button class="chip" data-sort="near" aria-pressed="false">{{ icon("pin") }}離我最近</button>
+      </div>
+    </div>
+    <p class="plist-note" id="pnote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>
+    <div class="plist" id="plist"></div>
+  </div>
+  <div class="pv pv-detail" id="panelDetail" aria-labelledby="panelTitle" tabindex="-1">
+    <div class="panel-in">
+      <div class="panel-head" id="panelHead"></div>
+      <div class="panel-body" id="panelBody"></div>
+      <section class="panel-near" id="panelNear" aria-labelledby="panelNearTitle" hidden></section>
+      <p class="sr-only" id="panelStatus" role="status" aria-live="polite"></p>
+    </div>
   </div>
 </aside>
 {# 已儲存: a panel beside the map on wider screens, a full page over it on phones (the tab bar stays). #}

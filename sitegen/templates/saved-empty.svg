@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" aria-hidden="true" focusable="false" class="saved-art">
+  <!-- Generated geometry: sun at (15.4,1.95); every shadow is its object's silhouette mapped by
+       (x, h) -> (x + 1.4h, base + 0.45h), i.e. one light direction for the whole scene. -->
+  <defs>
+    <g id="se-sh" fill="currentColor">
+      <path transform="matrix(1 0 -1.4 -0.5 184.8 191.4)" d="M4 132V106H18V132zM22 132V90H38V132zM70 132V62H84V132zM87 132V68H101V132zM104 132V98H116V132zM46 132L49 120L50 120L47.8 113L50 113L47.8 106L50 106L47.8 99L50 99L47.8 92L50 92L47.8 85L50 85L47.8 78L50 78L47.8 71L50 71L47.8 64L51 64L51 60L53 60L53 56L55.2 56L55.2 44L56.8 44L56.8 56L59 56L59 60L61 60L61 64L64.2 64L62 71L64.2 71L62 78L64.2 78L62 85L64.2 85L62 92L64.2 92L62 99L64.2 99L62 106L64.2 106L62 113L64.2 113L62 120L63 120L66 132z"/>
+      <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="matrix(1 0 -1.4 -0.5 204.4 211.7)"><g transform="translate(-14 0)"><path d="M140 146V128"/><circle cx="140" cy="122" r="11" fill="currentColor" stroke="none"/></g></g>
+        <g transform="matrix(1 0 -1.4 -0.5 224 232)"><g transform="translate(-14 2)"><path d="M176 158V134H185M184 134C192 135 194 156 205 157"/><path d="M187 131V124" stroke-width="7"/></g></g>
+        <g transform="matrix(1 0 -1.4 -0.5 221.2 229.1)"><g transform="translate(-14 -4)"><path d="M284 162L288 128H326L330 162M302 128V151M312 128V151M300 151H314"/><path d="M307 147V134" stroke-width="7"/></g></g>
+        <g transform="matrix(1 0 -1.4 -0.5 261.8 271.1)"><g transform="translate(-12 -2)"><path d="M239 189L244 181L250 187M245 180L246 167" stroke-width="5"/></g></g>
+      </g>
+    </g>
+  </defs>
+  <circle cx="15.4" cy="1.95" r="13" fill="var(--mid)"/>
+  <path d="M0 130H360V180H0z" fill="var(--hi)" opacity=".2"/>
+  <path d="M0 180H360V200H0z" fill="var(--chip)"/>
+  <path d="M0 180H360M40 180V200M100 180V200M160 180V200M220 180V200M280 180V200M340 180V200" stroke="var(--line)" stroke-width="1.5" fill="none"/>
+  <!-- shadows: two multiply layers so they darken in both light and dark themes -->
+  <use href="#se-sh" style="color:var(--text);mix-blend-mode:multiply" opacity=".3"/>
+  <use href="#se-sh" style="color:var(--bg);mix-blend-mode:multiply" opacity=".5"/>
+  <!-- the ray that defines the light: sun -> tip of 101 -> tip of its shadow -->
+  <path d="M15.4 1.95L179.2 171.6" stroke="var(--mid)" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round" opacity=".8"/>
+  <!-- towers -->
+  <path d="M4 132V106H18V132zM22 132V90H38V132zM70 132V62H84V132zM87 132V68H101V132zM104 132V98H116V132z" fill="var(--muted)" opacity=".5"/>
+  <path d="M7 112h4v4h-4zM11 112h4v4h-4zM7 122h4v4h-4zM11 122h4v4h-4zM25 96h4v4h-4zM31 96h4v4h-4zM25 106h4v4h-4zM31 106h4v4h-4zM25 116h4v4h-4zM31 116h4v4h-4zM73 68h4v4h-4zM77 68h4v4h-4zM73 78h4v4h-4zM77 78h4v4h-4zM73 88h4v4h-4zM77 88h4v4h-4zM73 98h4v4h-4zM77 98h4v4h-4zM73 108h4v4h-4zM77 108h4v4h-4zM73 118h4v4h-4zM77 118h4v4h-4zM90 74h4v4h-4zM94 74h4v4h-4zM90 84h4v4h-4zM94 84h4v4h-4zM90 94h4v4h-4zM94 94h4v4h-4zM90 104h4v4h-4zM94 104h4v4h-4zM90 114h4v4h-4zM94 114h4v4h-4zM107 104h4v4h-4zM109 104h4v4h-4zM107 114h4v4h-4zM109 114h4v4h-4z" fill="var(--surface)" opacity=".6"/>
+  <path d="M40 132V126H72V132z" fill="var(--accent)" opacity=".7"/>
+  <path d="M46 132L49 120L50 120L47.8 113L50 113L47.8 106L50 106L47.8 99L50 99L47.8 92L50 92L47.8 85L50 85L47.8 78L50 78L47.8 71L50 71L47.8 64L51 64L51 60L53 60L53 56L55.2 56L55.2 44L56.8 44L56.8 56L59 56L59 60L61 60L61 64L64.2 64L62 71L64.2 71L62 78L64.2 78L62 85L64.2 85L62 92L64.2 92L62 99L64.2 99L62 106L64.2 106L62 113L64.2 113L62 120L63 120L66 132z" fill="var(--accent)"/>
+  <path d="M47.8 113H64.2M47.8 106H64.2M47.8 99H64.2M47.8 92H64.2M47.8 85H64.2M47.8 78H64.2M47.8 71H64.2M47.8 64H64.2" stroke="var(--bg)" stroke-width="1.2" opacity=".7"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(-14 0)">
+    <path d="M140 146V128" stroke="var(--muted)" stroke-width="3"/>
+    <circle cx="140" cy="122" r="11" fill="var(--hi)"/>
+    </g><g transform="translate(-14 2)">
+    <path d="M176 158V134H185M172 158H180M176 152H181M176 146H181M176 140H181M181 158V134" stroke="var(--muted)" stroke-width="2"/>
+    <path d="M184 134C192 135 194 156 205 157" stroke="var(--lo)" stroke-width="4"/>
+    <path d="M187 128L193 124M188 132L194 137" stroke="var(--text)" stroke-width="2.2"/>
+    <path d="M187 131V127" stroke="var(--a)" stroke-width="6.5"/>
+    <circle cx="187.5" cy="120" r="4.3" fill="var(--text)"/>
+    </g><g transform="translate(-14 -4)">
+    <path d="M302 128V151M312 128V151" stroke="var(--muted)" stroke-width="1.4"/>
+    <path d="M284 162L288 128H326L330 162" stroke="var(--a)" stroke-width="3"/>
+    <path d="M305 150L304 158M309 150L310 158M307 142L302 139M307 142L312 139" stroke="var(--text)" stroke-width="2.2"/>
+    <path d="M300 151H314" stroke="var(--muted)" stroke-width="2.4"/>
+    <path d="M307 147V141" stroke="var(--mid)" stroke-width="6.5"/>
+    <circle cx="307" cy="134" r="4.3" fill="var(--text)"/>
+    </g><g transform="translate(-12 -2)">
+    <path d="M244 181L239 189M244 181L250 184L252 189M245 174L251 171M245 174L239 177" stroke="var(--text)" stroke-width="2.2"/>
+    <path d="M244 180L245.5 174" stroke="var(--lo)" stroke-width="6.5"/>
+    <circle cx="247" cy="166.5" r="4.3" fill="var(--text)"/>
+  </g></g>
+</svg>

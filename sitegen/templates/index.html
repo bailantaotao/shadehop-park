@@ -98,9 +98,12 @@
   </div>
 </aside>
 {# 已儲存: a panel beside the map on wider screens, a full page over it on phones (the tab bar stays). #}
-<section class="saved" id="saved" aria-labelledby="savedTitle" tabindex="-1" hidden>
-  <div class="saved-head"><h2 id="savedTitle">已儲存</h2><p class="saved-sub" id="savedSub"></p></div>
+<section class="saved" id="saved" aria-label="已儲存" tabindex="-1" hidden>
+  {# The tab already says 已儲存, so no heading: just the shade summary, then the parks. #}
+  <p class="saved-sub" id="savedSub"></p>
   <div class="saved-body" id="savedBody"></div>
+  {# Empty state art: towers' shade falling across a playground. Inline so it takes the theme's colours. #}
+  <template id="savedArt">{% include "saved-empty.svg" %}</template>
 </section>
   </div>
 </div>

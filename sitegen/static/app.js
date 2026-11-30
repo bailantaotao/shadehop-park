@@ -1484,8 +1484,7 @@
         (fs.length === ids.length ? " 適合 " + suitable + " 座（推估）" : "・正在載入遮陰資料")
       : "";
     if (!ids.length) {
-      savedBody.innerHTML = '<div class="saved-empty"><p><b>還沒有儲存的公園</b>在探索頁點公園名稱旁的星號，就會收在這裡。</p>' +
-        '<button type="button" class="btn-primary" data-tab="explore">回到探索</button></div>';
+      savedBody.innerHTML = '<div class="saved-empty">' + $("#savedArt").innerHTML + "<p>還沒有儲存的公園</p></div>";
       return;
     }
     // Grouped by how the park suits the selected time, best shade first: the top of the page is where to go.

@@ -149,6 +149,9 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 .list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; }
 .card h3 { margin: 0; font-size: 1rem; }
+/* The name moves the map to the park (details are one tap further, on its card). */
+.card-name { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.card .pp-grid { margin: 2px 0 0; }
 .card[data-park] { cursor: pointer; }
 .card[data-park]:hover { border-color: var(--accent); }
 .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
@@ -690,7 +693,7 @@ button.pp-tile.busy { opacity: .6; }
   .pp-src { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
   .sheet-park .pp-pill { font-size: 13px; padding: 3px 10px; }
   .sheet-park .pp-best, .sheet-park .pp-alt { font-size: 14px; }
-  .sheet-park .pp-tile { min-height: 40px; font-size: 14px; }
+  .sheet-park .pp-tile, #list .pp-tile { min-height: 40px; font-size: 14px; }
   .sheet-park .pp-grid { margin-bottom: 12px; }
   .sheet-park .pp-btn { min-width: 44px; }
   .sheet-park:not([hidden]) { border-bottom: 0; }

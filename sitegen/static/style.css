@@ -204,9 +204,7 @@ footer p { margin: 0 0 4px; }
 
 .fav { background: none; border: 0; padding: 0 2px; font-size: 1.15rem; line-height: 1; cursor: pointer; color: var(--muted); }
 .fav[aria-pressed="true"] { color: #e8a317; }
-@media (pointer: coarse) { .fav:not(.chip):not(.pbtn) { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; margin: -10px -8px; } }
-.chip.fav { font-size: .9rem; padding: 5px 12px; border: 1px solid var(--line); background: var(--chip); color: var(--text); }
-.chip.fav[aria-pressed="true"] { color: var(--text); border-color: #e8a317; }
+@media (pointer: coarse) { .fav:not(.pbtn) { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; margin: -10px -8px; } }
 /* Star toggles: outline when off, filled amber when on. */
 [data-fav] .i.on, [data-fav][aria-pressed="true"] .i.off { display: none; }
 [data-fav][aria-pressed="true"] .i.on { display: inline-block; color: #e8a317; }
@@ -513,7 +511,7 @@ button.pp-tile.busy { opacity: .6; }
   .sheet.searching .sheet-time, .sheet.searching .sheet-summary, .sheet.searching .sheet-key, .sheet.searching #weather { display: none; }
 
   /* Map buttons: bottom right, clear of the floating sheet. */
-  #map .leaflet-bottom { bottom: calc(var(--peek, 72px) + 16px + env(safe-area-inset-bottom)); }
+  #map .leaflet-bottom { bottom: calc(var(--tabbar-h) + var(--peek, 72px) + 16px + env(safe-area-inset-bottom)); }
   #map .leaflet-bottom.leaflet-right .map-ctl { margin-right: 12px; margin-bottom: 10px; }
   #map .map-ctl.leaflet-bar, #map .chg-btn { border: 1px solid var(--line); background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
   #map .chg-btn[aria-pressed="true"] { background: var(--chg-fast); border-color: var(--chg-fast); color: #fff; }  /* on: keep the orange, or the white bolt vanishes */
@@ -543,12 +541,12 @@ button.pp-tile.busy { opacity: .6; }
   .map-night, .map-loading { top: calc(var(--ctl-h, 100px) + 6px); }  /* below the search pill and chips */
 
   /* The sheet */
-  .sheet { position: fixed; z-index: 1050; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+  .sheet { position: fixed; z-index: 1050; left: 8px; right: 8px; bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom));
     top: calc(var(--head-h, 44px) + var(--ctl-h, 110px) + 14px);
     margin: 0; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); box-shadow: 0 8px 30px rgba(0,0,0,.22);
     overflow: hidden;
     display: flex; flex-direction: column; transform: translateY(100%); transition: transform .22s cubic-bezier(.2, .8, .2, 1);
-    padding-bottom: env(safe-area-inset-bottom); }
+    padding-bottom: 0; }
   .sheet.dragging { transition: none; }
   .sheet-head { display: block; padding: 0 14px 10px; touch-action: none; cursor: grab; flex: none; }
   /* A full-width strip, tall enough to hit without looking; the bar is only the visual cue. */
@@ -596,3 +594,77 @@ button.pp-tile.busy { opacity: .6; }
   .legend-box { margin-top: 0; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+
+/* ------------------------------------------------------------------ 已儲存
+   Two tabs: 探索 and 已儲存. Phones: a tab bar under the bottom sheet, 已儲存 a page over the map.
+   Wider screens: the tabs in the header, 已儲存 a panel beside the map (which then shows only the saved parks). */
+.tabbar { display: none; }
+.nav-tabs { display: inline-flex; gap: 6px; align-self: stretch; margin-right: 8px; }
+.nav-tab { border: 0; border-bottom: 2px solid transparent; background: none; padding: 0 10px; font: inherit; font-weight: 600; color: var(--muted);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-bottom: -13px; padding-bottom: 11px; }
+.nav-tab:hover { color: var(--text); }
+.nav-tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab .on, .tab .on { display: none; }
+.nav-tab[aria-current="page"] .on, .tab[aria-current="page"] .on { display: inline-block; }
+.nav-tab[aria-current="page"] .off, .tab[aria-current="page"] .off { display: none; }
+.fav-n { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.saved { margin: 0; }
+.saved-head { padding: 16px 16px 4px; }
+.saved-head h2 { margin: 0; font-size: 1.15rem; }
+.saved-sub { margin: 2px 0 0; font-size: .8125rem; color: var(--muted); }
+.saved-sub:empty { display: none; }
+.saved-list { list-style: none; margin: 8px 0 0; padding: 0 16px; }
+.saved-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.saved-row:last-child { border-bottom: 0; }
+.saved-row .dot { flex: none; margin: 0; width: 10px; height: 10px; }
+.saved-go { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.saved-go b { display: block; font-weight: 600; line-height: 1.35; }
+.saved-go small { display: block; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.saved-go:hover b { color: var(--accent); }
+.saved-wait { padding: 0 16px; font-size: .85rem; }
+.saved-empty { padding: 20px 16px; }
+.saved-empty p { margin: 0 0 12px; max-width: 34ch; color: var(--muted); }
+.saved-empty p b { display: block; color: var(--text); margin-bottom: 2px; }
+.btn-primary { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.saved-note { margin: 0; padding: 10px 16px 16px; font-size: .8125rem; color: var(--muted); }
+.saved:focus { outline: none; }
+.saved:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* A saved park is a star on the map, in the colour of its verdict. */
+.mk-star-wrap { background: none; border: 0; }
+.mk-star { display: block; --c: var(--muted); color: var(--c); }
+.mk-star.v-hi { --c: var(--hi); } .mk-star.v-mid { --c: var(--mid); } .mk-star.v-lo { --c: var(--lo); } .mk-star.v-weak { --c: var(--weak); }
+.mk-star .i { width: 100%; height: 100%; vertical-align: top; stroke: #fff; stroke-width: 1.6px; paint-order: stroke; stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1.5px rgba(30, 40, 60, .4)); }
+
+/* The note after a star is tapped. */
+.fav-toast { position: fixed; left: 50%; bottom: 16px; z-index: 1400; width: min(420px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px;
+  padding: 8px 6px 8px 14px; border-radius: 10px; background: var(--text); color: var(--bg); box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+  opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s ease-out, transform .18s cubic-bezier(.2, .8, .2, 1); }
+.fav-toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.fav-toast span { flex: 1; font-size: .9rem; line-height: 1.4; }
+.fav-toast small { display: block; font-size: .78rem; opacity: .8; }
+.fav-toast button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .fav-toast { transition: none; } }
+
+@media (min-width: 601px) {
+  .saved { display: block; flex: none; width: 360px; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-right: 1px solid var(--line); }
+  .saved[hidden] { display: none; }
+}
+@media (max-width: 600px) {
+  :root { --tabbar-h: 58px; }
+  .nav-tabs { display: none; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1250; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); }
+  body.searching .tabbar { display: none; }
+  .tab { flex: 1; min-height: 44px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: inherit; font-size: .75rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tab .i { width: 1.5rem; height: 1.5rem; }
+  .tab[aria-current="page"] { color: var(--accent); }
+  .saved { position: fixed; z-index: 1200; top: 0; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); overflow-y: auto;
+    overscroll-behavior: contain; background: var(--surface); padding-top: env(safe-area-inset-top); }
+  .saved[hidden] { display: none; }
+  .saved:focus-visible { outline: none; }
+  body.page-map .fav-toast { bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); }
+}

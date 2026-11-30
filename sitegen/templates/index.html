@@ -9,6 +9,12 @@
 <link rel="preload" href="{{ root }}static/vendor/maplibre-gl-leaflet-0.1.4/leaflet-maplibre-gl.js" as="script">
 <script type="application/ld+json">{{ dataset_ld | tojson_ld | safe }}</script>
 {% endblock %}
+{% block nav_tabs %}
+<span class="nav-tabs" role="group" aria-label="地圖分頁">
+  <button type="button" class="nav-tab" data-tab="explore" aria-current="page">探索</button>
+  <button type="button" class="nav-tab" data-tab="saved" aria-current="false">{{ icon("star", "off") }}{{ icon("star-on", "on") }}已儲存<span class="fav-n"></span></button>
+</span>
+{% endblock %}
 {% block main %}
 <div class="controls" aria-label="篩選">
   <div class="search" role="search">
@@ -55,8 +61,18 @@
     <p class="sr-only" id="panelStatus" role="status" aria-live="polite"></p>
   </div>
 </aside>
+{# 已儲存: a panel beside the map on wider screens, a full page over it on phones (the tab bar stays). #}
+<section class="saved" id="saved" aria-labelledby="savedTitle" tabindex="-1" hidden>
+  <div class="saved-head"><h2 id="savedTitle">已儲存</h2><p class="saved-sub" id="savedSub"></p></div>
+  <div class="saved-body" id="savedBody"></div>
+  <p class="saved-note">儲存的公園只留在這個瀏覽器，不需要登入。</p>
+</section>
 <div id="map" role="region" aria-label="地圖"></div>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="主要分頁">
+  <button type="button" class="tab" data-tab="explore" aria-current="page">{{ icon("pin") }}<span>探索</span></button>
+  <button type="button" class="tab" data-tab="saved" aria-current="false">{{ icon("star", "off") }}{{ icon("star-on", "on") }}<span>已儲存<span class="fav-n"></span></span></button>
+</nav>
 
 {# First visit only (no saved view, no shared link): pick where to start instead of facing all of northern Taiwan. #}
 <section class="map-start" id="mapStart" aria-labelledby="mapStartTitle" hidden>
@@ -109,10 +125,9 @@
 
 <div class="listbar">
   <h2 id="count">公園</h2>
-  <div class="chips" role="group" aria-label="排序與我的最愛">
+  <div class="chips" role="group" aria-label="排序">
     <button class="chip" data-sort="shade" aria-pressed="true" aria-describedby="sortNote">推薦</button>
     <button class="chip" data-sort="near" aria-pressed="false">{{ icon("pin") }}離我最近</button>
-    <button class="chip" data-filter="fav" aria-pressed="false">{{ icon("star") }}我的最愛</button>
   </div>
 </div>
 <p class="sort-note" id="sortNote">推薦順序：下雨可玩 → 確定有遊戲場 → 此時遮陰多</p>

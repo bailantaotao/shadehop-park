@@ -686,10 +686,6 @@ button.pp-tile.busy { opacity: .6; }
 .saved-grp span { font-weight: 400; font-variant-numeric: tabular-nums; }
 .saved-grp.g-hi { color: var(--hi); }
 .saved-grp + .saved-list { margin-top: 2px; }
-.saved-row.top { padding: 14px 0 16px; }
-.saved-row.top .saved-go b { font-size: 1.125rem; }
-.saved-row.top .saved-go small { font-size: .875rem; color: var(--text); }
-.saved-nav { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
 .mk-star.v-lo, .mk-star.v-weak { opacity: .55; }
 .saved-go .pstrip { display: flex; gap: 1px; height: 6px; margin: 7px 0 0; max-width: 260px; }
 .saved-go .pstrip i { flex: 1; border-radius: 1px; background: var(--chip); }

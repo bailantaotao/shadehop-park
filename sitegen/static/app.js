@@ -1384,23 +1384,21 @@
       groups[c === "night" ? "weak" : c].push(f);
     });
     var key = function (f) { var v = shadeAt(f); return v === null || v === undefined ? -1 : v; };
-    var html = "", first = true;
+    var html = "";
     GROUPS.forEach(function (g) {
       var list = groups[g[0]].sort(function (a, b) { return key(b) - key(a); });
       if (!list.length) return;
       html += '<h3 class="saved-grp g-' + g[0] + '">' + g[1] + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
         var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
-        var top = first && g[0] === "hi"; first = false;
         var cells = row.map(function (x, i) {
           return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
         }).join("");
         var sub = g[0] === "hi" ? v.text : g[0] === "weak" ? v.text : v.word + "・" + nextGood(p);
-        return '<li class="saved-row' + (top ? " top" : "") + '">' + starHtml(v.cls, top ? 32 : 26) +
+        return '<li class="saved-row">' + starHtml(v.cls, 26) +
           '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + "</b><small>" +
           esc(p.district || "") + (p.district ? "・" : "") + esc(sub) + (p.rain === true ? "・下雨可玩" : "") +
           '</small><span class="pstrip" role="img" aria-label="' +
           esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
-          (top && p.nav ? '<a class="saved-nav" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航</a>' : "") +
           Favs.button(p.id) + "</li>";
       }).join("") + "</ul>";
     });

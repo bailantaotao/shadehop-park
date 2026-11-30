@@ -121,6 +121,10 @@
     toastTimer = setTimeout(hide, 4000);
   }
   function hide() { if (toastEl) toastEl.classList.remove("show"); }
+  // Stars changed in another tab, or on a park page before Back restored this one from the cache: say so,
+  // so the stars, the map and the 已儲存 list are redrawn from storage.
+  window.addEventListener("storage", function (e) { if (e.key === KEY) document.dispatchEvent(new CustomEvent("shadehop:favs")); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) document.dispatchEvent(new CustomEvent("shadehop:favs")); });
   // Keep every star for the same park in sync after a change.
   document.addEventListener("shadehop:favs", function () {
     document.querySelectorAll("[data-fav]").forEach(function (b) {

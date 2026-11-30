@@ -47,7 +47,28 @@ SELECT source,
 FROM daily_counts WHERE day = '2026-12-01' GROUP BY source;
 ```
 
-## Phase 2（尚未做）
+## Phase 2（行為事件與彙總 endpoint）
 
-事件 `park_open`、`filter_use`、`navigate_click`（主 KPI）、`fav_add`、`share_click`，
-以及給自動化讀取的彙總 JSON endpoint。
+事件都由 `sitegen/static/track.js` 的 `ShadeHopTrack` 送出（每頁在頁面 script 之前載入）：
+
+| 事件 | 觸發點 | 附加欄位 |
+|---|---|---|
+| `park_open` | 地圖上打開公園卡（app.js showPark）、打開公園頁（park.js） | park_id |
+| `filter_use` | 開啟任一篩選 chip（app.js） | detail = 篩選鍵（rain/shade/parking/fast/slow/toilet/confirmed） |
+| `navigate_click` ★主 KPI | 點「導航／導航到公園」（`data-nav` 連結，track.js 統一攔截） | park_id |
+| `fav_add` | 儲存公園（favs.js，取消不計） | park_id |
+| `share_click` | 點分享（地圖卡、公園頁） | park_id |
+
+歸因：進站時的 utm_source/campaign 只存在 sessionStorage（關閉分頁即消失），同一次
+瀏覽內的事件都帶著它，伺服器不另存任何識別資訊。公園／篩選的明細在 `events` 原始列
+（180 天），`daily_counts` 只有事件總量。
+
+彙總 endpoint（給每日經營自動讀取）：
+
+```
+GET /api/track/summary?days=14   Header: x-stats-token: <STATS_TOKEN>
+```
+
+需要在 Cloudflare Pages 後台（專案 Settings → Environment variables）設定 secret
+`STATS_TOKEN`（不要放進 git）；未設定時回 503。回傳 daily_counts（近 N 天）與近 7 天
+導航點擊最多的公園。

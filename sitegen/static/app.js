@@ -1131,8 +1131,16 @@
   }
   // iOS Safari does not fire "click" for the first tap on a read-only field, so start on touchend
   // (still a user gesture, so the keyboard opens); "click" covers mouse and other browsers.
+  // A drag that starts on the field moves the sheet; only a tap (finger barely moved) opens search.
+  var touchAt = null;
+  searchEl.addEventListener("touchstart", function (e) { var t = e.touches[0]; touchAt = [t.clientX, t.clientY]; }, { passive: true });
   function startSearch(e) {
     if (!phone.matches || searching) return;
+    if (e.type === "touchend" && touchAt) {
+      var t = e.changedTouches[0], moved = Math.abs(t.clientX - touchAt[0]) + Math.abs(t.clientY - touchAt[1]);
+      touchAt = null;
+      if (moved > 10) return;
+    }
     e.preventDefault();
     searchFrom = sheetState;
     openSearch(true);
@@ -1927,8 +1935,10 @@
     var head = e.target.closest("#sheetHead"), title = e.target.closest("#sheetPark .pp-head");
     if (!head && !title) return;
     // Search and its results sit in the head too: a tap on a result must reach the result.
-    if (e.target.closest("button:not(.sheet-handle), a, input, label, select, output, .search")) return;
-    drag = { y: e.clientY, from: sheetOffset(sheetState), moved: false, id: e.pointerId, tap: !!head };
+    // The field itself drags too until search opens (a tap on it, with no drag, opens search).
+    var field = !searching && e.target === searchEl;
+    if (!field && e.target.closest("button:not(.sheet-handle), a, input, label, select, output, .search")) return;
+    drag = { y: e.clientY, from: sheetOffset(sheetState), moved: false, id: e.pointerId, tap: !!head && !field };
     sheet.classList.add("dragging");
   });
   window.addEventListener("pointercancel", function (e) {

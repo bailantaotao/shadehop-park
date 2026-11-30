@@ -754,12 +754,75 @@
   function clearNear() {
     nearLayer.clearLayers();
     nearRows = [];
+    edgeRows = []; drawEdges();
     var pn = document.getElementById("panelNear");
     if (pn) { pn.hidden = true; pn.innerHTML = ""; }
     if (!nearShown) return;
     nearShown = null;
     document.querySelectorAll("[data-near][aria-pressed=true]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
   }
+  // Places that stay off screen: the overview stops zooming out where the shade still draws, so a far
+  // charger or lot gets an arrow at the edge of the open map strip instead, pointing the way with its
+  // distance. Tapping it brings the park and that place into view together.
+  var edgeRows = [], edgeBox = document.createElement("div"), edgeRaf = 0;
+  edgeBox.className = "near-edge";
+  map.getContainer().appendChild(edgeBox);
+  L.DomEvent.disableClickPropagation(edgeBox);
+  // The part of the map nobody's covering: below the floating chips, above the sheet on a phone.
+  // The arrows also keep clear of the map's own corner controls (zoom, locate, legend, charger toggle).
+  function openStrip() {
+    var size = map.getSize(), box = map.getContainer().getBoundingClientRect();
+    var r = { left: 0, top: overlayBottom(), right: size.x, bottom: size.y };
+    if (phone.matches) r.bottom = Math.min(r.bottom, sheet.getBoundingClientRect().top - box.top);
+    var corner = function (sel, f) {
+      var c = map.getContainer().querySelector(sel), b = c && c.firstElementChild && c.getBoundingClientRect();
+      if (b && b.width && b.height) f(b);
+    };
+    corner(".leaflet-top.leaflet-left", function (b) { r.left = Math.max(r.left, b.right - box.left); });
+    corner(".leaflet-top.leaflet-right", function (b) { r.right = Math.min(r.right, b.left - box.left); });
+    corner(".leaflet-bottom.leaflet-left", function (b) { r.bottom = Math.min(r.bottom, b.top - box.top); });
+    return r;
+  }
+  function drawEdges() {
+    if (edgeRaf) return;
+    edgeRaf = requestAnimationFrame(function () {
+      edgeRaf = 0;
+      var r = openStrip(), html = "";
+      if (edgeRows.length && r.bottom - r.top > 120) {
+        var cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, mx = 40, my = 22, far = {};
+        // One arrow per kind: the nearest of that kind that is off screen.
+        edgeRows.forEach(function (row, i) {
+          var p = map.latLngToContainerPoint(row.mk.getLatLng());
+          if (p.x > r.left + 12 && p.x < r.right - 12 && p.y > r.top + 12 && p.y < r.bottom - 12) return;
+          var o = far[row.k];
+          if (!o || row.x.distance_m < edgeRows[o.i].x.distance_m) far[row.k] = { i: i, p: p };
+        });
+        Object.keys(far).forEach(function (k) {
+          var o = far[k], row = edgeRows[o.i], dx = o.p.x - cx, dy = o.p.y - cy;
+          var hw = (r.right - r.left) / 2 - mx, hh = (r.bottom - r.top) / 2 - my;
+          var t = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+          var deg = Math.atan2(dy, dx) * 180 / Math.PI;
+          html += '<button type="button" class="near-edge-btn ' + row.k + (row.fast ? " fast" : "") + '" data-edge="' + o.i + '" style="left:' +
+            Math.round(cx + dx * t) + "px;top:" + Math.round(cy + dy * t) + 'px" aria-label="' + esc(row.title + " 在畫面外，離公園 " + row.x.distance_m + "m，移過去看") + '">' +
+            '<span class="near-edge-dir" style="transform:rotate(' + Math.round(deg) + 'deg)" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5L10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+            I(row.icon) + "<b>" + row.x.distance_m + "m</b></button>";
+        });
+      }
+      edgeBox.innerHTML = html;
+    });
+  }
+  map.on("move zoom moveend", drawEdges);
+  window.addEventListener("resize", drawEdges);
+  edgeBox.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-edge]"), row = b && edgeRows[Number(b.dataset.edge)];
+    if (!row) return;
+    var f = state.selected && state.features.find(function (x) { return x.properties.id === state.selected; });
+    var ll = row.mk.getLatLng(), pts = [ll];
+    if (f) pts.push(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]));
+    var r = openStrip(), size = map.getSize();
+    map.once("moveend", function () { row.mk.openPopup(); });
+    map.fitBounds(L.latLngBounds(pts), { maxZoom: map.getZoom(), paddingTopLeft: [50, r.top + 40], paddingBottomRight: [50, size.y - r.bottom + 40] });
+  });
   // A tile expands its kind to every place nearby; tapping it again goes back to the overview.
   function showNear(btn) {
     var id = btn.dataset.park, kind = btn.dataset.near;
@@ -826,19 +889,23 @@
           sub: lot ? (sub ? sub + "・" : "") + "離公園 " + x.distance_m + "m" : sub });
       });
       // Fit them into the strip of map the floating chips and the sheet leave open. The overview only
-      // zooms out when a place would be off screen; it never zooms in past where the park put it.
+      // zooms out when a place would be off screen, never in past where the park put it, and never out
+      // past where the shade stops drawing: what's still off screen then gets an arrow at the edge.
       var mapBox = map.getContainer().getBoundingClientRect();
       var top = overlayBottom() + 24;
       var bottom = phone.matches ? mapBox.bottom - (window.innerHeight - sheetMetrics().half) + 24 : 40;
       var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
       if (panelOpen()) renderNearList(id, kind, rows);
+      edgeRows = rows; drawEdges();
       if (opt.fit) { pad.maxZoom = 18; map.fitBounds(b, pad); return; }
       // Measure against where the park's zoom-in lands, not a frame of its animation.
       var check = function () {
         var z = map.getBoundsZoom(b, false, L.point(110, Math.max(40, top) + Math.max(40, bottom)));
-        if (z < map.getZoom()) centreOn(c, Math.floor(z));
+        z = Math.max(SHADOW_MIN_ZOOM, Math.floor(z));
+        if (z < map.getZoom()) centreOn(c, z);
       };
-      if (map._animatingZoom) map.once("zoomend", check); else check();
+      // Leaflet starts a zoom animation on the next frame, so look then (a shared link checked too early, at the old zoom).
+      requestAnimationFrame(function () { if (map._animatingZoom) map.once("zoomend", check); else check(); });
     }, function () {
       if (kind !== "all") mapToast("暫時載入不到附近設施，請稍後再試");
     });
@@ -1761,6 +1828,7 @@
   // Three heights: peek (one-line answer), half (the tapped park or the first cards), full (list or
   // filters). Drag the head, or tap it to step up; positions are set as a translateY.
   var sheet = $("#sheet"), sheetHead = $("#sheetHead"), sheetBody = $("#sheetBody"), sheetPark = $("#sheetPark");
+  sheet.addEventListener("transitionend", function (e) { if (e.target === sheet) drawEdges(); });  // the edge arrows follow the sheet
   sheetPark.innerHTML = '<div id="sheetParkBody"></div>';
   // A tapped park (or charger) takes the sheet over like a place card: its name and ✕ on top where
   // the search was. ✕ goes back to where the parent came from: the search results, or the map.
@@ -1974,6 +2042,7 @@
     if (!drag.moved) return;
     var m = sheetMetrics(), y = Math.max(0, Math.min(m.full - m.peek, drag.from + dy));
     sheet.style.transform = "translateY(" + y + "px)";
+    drawEdges();
   });
   window.addEventListener("pointerup", function (e) {
     if (!drag || e.pointerId !== drag.id) return;

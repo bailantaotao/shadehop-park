@@ -651,6 +651,7 @@
       drawShadows();
       drawList();
       drawSaved();
+      syncTabs();
     });
   }
 
@@ -1371,19 +1372,39 @@
   // bottom sheet and 已儲存 is a page over the map; on wider screens the tabs are in the header and 已儲存 is a
   // panel beside the map, which then shows only the saved parks. Everything is stored in this browser.
   var savedEl = $("#saved"), savedBody = $("#savedBody"), fitPending = false;
+  function savedFeatures() {
+    var ids = Favs.list();
+    return state.features.filter(function (f) { return ids.indexOf(f.properties.id) >= 0; });
+  }
+  // When a park next suits the selected day: the first 適合 slot after now, else why not.
+  function nextGood(p) {
+    var row = (p.timetable || {})[String(month())] || [], i;
+    for (var k = state.slot + 1; k < 22; k++) if (row[k] !== null && row[k] !== undefined && row[k] >= 0.6) { i = k; break; }
+    if (i !== undefined) return slotLabel(i) + " 後適合";
+    for (k = 4; k < 22; k++) if (row[k] !== null && row[k] !== undefined && row[k] >= 0.6) return "適合的時段已過";
+    return "今天都不太適合";
+  }
   function syncTabs() {
     var n = Favs.list().length;
     document.querySelectorAll("[data-tab]").forEach(function (b) {
       b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false");
     });
-    document.querySelectorAll(".fav-n").forEach(function (el) { el.textContent = n ? " " + n : ""; });
+    // The number is how many saved parks suit the selected time (the rest are on the page): the tab answers the question.
+    var ok = savedFeatures().filter(function (f) { return verdict(shadeAt(f)).cls === "hi"; }).length;
+    document.querySelectorAll(".fav-n").forEach(function (el) {
+      el.textContent = ok || "";
+      el.classList.toggle("ok", ok > 0);
+    });
+    document.querySelectorAll('[data-tab="saved"]').forEach(function (b) {
+      b.title = ok ? "現在有 " + ok + " 座適合" : "";
+      b.setAttribute("aria-label", "已儲存" + (ok ? "，現在有 " + ok + " 座適合" : ""));
+    });
     document.querySelectorAll('[data-tab="saved"]').forEach(function (b) { b.classList.toggle("has", n > 0); });
   }
   function drawSaved() {
     if (view !== "saved") return;
     var ids = Favs.list();
-    var fs = state.features.filter(function (f) { return ids.indexOf(f.properties.id) >= 0; })
-      .sort(function (a, b) { return ids.indexOf(b.properties.id) - ids.indexOf(a.properties.id); });  // newest first
+    var fs = savedFeatures();
     if (fitPending && fs.length === ids.length) { fitPending = false; fitSaved(); }  // all of them have loaded
     $("#savedSub").textContent = ids.length
       ? ids.length + " 座・遮陰是 " + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + " 的推估"
@@ -1393,18 +1414,35 @@
         '<button type="button" class="btn-primary" data-tab="explore">回到探索</button></div>';
       return;
     }
-    savedBody.innerHTML = '<ul class="saved-list">' + fs.map(function (f) {
-      var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
-      var cells = row.map(function (x, i) {
-        return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
-      }).join("");
-      return '<li class="saved-row">' + starHtml(v.cls, 26) + '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '">' +
-        "<b>" + esc(p.name) + "</b><small>" + esc(p.district || "") + (p.district ? "・" : "") + v.text +
-        (p.rain === true ? "・下雨可玩" : "") + '</small><span class="pstrip" role="img" aria-label="' +
-        esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
-        Favs.button(p.id) + "</li>";
-    }).join("") + "</ul>" +
-      (fs.length < ids.length ? '<p class="saved-wait muted">還在載入其他地區的公園…</p>' : "");
+    // Grouped by how the park suits the selected time, best shade first: the top of the page is where to go.
+    var GROUPS = [["hi", "現在適合"], ["mid", "現在還可以"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
+    var groups = { hi: [], mid: [], lo: [], weak: [] };
+    fs.forEach(function (f) {
+      var c = verdict(shadeAt(f)).cls;
+      groups[c === "night" ? "weak" : c].push(f);
+    });
+    var key = function (f) { var v = shadeAt(f); return v === null || v === undefined ? -1 : v; };
+    var html = "", first = true;
+    GROUPS.forEach(function (g) {
+      var list = groups[g[0]].sort(function (a, b) { return key(b) - key(a); });
+      if (!list.length) return;
+      html += '<h3 class="saved-grp g-' + g[0] + '">' + g[1] + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
+        var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
+        var top = first && g[0] === "hi"; first = false;
+        var cells = row.map(function (x, i) {
+          return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
+        }).join("");
+        var sub = g[0] === "hi" ? v.text : g[0] === "weak" ? v.text : v.word + "・" + nextGood(p);
+        return '<li class="saved-row' + (top ? " top" : "") + '">' + starHtml(v.cls, top ? 32 : 26) +
+          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + "</b><small>" +
+          esc(p.district || "") + (p.district ? "・" : "") + esc(sub) + (p.rain === true ? "・下雨可玩" : "") +
+          '</small><span class="pstrip" role="img" aria-label="' +
+          esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+          (top && p.nav ? '<a class="saved-nav" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航</a>' : "") +
+          Favs.button(p.id) + "</li>";
+      }).join("") + "</ul>";
+    });
+    savedBody.innerHTML = html + (fs.length < ids.length ? '<p class="saved-wait muted">還在載入其他地區的公園…</p>' : "");
   }
   // The map has no view until the regions list has loaded and initialView() ran; drawing before that throws,
   // so a tab tapped (or ?saved=1 opened) in the meantime waits for it.

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# Served by Cloudflare Pages, with status 404, for any path that has no file. It can appear at any
+   depth, so it is rendered with root="/" (absolute links) and kept out of search results. #}
+{% block title %}找不到這個頁面｜{{ SITE_NAME }}{% endblock %}
+{% block description %}這個網址沒有頁面。回到 {{ SITE_NAME }} 地圖找遮陽、下雨也能玩的兒童遊戲場。{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<div class="park terms">
+<section class="pcard">
+<h1 class="pname">找不到這個頁面</h1>
+<p>這個網址沒有頁面，可能是連結打錯，或公園已經從資料中移除。</p>
+<p><a href="{{ root }}">← 回地圖找公園</a></p>
+</section>
+</div>
+{% endblock %}

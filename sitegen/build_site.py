@@ -12,6 +12,7 @@ import os
 import shutil
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup
@@ -21,7 +22,9 @@ from .links import directions_url, google_maps_url, place_url
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "public"
-SITE_URL = (os.environ.get("SITE_URL") or "https://shadehop-park.pages.dev").rstrip("/")
+SITE_URL = (os.environ.get("SITE_URL") or "https://liangliuliu.nookly.cloud").rstrip("/")
+# The address the site lived at before it had its own domain; pages served there send visitors on to SITE_URL.
+OLD_HOST = "shadehop-park.pages.dev"
 # Public Cloudflare Turnstile key for the "is there a playground?" reports; without it the form is hidden.
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 REPORT_EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"]
@@ -354,7 +357,7 @@ def build(out: Path = OUT) -> None:
     regions = [meta["regions"][rid]["region"] for rid in meta["region_ids"]]
     publishers = [r["city_registry"]["publisher"] for r in meta["regions"].values() if r.get("city_registry")]
     ctx = {
-        "site_url": SITE_URL, "meta": meta, "today": date.today().isoformat(), "regions": regions,
+        "site_url": SITE_URL, "site_host": urlparse(SITE_URL).hostname, "old_host": OLD_HOST, "meta": meta, "today": date.today().isoformat(), "regions": regions,
         "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
         "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE,

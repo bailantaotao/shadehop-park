@@ -3,6 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% if site_host and site_host != old_host %}
+{# Moved to its own domain. Saved parks live in this origin's storage, so they ride along in the hash
+   (never sent to a server) and are merged in on arrival; then the hash is cleared. #}
+<script>(function () {
+  var OLD = {{ old_host | tojson }}, NEW = {{ site_host | tojson }}, KEY = "shadehop.favs", TAG = "#favs=";
+  if (location.hostname === OLD) {
+    var h = location.hash;
+    try { var f = localStorage.getItem(KEY); if (f && f !== "[]") h = TAG + encodeURIComponent(f); } catch (e) {}
+    location.replace("https://" + NEW + location.pathname + location.search + h);
+  } else if (location.hash.indexOf(TAG) === 0) {
+    try {
+      var got = JSON.parse(decodeURIComponent(location.hash.slice(TAG.length)));
+      var have = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (Array.isArray(got) && Array.isArray(have)) {
+        got.forEach(function (id) { if (typeof id === "string" && have.indexOf(id) < 0) have.push(id); });
+        localStorage.setItem(KEY, JSON.stringify(have));
+      }
+    } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+})();</script>
+{% endif %}
 <title>{% block title %}{{ SITE_NAME }}｜{{ SITE_KIND }}（{{ COVERAGE_SHORT }}）{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ meta.coverage }}遮陽、下雨也能玩的兒童遊戲場地圖：依時間顯示大樓陰影、附近停車場與電動車快充/慢充。{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{{ site_url }}/{% endblock %}">

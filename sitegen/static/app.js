@@ -499,6 +499,21 @@
       '</div><button class="link" data-focus="' + esc(p.id) + '">在地圖上看</button></article>';
   }
 
+  // One park in the panel beside the map: shade verdict, name, a one-line answer and the day's shade as a thin strip.
+  function prow(f) {
+    var p = f.properties, vd = verdict(shadeAt(f)), row = p.timetable[String(month())] || [];
+    var cells = row.map(function (x, i) {
+      return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
+    }).join("");
+    var note = reportNote(p) ? reportNote(p).slice(1) : unsure(p) ? "遊具待確認" : "";
+    var sub = [p.district, vd.text, p.level === "A" ? "下雨可玩" : "", note,
+      state.user ? "距離你 " + kmLabel(distM(state.user, f.geometry.coordinates)) : ""].filter(Boolean).join("・");
+    return '<div class="prow' + (state.selected === p.id ? " sel" : "") + '" data-prow="' + esc(p.id) + '">' +
+      '<button type="button" class="prow-go" data-prow-go="' + esc(p.id) + '"><span class="prow-l1"><i class="dot ' + vd.cls + '"></i><b>' + esc(p.name) + "</b></span>" +
+      "<small>" + esc(sub) + '</small><span class="pstrip" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+      Favs.button(p.id) + "</div>";
+  }
+
   function inView(f) {
     var c = f.geometry.coordinates;
     return map.getBounds().contains([c[1], c[0]]);
@@ -519,7 +534,8 @@
       : (fs.length ? "這個範圍有 " + fs.length + " 座公園" : "這個範圍沒有符合的公園") + "（" + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + "）";
     dupName = {};
     fs.slice(0, LIST_MAX).forEach(function (f) { dupName[f.properties.name] = (dupName[f.properties.name] || 0) + 1; });
-    var html = fs.slice(0, LIST_MAX).map(card).join("");
+    var asRows = !phone.matches;  // wider screens: compact rows in the panel beside the map; phones: cards in the sheet
+    var html = fs.slice(0, LIST_MAX).map(asRows ? prow : card).join("");
     if (fs.length > LIST_MAX) html += '<p class="muted">還有 ' + (fs.length - LIST_MAX) + " 處，放大地圖可以縮小範圍。</p>";
     if (!fs.length && view === "saved") {
       html = "";  // the 已儲存 panel says it
@@ -528,7 +544,12 @@
       html = covered ? emptyHelp()
         : '<p class="muted">這個範圍還沒有資料。目前收錄：' + state.regions.map(function (r) { return r.city + (r.name !== r.city ? r.name : ""); }).join("、") + "。</p>";
     }
-    $("#list").innerHTML = html;
+    // While a park's card covers the panel the rows stay as they were (the map moving to the park would
+    // otherwise rewrite the list as it slides away); they are redrawn when the card closes.
+    if (!(asRows && parkPanel.dataset.view === "detail")) {
+      $("#pcount").textContent = $("#count").textContent;
+      (asRows ? $("#plist") : $("#list")).innerHTML = html;
+    }
     updateSummary(fs);
     var anyFilter = Object.keys(filters).some(function (k) { return filters[k]; });
     mapEmpty(!fs.length && anyFilter && view !== "saved" && state.regions.some(function (r) { return regionInView(r); }));
@@ -838,8 +859,10 @@
   // card can never cover the parking, toilet, shop and charger pins it asks the map to show. The same
   // card the phone sheet shows; the places it lists get a row each, lit together with their pin.
   var parkPanel = document.getElementById("parkPanel"), stage = document.getElementById("mapStage"), panelHtml = "", panelFrom = null, panelFromFocus = null;
-  parkPanel.addEventListener("scroll", function () { $("#panelHead").classList.toggle("stuck", parkPanel.scrollTop > 0); }, { passive: true });
-  function panelOpen() { return !!parkPanel && !phone.matches && !parkPanel.hidden; }
+  // The panel always shows the parks in view; opening a park pushes its card in over the list (data-view="detail").
+  var panelDetail = document.getElementById("panelDetail"), panelListEl = document.getElementById("panelList"), listScroll = 0;
+  panelDetail.addEventListener("scroll", function () { $("#panelHead").classList.toggle("stuck", panelDetail.scrollTop > 0); }, { passive: true });
+  function panelOpen() { return !!parkPanel && !phone.matches && parkPanel.dataset.view === "detail"; }
   // Pixels of the map's left edge that a floating panel hides (0 when the panel sits beside the map).
   function panelCover() {
     if (!panelOpen()) return 0;
@@ -863,50 +886,54 @@
   }
   // Rows scrolled into view stop below the title row, which stays on top while the panel scrolls.
   function measureHead() {
-    if (!parkPanel.hidden) parkPanel.style.setProperty("--panel-head", $("#panelHead").offsetHeight + "px");
+    if (parkPanel.dataset.view === "detail") panelDetail.style.setProperty("--panel-head", $("#panelHead").offsetHeight + "px");
   }
   function openPanel(f) {
-    var id = f.properties.id, fresh = parkPanel.hidden;
-    if (fresh) {  // where focus goes back to on close: the list card's link, say (found again if the list redrew)
+    var id = f.properties.id, fresh = parkPanel.dataset.view !== "detail";
+    if (fresh) {  // where focus goes back to on close: the list row, say (found again if the list redrew)
       var a = document.activeElement;
-      panelFrom = a && a !== document.body && !parkPanel.contains(a) ? a : null;
-      panelFromFocus = panelFrom && panelFrom.dataset ? panelFrom.dataset.focus || null : null;
+      panelFrom = a && a !== document.body && !panelDetail.contains(a) ? a : null;
+      panelFromFocus = panelFrom && panelFrom.dataset ? panelFrom.dataset.prowGo || panelFrom.dataset.focus || null : null;
+      listScroll = panelListEl.scrollTop;  // the list comes back exactly where it was
     }
     if (nearShown && nearShown.split("|")[0] !== id) clearNear();
     state.selected = id;
     pushPark(id);
     panelHtml = "";
     fillPanel(f);
-    parkPanel.hidden = false;
+    parkPanel.dataset.view = "detail";  // the card slides in over the list (CSS), while the map moves to the park
     measureHead();
-    if (fresh) {
-      parkPanel.classList.remove("opening"); void parkPanel.offsetWidth; parkPanel.classList.add("opening");
-      map.invalidateSize({ pan: false });  // the map just lost the panel's width
-    }
-    parkPanel.scrollTop = 0;
+    panelDetail.scrollTop = 0;
     centreOn(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), Math.max(map.getZoom(), PARK_ZOOM));
     render(true);
     drawSel();
     if (!nearShown || nearShown.split("|")[0] !== id) nearFor(id, "all", { fit: false });
-    parkPanel.focus({ preventScroll: true });
+    panelDetail.focus({ preventScroll: true });
   }
   function closePanel(opt) {
-    if (parkPanel.hidden) return;
-    var hadFocus = parkPanel.contains(document.activeElement);
+    if (parkPanel.dataset.view !== "detail") return;
+    var hadFocus = panelDetail.contains(document.activeElement), closedId = state.selected;
     clearNear();
-    parkPanel.hidden = true; panelHtml = "";
+    parkPanel.dataset.view = "list"; panelHtml = "";  // the list slides back in
     state.selected = null;
-    map.invalidateSize({ pan: false });  // the map gets the panel's width back
     drawSel(); render(true);
-    if (hadFocus && !(opt && opt.keepFocus)) {
-      // After render's frame: the list it redraws would otherwise swap the card out from under the focus.
-      var from = panelFrom, fromFocus = panelFromFocus;
-      requestAnimationFrame(function () { setTimeout(function () {
+    // After render's frame (it redraws the list): back to where the list was, the park just left lit for a moment.
+    var from = panelFrom, fromFocus = panelFromFocus, keep = opt && opt.keepFocus;
+    requestAnimationFrame(function () { setTimeout(function () {
+      panelListEl.scrollTop = listScroll;
+      var row = closedId && document.querySelector('#plist [data-prow="' + CSS.escape(closedId) + '"]');
+      if (row) {
+        var r = row.getBoundingClientRect(), box = panelListEl.getBoundingClientRect();
+        if (r.top < box.top || r.bottom > box.bottom) row.scrollIntoView({ block: "center", behavior: "smooth" });
+        row.classList.add("flash");
+        setTimeout(function () { row.classList.remove("flash"); }, 1300);
+      }
+      if (hadFocus && !keep) {
         var back = from && from.isConnected && from.offsetParent ? from
-          : fromFocus && document.querySelector('#list [data-focus="' + CSS.escape(fromFocus) + '"]') || map.getContainer();
+          : fromFocus && document.querySelector('#plist [data-prow-go="' + CSS.escape(fromFocus) + '"], #list [data-focus="' + CSS.escape(fromFocus) + '"]') || map.getContainer();
         back.focus({ preventScroll: true });
-      }, 0); });
-    }
+      }
+    }, 0); });
     panelFrom = panelFromFocus = null;
     silentClose = !!(opt && opt.fromHistory);  // the address is already the one without a park
     unwindParkUrl();
@@ -960,6 +987,9 @@
   }
   parkPanel.addEventListener("click", function (e) {
     if (e.target.closest(".panel-close")) { closePanel(); return; }
+    if (listActions(e)) return;
+    var rowGo = e.target.closest("[data-prow-go]");
+    if (rowGo) { focusPark(rowGo.dataset.prowGo); return; }
     var nb = e.target.closest("[data-near]"), all = e.target.closest("[data-near-all]"), go = e.target.closest("[data-goto]"),
       j = e.target.closest("[data-jump]"), main = e.target.closest(".near-main");
     if (nb) { showNear(nb); return; }
@@ -1012,6 +1042,7 @@
   if (phone.addEventListener) phone.addEventListener("change", function () {
     if (phone.matches) closePanel({ keepFocus: true });
     sizeStage();
+    render();  // the other list (cards in the sheet, rows in the panel)
   });
 
   // ---------------------------------------------------------------- search
@@ -1178,12 +1209,19 @@
     }
   }
 
-  $("#list").addEventListener("click", function (e) {
+  // "clear this filter" and "go to that park" links, in the empty-list help of both lists.
+  function listActions(e) {
     var clr = e.target.closest("[data-clear]"), go = e.target.closest("[data-goto]");
-    if (clr) { clearFilter(clr.dataset.clear); return; }
-    if (go) { var g = state.features.find(function (x) { return x.properties.id === go.dataset.goto; });
+    if (clr) { clearFilter(clr.dataset.clear); return true; }
+    if (go && !go.closest("#panelDetail")) {
+      var g = state.features.find(function (x) { return x.properties.id === go.dataset.goto; });
       if (g) { map.setView([g.geometry.coordinates[1], g.geometry.coordinates[0]], 16); setTimeout(function () { focusPark(go.dataset.goto); }, 400); }
-      return; }
+      return true;
+    }
+    return false;
+  }
+  $("#list").addEventListener("click", function (e) {
+    if (listActions(e)) return;
     var j = e.target.closest("[data-jump]"), f = e.target.closest("[data-focus]");
     if (j) { state.slot = Number(j.dataset.jump); $("#slot").value = state.slot; atNow = false; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (f) { focusPark(f.dataset.focus); return; }
@@ -1350,12 +1388,12 @@
     savedEl.hidden = v !== "saved";
     if (v === "saved") {
       if (searching) endSearch();
-      if (phone.matches) { closePark(); closeFilters(); } else closePanel({ keepFocus: true });
+      if (phone.matches) { closePark(); closeFilters(); } else { closePanel({ keepFocus: true }); parkPanel.hidden = true; }
       loadAllRegions();  // a saved park can be in any region
       savedEl.scrollTop = 0;
       if (!phone.matches) map.invalidateSize({ pan: false });
       if (!(opt && opt.quiet)) savedEl.focus({ preventScroll: true });
-    } else if (!phone.matches) map.invalidateSize({ pan: false });
+    } else { parkPanel.hidden = false; if (!phone.matches) map.invalidateSize({ pan: false }); }
     render();
     if (v === "saved" && !phone.matches) {
       fitPending = true;
@@ -1694,10 +1732,22 @@
     var name = $("#sheetCardHead .pp-name");
     name.setAttribute("role", "heading"); name.setAttribute("aria-level", "2");
   }
+  // ✕ and a tap on the empty map: the card eases out, then the list eases back in (not at once when the address
+  // is being rewound by Back, or with reduced motion).
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   function returnFromCard() {
+    if (sheet.classList.contains("park-out")) return;
     var back = cardFrom === "search" && searchQ;
-    closePark(); render(true);
-    if (back) { searchFrom = "peek"; openSearch(false); } else setSheet("peek");
+    var run = function () {
+      closePark(); render(true);
+      if (back) { searchFrom = "peek"; openSearch(false); } else setSheet("peek");
+      sheet.classList.remove("park-out");
+      sheet.classList.add("list-in");
+      setTimeout(function () { sheet.classList.remove("list-in"); }, 320);
+    };
+    if (silentClose || calm.matches || sheetPark.hidden) { run(); return; }
+    sheet.classList.add("park-out");
+    setTimeout(run, 170);
   }
   cardHead.addEventListener("click", function (e) {
     if (e.target.closest(".sheet-close")) returnFromCard();

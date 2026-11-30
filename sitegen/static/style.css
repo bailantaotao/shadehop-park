@@ -100,7 +100,7 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 /* Park markers that suit the selected time: a tick, on top of everything else. */
 .mk-hi { background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35);
   display: flex; align-items: center; justify-content: center; color: #fff; }
-.mk-hi svg { width: 62%; height: 62%; }
+.mk-hi svg { width: 74%; height: 74%; display: block; flex: none; }
 .mk-hi.rain { box-shadow: 0 0 0 3px var(--a), 0 2px 6px rgba(0,0,0,.35); }
 /* The tapped park: its own marker, grown and lifted while its card or popup is open. */
 .leaflet-marker-icon.mk-sel { display: flex; align-items: center; justify-content: center; pointer-events: none; }

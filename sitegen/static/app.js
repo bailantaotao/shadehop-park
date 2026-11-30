@@ -532,7 +532,7 @@
       return rb - ra || cb - ca || (shadeAt(b) || 0) - (shadeAt(a) || 0);
     });
     $("#count").textContent = view === "saved" ? "已儲存（" + fs.length + "）"
-      : (fs.length ? "這個範圍有 " + fs.length + " 座公園" : "這個範圍沒有符合的公園") + "（" + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + "）";
+      : (fs.length ? "這個範圍有 " + fs.length + " 座公園" : "沒有符合的公園") + "（" + state.date.slice(5).replace("-", "/") + " " + slotLabel(state.slot) + "）";
     dupName = {};
     fs.slice(0, LIST_MAX).forEach(function (f) { dupName[f.properties.name] = (dupName[f.properties.name] || 0) + 1; });
     var asRows = !phone.matches;  // wider screens: compact rows in the panel beside the map; phones: cards in the sheet
@@ -542,7 +542,7 @@
       html = "";  // the 已儲存 panel says it
     } else if (!fs.length) {
       var covered = state.regions.some(function (r) { return regionInView(r); });
-      html = covered ? emptyHelp()
+      html = covered ? (asRows ? emptyHelp() : "")  // phones: the summary above the list already says why and what to try
         : '<p class="muted">這個範圍還沒有資料。目前收錄：' + state.regions.map(function (r) { return r.city + (r.name !== r.city ? r.name : ""); }).join("、") + "。</p>";
     }
     // While a park's card is open (and until the map is back where it was) the rows stay as they were: the map
@@ -551,6 +551,7 @@
       $("#pcount").textContent = $("#count").textContent;
       (asRows ? $("#plist") : $("#list")).innerHTML = html;
     }
+    document.body.classList.toggle("list-empty", !fs.length && view !== "saved");
     updateSummary(fs);
     var anyFilter = Object.keys(filters).some(function (k) { return filters[k]; });
     mapEmpty(!fs.length && anyFilter && view !== "saved" && state.regions.some(function (r) { return regionInView(r); }));
@@ -594,9 +595,9 @@
 
   function emptyHelp() {
     var on = Object.keys(filters).filter(function (k) { return filters[k]; });
-    var out = '<div class="empty"><p><b>這個範圍沒有符合條件的公園。</b></p>';
+    var out = '<div class="empty">';
     if (on.length) {
-      out += '<p class="empty-filters">目前條件：' + on.map(function (k) {
+      out += '<p class="empty-filters">畫面中的公園都不符合：' + on.map(function (k) {
         return '<button type="button" class="chip on" data-clear="' + k + '" aria-label="取消「' + FILTER_LABEL[k] + '」">' + FILTER_LABEL[k] + " ✕</button>";
       }).join("") + (on.length > 1 ? '<button type="button" class="link" data-clear="all">全部取消</button>' : "") + "</p>";
     }
@@ -605,12 +606,12 @@
       var keep = state.slot; state.slot = next;
       var n = state.features.filter(function (f) { return inView(f) && passes(f); }).length;
       state.slot = keep;
-      out += '<p>' + slotLabel(next) + " 起有 " + n + ' 座有遮陰。<button type="button" class="link" data-jump="' + next + '">跳到 ' + slotLabel(next) + "</button></p>";
+      out += '<p>' + slotLabel(next) + " 起有 " + n + ' 座有遮陰　<button type="button" class="link" data-jump="' + next + '">跳到 ' + slotLabel(next) + "</button></p>";
     }
     var near = nearestMatch();
     if (near) {
       out += '<p>畫面外最近的：<button type="button" class="link" data-goto="' + esc(near.f.properties.id) + '">' +
-        esc(near.f.properties.name) + "（" + kmLabel(near.d) + "）</button></p>";
+        esc(near.f.properties.name) + '</button> <span class="muted">' + kmLabel(near.d) + "</span></p>";
     }
     return out + "</div>";
   }
@@ -2055,9 +2056,10 @@
     if (!fs.length) {
       var next = filters.shade ? nextShadeSlot() : -1;
       var near = on ? nearestMatch() : null;
-      el.innerHTML = "<b>畫面中沒有符合的公園</b>" + (next >= 0 ? '・<button type="button" class="link" data-jump="' + next + '">' + slotLabel(next) + " 起有遮陰</button>" : "") +
-        (near ? '<br>最近符合的：<button type="button" class="link" data-goto="' + esc(near.f.properties.id) + '">' + esc(near.f.properties.name) + "</button> " + kmLabel(near.d) : "") +
-        (on ? '・<button type="button" class="link" data-clear="all">取消篩選</button>' : "");
+      el.innerHTML = "<b>畫面中沒有符合的公園</b>" + '<span class="sum-acts">' +
+        (next >= 0 ? '<button type="button" class="chip" data-jump="' + next + '">' + slotLabel(next) + " 起有遮陰</button>" : "") +
+        (near ? '<button type="button" class="chip" data-goto="' + esc(near.f.properties.id) + '">最近一座 ' + kmLabel(near.d) + "</button>" : "") +
+        (on ? '<button type="button" class="chip" data-clear="all">取消篩選</button>' : "") + "</span>";
       return;
     }
     if (dark) { el.innerHTML = "<b>" + when + (state.slot < 12 ? "日出前，還沒有直射陽光" : "天黑了，沒有直射陽光") + "</b>・畫面中 " + fs.length + " 座公園"; return; }

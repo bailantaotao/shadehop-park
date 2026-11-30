@@ -562,6 +562,9 @@ button.pp-tile.busy { opacity: .6; }
   .controls #moreFilters { grid-column: 1 / -1; }
   .controls .chips { flex-wrap: nowrap; overflow-x: auto; padding: 2px 10px 8px; margin: 0; gap: 8px; scrollbar-width: none; }
   .controls .chips::-webkit-scrollbar { display: none; }
+  /* The chips scroll sideways under 更多條件: fade the edge so a cut-off chip reads as "more this way", not broken. */
+  .controls #chipsMain { padding-right: 28px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   .controls .chip { pointer-events: auto; flex: none; min-height: 44px; padding: 0 12px; border-radius: 999px;
     background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.16); }
   .controls .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
@@ -594,7 +597,7 @@ button.pp-tile.busy { opacity: .6; }
   .timebar .date-pick input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
     opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
   .timebar .date-pick:focus-within .date-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .timeline-toolbar .timebar output { grid-area: 1 / 2; text-align: right; }
+  .timeline-toolbar .timebar output { grid-area: 1 / 2; justify-self: start; text-align: left; font-size: 1.125rem; }
   .timeline-toolbar .timebar #nowBtn { grid-area: 1 / 3; }
   .timeline-toolbar .timebar #playBtn { grid-area: 1 / 4; }
   .timeline-toolbar .timebar input[type=range] { grid-area: 2 / 1 / 3 / -1; width: 100%; min-height: 32px; margin: 0; }
@@ -624,6 +627,8 @@ button.pp-tile.busy { opacity: .6; }
   .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 11px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 55%, transparent); }
   .sheet-summary { font-size: .95rem; line-height: 1.45; }
   .sheet-summary .link { font-size: inherit; }
+  .sum-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sum-acts .chip { min-height: 36px; padding: 0 12px; font-size: .875rem; }
   .sheet-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 4px; font-size: .75rem; color: var(--muted); }
   .sheet-key .dot { margin: 0 2px 0 8px; } .sheet-key .dot:first-child { margin-left: 0; }
   .sheet-head .banner { margin-top: 6px; }
@@ -754,3 +759,6 @@ button.pp-tile.busy { opacity: .6; }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
   .sheet-park:not([hidden]), .sheet-card-head:not([hidden]), .sheet.list-in :is(.sheet-summary, .sheet-key, #list), .sheet.park-out :is(.sheet-park, .sheet-card-head) { animation: none; }
 }
+
+/* Nothing in view matches: the sort controls have nothing to sort. */
+body.list-empty :is(.listbar, #sortNote, .plist-head .chips, #pnote) { display: none; }

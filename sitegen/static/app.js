@@ -544,9 +544,9 @@
       html = covered ? emptyHelp()
         : '<p class="muted">這個範圍還沒有資料。目前收錄：' + state.regions.map(function (r) { return r.city + (r.name !== r.city ? r.name : ""); }).join("、") + "。</p>";
     }
-    // While a park's card covers the panel the rows stay as they were (the map moving to the park would
-    // otherwise rewrite the list as it slides away); they are redrawn when the card closes.
-    if (!(asRows && parkPanel.dataset.view === "detail")) {
+    // While a park's card is open (and until the map is back where it was) the rows stay as they were: the map
+    // moving to the park would otherwise rewrite the list as it slides away.
+    if (!(asRows && listHold)) {
       $("#pcount").textContent = $("#count").textContent;
       (asRows ? $("#plist") : $("#list")).innerHTML = html;
     }
@@ -861,6 +861,14 @@
   var parkPanel = document.getElementById("parkPanel"), stage = document.getElementById("mapStage"), panelHtml = "", panelFrom = null, panelFromFocus = null;
   // The panel always shows the parks in view; opening a park pushes its card in over the list (data-view="detail").
   var panelDetail = document.getElementById("panelDetail"), panelListEl = document.getElementById("panelList"), listScroll = 0;
+  // Closing a park puts the map back where it was before the park was opened (unless the map was moved by hand meanwhile).
+  var viewBefore = null, viewMoved = false, listHold = false;  // listHold: the rows stay as they were until the map is back
+  map.on("dragstart", function () { viewMoved = true; });
+  [map.getContainer()].forEach(function (c) {
+    c.addEventListener("wheel", function () { viewMoved = true; }, { passive: true });
+    c.addEventListener("dblclick", function () { viewMoved = true; });
+  });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".leaflet-control-zoom, .locate")) viewMoved = true; });
   panelDetail.addEventListener("scroll", function () { $("#panelHead").classList.toggle("stuck", panelDetail.scrollTop > 0); }, { passive: true });
   function panelOpen() { return !!parkPanel && !phone.matches && parkPanel.dataset.view === "detail"; }
   // Pixels of the map's left edge that a floating panel hides (0 when the panel sits beside the map).
@@ -895,6 +903,8 @@
       panelFrom = a && a !== document.body && !panelDetail.contains(a) ? a : null;
       panelFromFocus = panelFrom && panelFrom.dataset ? panelFrom.dataset.prowGo || panelFrom.dataset.focus || null : null;
       listScroll = panelListEl.scrollTop;  // the list comes back exactly where it was
+      viewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false;  // and so does the map
+      listHold = true;
     }
     if (nearShown && nearShown.split("|")[0] !== id) clearNear();
     state.selected = id;
@@ -916,10 +926,13 @@
     clearNear();
     parkPanel.dataset.view = "list"; panelHtml = "";  // the list slides back in
     state.selected = null;
-    drawSel(); render(true);
-    // After render's frame (it redraws the list): back to where the list was, the park just left lit for a moment.
+    drawSel(); if (!listHold) render(true);
+    // The map goes back to where it was; once it has, the list is the one that was there, the park just left lit for a moment.
     var from = panelFrom, fromFocus = panelFromFocus, keep = opt && opt.keepFocus;
-    requestAnimationFrame(function () { setTimeout(function () {
+    var back = viewBefore && !viewMoved && !phone.matches && !(opt && opt.noRestore) ? viewBefore : null;
+    viewBefore = null;
+    var settled = false;
+    var settle = function () { if (settled) return; settled = true; listHold = false; render(true); requestAnimationFrame(function () { setTimeout(function () {
       panelListEl.scrollTop = listScroll;
       var row = closedId && document.querySelector('#plist [data-prow="' + CSS.escape(closedId) + '"]');
       if (row) {
@@ -929,11 +942,16 @@
         setTimeout(function () { row.classList.remove("flash"); }, 1300);
       }
       if (hadFocus && !keep) {
-        var back = from && from.isConnected && from.offsetParent ? from
+        var target = from && from.isConnected && from.offsetParent ? from
           : fromFocus && document.querySelector('#plist [data-prow-go="' + CSS.escape(fromFocus) + '"], #list [data-focus="' + CSS.escape(fromFocus) + '"]') || map.getContainer();
-        back.focus({ preventScroll: true });
+        target.focus({ preventScroll: true });
       }
-    }, 0); });
+    }, 0); }); };
+    if (back) {
+      map.once("moveend", function () { setTimeout(settle, 30); });  // after the list has been redrawn for the old view
+      setTimeout(settle, 900);  // the map was already there: no moveend
+      map.setView(back.c, back.z, { animate: !calm.matches, duration: 0.45 });
+    } else settle();
     panelFrom = panelFromFocus = null;
     silentClose = !!(opt && opt.fromHistory);  // the address is already the one without a park
     unwindParkUrl();
@@ -1388,7 +1406,7 @@
     savedEl.hidden = v !== "saved";
     if (v === "saved") {
       if (searching) endSearch();
-      if (phone.matches) { closePark(); closeFilters(); } else { closePanel({ keepFocus: true }); parkPanel.hidden = true; }
+      if (phone.matches) { closePark(); closeFilters(); } else { closePanel({ keepFocus: true, noRestore: true }); parkPanel.hidden = true; }
       loadAllRegions();  // a saved park can be in any region
       savedEl.scrollTop = 0;
       if (!phone.matches) map.invalidateSize({ pan: false });

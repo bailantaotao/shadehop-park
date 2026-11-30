@@ -151,10 +151,7 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 .card h3 { margin: 0; font-size: 1rem; }
 /* The name moves the map to the park (details are one tap further, on its card). */
 .card-name { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-/* Four equal tiles in one row, icon and distance only: distances are at most three digits ("795m"), so
-   they fit even on a 320px phone. */
-.card .pp-grid.card-near { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; }
-.card-near .pp-tile { justify-content: center; gap: 3px; padding: 0 4px; min-width: 0; white-space: nowrap; }
+.card .pp-grid { margin: 2px 0 0; }
 .card[data-park] { cursor: pointer; }
 .card[data-park]:hover { border-color: var(--accent); }
 .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
@@ -216,7 +213,9 @@ footer p { margin: 0 0 4px; }
   .pp-pill { font-size: 11.5px; padding: 2px 8px; }
   .pp-best { font-size: 12px; margin-bottom: 6px; }
   .pp-grid { gap: 4px; margin-bottom: 8px; }
-  .pp-tile { font-size: 12px; }
+  .pp-tile { padding: 4px 2px; font-size: 11px; }
+  .pp-tile span .i { width: 16px; height: 16px; }
+  .pp-tile b { font-size: 12px; }
   .pp-btn { padding: 5px 8px; font-size: 12.5px; }
 }
 
@@ -343,9 +342,10 @@ footer p { margin: 0 0 4px; }
 .pp-pill.a { background: color-mix(in srgb, var(--a) 18%, var(--surface)); }
 .pp-best { font-size: 13px; color: var(--muted); }
 .pp-best b { color: var(--text); font-weight: 600; }
-.pp-grid { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; margin-bottom: 10px; }
-.pp-tile { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); border-radius: 999px; padding: 0 10px; min-height: 36px; color: var(--muted); }
-a.pp-tile, button.pp-tile { text-decoration: none; border: 1px solid var(--line); font: inherit; cursor: pointer; }
+/* Four square tiles in one row; minmax(0, 1fr) keeps all four inside the card however long a name is. */
+.pp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 12px; margin-bottom: 10px; }
+.pp-tile { background: var(--chip); border-radius: 8px; padding: 6px 2px; color: var(--muted); min-width: 0; }
+a.pp-tile, button.pp-tile { text-decoration: none; border: 1px solid var(--line); font: inherit; width: 100%; cursor: pointer; }
 a.pp-tile:focus-visible, button.pp-tile:focus-visible { border-color: var(--accent); }
 @media (hover: hover) { a.pp-tile:hover, button.pp-tile:hover { border-color: var(--accent); } }  /* no sticky hover after a tap */
 button.pp-tile[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -381,9 +381,11 @@ button.pp-tile.busy { opacity: .6; }
 .near-popup .leaflet-popup-content-wrapper, .near-popup .leaflet-popup-tip { background: var(--surface); color: var(--text); }
 .near-popup .leaflet-popup-content-wrapper { border-radius: 14px; }
 .near-popup .leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }
-.pp-tile span { line-height: 1; }
-.pp-tile > .i { width: 16px; height: 16px; flex: none; color: var(--accent); }
-.pp-tile b { color: var(--text); font-weight: 600; }
+.pp-tile span { display: block; line-height: 1; margin-bottom: 3px; color: var(--accent); }
+.pp-tile span .i { width: 18px; height: 18px; vertical-align: 0; }
+/* A long lot name takes at most two lines. */
+.pp-lb { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-style: normal; overflow-wrap: anywhere; padding: 0 2px; }
+.pp-tile b { display: block; color: var(--text); font-size: 13px; }
 .pp-btns { display: flex; gap: 6px; }
 .pp-btn { flex: none; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text) !important; text-decoration: none; text-align: center; cursor: pointer; }
 .pp-btn.primary { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-ink) !important; }
@@ -537,7 +539,8 @@ button.pp-tile.busy { opacity: .6; }
   .panel-body { padding: 4px 16px 4px; }
   .panel-body .pp-pill { font-size: 13px; padding: 3px 10px; }
   .panel-body .pp-best, .panel-body .pp-alt { font-size: 14px; }
-  .panel-body .pp-tile { min-height: 40px; font-size: 14px; }
+  .panel-body .pp-tile { padding: 8px 2px; font-size: 12.5px; }
+  .panel-body .pp-tile b { font-size: 14px; }
   .panel-body .pp-btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
   .panel-near { margin: 6px 16px 18px; padding-top: 12px; border-top: 1px solid var(--line); }
   .panel-near[hidden] { display: none; }
@@ -696,8 +699,8 @@ button.pp-tile.busy { opacity: .6; }
   .pp-src { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
   .sheet-park .pp-pill { font-size: 13px; padding: 3px 10px; }
   .sheet-park .pp-best, .sheet-park .pp-alt { font-size: 14px; }
-  .sheet-park .pp-tile, #list .pp-tile { min-height: 40px; font-size: 14px; }
-  #list .card-near { gap: 4px; }
+  .sheet-park .pp-tile, #list .pp-tile { padding: 8px 2px; font-size: 12.5px; border-radius: 10px; }
+  .sheet-park .pp-tile b, #list .pp-tile b { font-size: 14px; }
   .sheet-park .pp-grid { margin-bottom: 12px; }
   .sheet-park .pp-btn { min-width: 44px; }
   .sheet-park:not([hidden]) { border-bottom: 0; }

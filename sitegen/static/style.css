@@ -101,6 +101,9 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 /* Park markers that suit the selected time: a tick, on top of everything else. */
 .mk-hi { background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35);
   display: flex; align-items: center; justify-content: center; color: #fff; }
+/* leaflet.css loads after this file and sets .leaflet-marker-icon { display: block }, which left the tick in
+   the top-left corner of the circle; the marker's own class needs the extra weight to stay a centring flexbox. */
+.leaflet-marker-icon.mk-hi { display: flex; }
 .mk-hi svg { width: 74%; height: 74%; display: block; flex: none; }
 .mk-hi.rain { box-shadow: 0 0 0 3px var(--a), 0 2px 6px rgba(0,0,0,.35); }
 /* The tapped park: its own marker, grown and lifted while its card or popup is open. */

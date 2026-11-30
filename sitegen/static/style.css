@@ -151,7 +151,10 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 .card h3 { margin: 0; font-size: 1rem; }
 /* The name moves the map to the park (details are one tap further, on its card). */
 .card-name { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.card .pp-grid { margin: 2px 0 0; }
+/* Four equal tiles in one row, icon and distance only: distances are at most three digits ("795m"), so
+   they fit even on a 320px phone. */
+.card .pp-grid.card-near { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; }
+.card-near .pp-tile { justify-content: center; gap: 3px; padding: 0 4px; min-width: 0; white-space: nowrap; }
 .card[data-park] { cursor: pointer; }
 .card[data-park]:hover { border-color: var(--accent); }
 .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
@@ -281,7 +284,7 @@ footer p { margin: 0 0 4px; }
 /* The map takes keyboard focus; an inset ring instead of a frame around the whole map. */
 .leaflet-container:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
 .leaflet-container:focus:not(:focus-visible) { outline: none; }
-.map-night { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 1000; max-width: 70%;
+.map-night { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 32px); white-space: nowrap;
   background: #0b1a33; color: #fff; padding: 6px 12px; border-radius: 8px; font-size: .88rem; text-align: center; pointer-events: none; }
 .map-night[hidden] { display: none; }
 .map-loading { position: absolute; left: 56px; top: 10px; z-index: 1000; background: var(--surface); color: var(--text);
@@ -694,6 +697,7 @@ button.pp-tile.busy { opacity: .6; }
   .sheet-park .pp-pill { font-size: 13px; padding: 3px 10px; }
   .sheet-park .pp-best, .sheet-park .pp-alt { font-size: 14px; }
   .sheet-park .pp-tile, #list .pp-tile { min-height: 40px; font-size: 14px; }
+  #list .card-near { gap: 4px; }
   .sheet-park .pp-grid { margin-bottom: 12px; }
   .sheet-park .pp-btn { min-width: 44px; }
   .sheet-park:not([hidden]) { border-bottom: 0; }

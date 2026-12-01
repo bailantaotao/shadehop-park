@@ -55,7 +55,7 @@ CONTACT_EMAIL = "info@nookly.cloud"
 SOCIAL_LINKS = [
     ("Threads", "https://www.threads.com/@shadehop"),
     ("Instagram", "https://www.instagram.com/shadehop/"),
-    ("Facebook", "https://www.facebook.com/people/%E6%B6%BC%E6%BA%9C%E6%BA%9CShadehop/61596791653025/"),
+    ("Facebook", "https://www.facebook.com/profile.php?id=61596791653025"),  # id form: survives a page rename
 ]
 SITE_KIND = "遮陽公園地圖"  # what the site is, said next to the name wherever the name alone would not explain it
 SLOT_LABELS = [f"{6 + i // 2:02d}:{'30' if i % 2 else '00'}" for i in range(24)]

@@ -755,12 +755,14 @@
   function placeRoute(x, kind, area) {
     // Directions straight to it. A nameless lot or toilet goes by its coordinates: searching just
     // "停車場" made the Google Maps app list the lots around the phone instead of this one.
-    var named = placeName(x, kind) !== NEAR[kind].label;
-    // A lot Google knows: open its place page (route button on it). The directions URL with a place ID
-    // still showed bare coordinates in mobile Safari; the place page shows Google's own name.
-    if (x.google_place_id) return placeLink(x, kind, area);
+    // Every pin's one button is directions, a lot Google knows included. A place ID pins the very spot
+    // (a name alone can match a sister lot); its destination must be the name, as coordinates there
+    // showed bare numbers in mobile Safari.
+    var named = placeName(x, kind) !== NEAR[kind].label && placeName(x, kind) !== "未具名停車點";
     return "https://www.google.com/maps/dir/?api=1&destination=" +
-      encodeURIComponent(named ? placeName(x, kind) + " " + ((x.official || {}).address || area) : x.location.lat + "," + x.location.lng);
+      encodeURIComponent(x.google_place_id ? (named ? placeName(x, kind) : NEAR[kind].label)
+        : named ? placeName(x, kind) + " " + ((x.official || {}).address || area) : x.location.lat + "," + x.location.lng) +
+      (x.google_place_id ? "&destination_place_id=" + encodeURIComponent(x.google_place_id) : "");
   }
   // Bottom edge of the floating filters, measured from the top of the map.
   function overlayBottom() {
@@ -886,9 +888,9 @@
         };
         // The main link for this place, as the map popup words it and as the panel row does (shorter).
         // [link, popup wording, row wording, row's spoken label]: a Google place page is not directions.
-        var main = lot ? (x.google_place_id ? [placeLink(x, k, area), "在 Google 地圖開啟", "查看", "在 Google 地圖查看"]
-            : nameless ? [placeLink({ name: d.name + " 附近停車場", location: x.location }, k, area), "搜尋附近停車場", "搜尋", "在 Google 地圖搜尋附近的"]
-            : [placeRoute(x, k, area), "導航", "導航", "導航到"])
+        // A nameless lot Google doesn't know may be a stray map point, so it searches the area instead.
+        var main = lot && nameless && !x.google_place_id
+          ? [placeLink({ name: d.name + " 附近停車場", location: x.location }, k, area), "搜尋附近停車場", "搜尋", "在 Google 地圖搜尋附近的"]
           : [placeRoute(x, k, area), "導航", "導航", "導航到"];
         // One action per pin: the directions page already shows the place, so no second "view" link.
         var btns = go(main[0], main[1], true);

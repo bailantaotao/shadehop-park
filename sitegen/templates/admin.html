@@ -42,6 +42,13 @@
 .adm-wrap{overflow-x:auto}
 .adm-msg{min-height:1.4em;margin:6px 0}
 .adm-msg.err{color:#a33}
+.adm-opts{list-style:none;margin:8px 0;padding:0;max-width:520px}
+.adm-opts li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f0}
+.adm-opts li input[type=text]{flex:1;min-width:0}
+.adm-opts li.off input[type=text]{color:#999;text-decoration:line-through}
+.adm-opts .ic{font:inherit;width:36px;height:36px;border:1px solid #c9d3cf;border-radius:8px;background:#fff;cursor:pointer;flex:none}
+.adm-opts .ic:disabled{opacity:.35;cursor:default}
+.adm-opts label{display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:.9rem}
 .adm [hidden]{display:none!important}
 </style>{% endblock %}
 {% block main %}
@@ -54,6 +61,7 @@
 <div class="adm-tabs" role="tablist">
   <button role="tab" data-tab="parks" aria-selected="true">遊具</button>
   <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
+  <button role="tab" data-tab="options" aria-selected="false">回報選項</button>
   <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
   <button role="tab" data-tab="log" aria-selected="false">修改紀錄</button>
 </div>
@@ -116,6 +124,16 @@
     <select id="days" aria-label="天數" style="width:auto"><option value="7">近 7 天</option><option value="14" selected>近 14 天</option><option value="30">近 30 天</option><option value="60">近 60 天</option></select>
   </div>
   <div id="statsOut"></div>
+</section>
+
+<section data-panel="options" hidden>
+  <p class="small muted">家長回報「看到哪些遊具？」可以勾的選項。可以新增、改名、調整順序；隱藏的選項不會出現在表單上，但已經回報的票數還在。改名或刪除不會改到以前的回報。存檔後幾分鐘內公園頁就會更新。</p>
+  <ol class="adm-opts" id="optList"></ol>
+  <div class="adm-add"><input type="text" id="optNew" placeholder="新選項（例：滑索、溜冰場）" maxlength="20"><button type="button" class="btn ghost" id="optAdd">加入</button></div>
+  <div class="adm-actions">
+    <button type="button" class="btn" id="optSave" disabled>儲存</button>
+    <button type="button" class="btn ghost" id="optReset" disabled>放棄修改</button>
+  </div>
 </section>
 
 <section data-panel="log" hidden>

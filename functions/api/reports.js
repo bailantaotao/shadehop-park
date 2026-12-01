@@ -13,6 +13,8 @@
    when an admin has set it (functions/admin/api/overrides.js). The admin's word beats the reports.
 */
 
+// The starting list of equipment parents can tick. The live list is the equipment_options table,
+// edited on the admin page (functions/admin/api/equipment.js) and read by park pages from /api/equipment.
 export const EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"];
 const DAILY_MAX = 20;
 const KEEP_DAYS = 180;
@@ -36,11 +38,27 @@ export async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS admin_overrides (
       park_id TEXT PRIMARY KEY, verdict TEXT CHECK (verdict IN ('yes', 'no')), equipment TEXT,
       note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS equipment_options (
+      name TEXT PRIMARY KEY, sort INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS admin_log (
       at TEXT NOT NULL, email TEXT NOT NULL, park_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`),
   ]);
+  const { n } = await db.prepare("SELECT COUNT(*) AS n FROM equipment_options").first();
+  if (!n) {
+    await db.batch(EQUIPMENT.map((e, i) => db.prepare("INSERT OR IGNORE INTO equipment_options (name, sort) VALUES (?, ?)").bind(e, i)));
+  }
   ready = true;
 }
+
+/* The equipment parents can pick, in order: [{name, hidden}], hidden ones included when asked. */
+export async function equipmentOptions(db, withHidden = false) {
+  await init(db);
+  const { results } = await db.prepare(
+    `SELECT name, hidden FROM equipment_options ${withHidden ? "" : "WHERE hidden = 0"} ORDER BY sort, name`).all();
+  return results.map((r) => ({ name: r.name, hidden: !!r.hidden }));
+}
+
+export function equipmentKey(request) { return new Request(new URL("/api/equipment?list", request.url).toString()); }
 
 export function summaryKey(request) { return new Request(new URL("/api/reports?summary", request.url).toString()); }
 
@@ -81,8 +99,9 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch (e) { return json({ error: "格式錯誤" }, 400); }
   const parkId = String(body.park_id || ""), verdict = body.verdict;
   if (!ID.test(parkId) || !["yes", "no"].includes(verdict)) return json({ error: "格式錯誤" }, 400);
+  const allowed = env.REPORTS ? (await equipmentOptions(env.REPORTS)).map((o) => o.name) : EQUIPMENT;
   const equipment = verdict === "yes" && Array.isArray(body.equipment)
-    ? [...new Set(body.equipment.filter((e) => EQUIPMENT.includes(e)))] : [];
+    ? [...new Set(body.equipment.filter((e) => allowed.includes(e)))] : [];
 
   // A real park on this site?
   // (Pages answers unknown paths with the home page, so check that a park record really came back.)

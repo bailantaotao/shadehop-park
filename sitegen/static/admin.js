@@ -34,6 +34,7 @@
     if (tab === "reports") loadAllReports();
     if (tab === "stats" && !loaded.stats) { loaded.stats = true; loadStats(); }
     if (tab === "log") loadOverrides().then(renderLog);
+    if (tab === "options") loadOptions();
   }
   document.querySelectorAll("[role=tab]").forEach(function (b) {
     b.addEventListener("click", function () { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
@@ -246,17 +247,88 @@
   $("#days").addEventListener("change", loadStats);
 
   /* ---------- edit log ---------- */
-  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報" };
+  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項" };
   function renderLog(j) {
     $("#logOut").innerHTML = j.log.length ? '<table class="adm-tbl"><thead><tr><th>時間</th><th>誰</th><th>公園</th><th>動作</th><th>內容</th></tr></thead><tbody>' +
       j.log.map(function (l) {
         var p = byId[l.park_id], d = {};
         try { d = JSON.parse(l.detail || "{}"); } catch (e) {}
+        if (l.action === "equipment_options") {
+          return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc((d.after || []).join("、")) + "</td></tr>";
+        }
         var detail = l.action === "set" ? [d.verdict === "yes" ? "確定有" : d.verdict === "no" ? "確定沒有" : "", d.equipment ? "遊具：" + d.equipment.join("、") : "", d.note ? "備註：" + d.note : ""].filter(Boolean).join("；") : "";
         return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + '</td><td><a href="#park=' + esc(l.park_id) + '" data-open="' + esc(l.park_id) + '">' +
           esc(p ? p[1] : l.park_id) + "</a></td><td>" + esc(ACTION[l.action] || l.action) + "</td><td>" + esc(detail) + "</td></tr>";
       }).join("") + "</tbody></table>" : '<p class="small muted">還沒有紀錄。</p>';
   }
+
+  /* ---------- report form options ---------- */
+  var opts = [], saved = "[]";
+  function dirty() { return JSON.stringify(opts) !== saved; }
+  function drawOpts() {
+    $("#optList").innerHTML = opts.map(function (o, i) {
+      return '<li class="' + (o.hidden ? "off" : "") + '" data-i="' + i + '">' +
+        '<input type="text" value="' + esc(o.name) + '" maxlength="20" aria-label="選項名稱">' +
+        '<button type="button" class="ic" data-move="-1" aria-label="上移"' + (i ? "" : " disabled") + ">↑</button>" +
+        '<button type="button" class="ic" data-move="1" aria-label="下移"' + (i < opts.length - 1 ? "" : " disabled") + ">↓</button>" +
+        '<label><input type="checkbox" data-hide' + (o.hidden ? " checked" : "") + "> 隱藏</label>" +
+        '<button type="button" class="ic" data-del aria-label="刪除">✕</button></li>';
+    }).join("");
+    $("#optSave").disabled = $("#optReset").disabled = !dirty();
+  }
+  function loadOptions() {
+    if (dirty()) return;
+    $("#optList").innerHTML = '<li class="muted">讀取中…</li>';
+    api("equipment").then(function (j) {
+      opts = j.options; saved = JSON.stringify(opts);
+      j.options.forEach(function (o) { if (vocab.indexOf(o.name) < 0) vocab.push(o.name); });
+      drawOpts();
+    }).catch(function (e) { msg(e.message, true); });
+  }
+  $("#optList").addEventListener("input", function (e) {
+    var li = e.target.closest("li[data-i]");
+    if (!li || e.target.type !== "text") return;
+    opts[+li.dataset.i].name = e.target.value;
+    $("#optSave").disabled = $("#optReset").disabled = !dirty();
+  });
+  $("#optList").addEventListener("change", function (e) {
+    var li = e.target.closest("li[data-i]");
+    if (li && e.target.hasAttribute("data-hide")) { opts[+li.dataset.i].hidden = e.target.checked; drawOpts(); }
+  });
+  $("#optList").addEventListener("click", function (e) {
+    var li = e.target.closest("li[data-i]"), b = e.target.closest("button");
+    if (!li || !b) return;
+    var i = +li.dataset.i;
+    if (b.hasAttribute("data-move")) {
+      var j = i + +b.dataset.move, t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+    } else if (b.hasAttribute("data-del")) {
+      if (!confirm("刪除「" + opts[i].name + "」？以前的回報不會被改到；只是想暫時不顯示的話，可以改用「隱藏」。")) return;
+      opts.splice(i, 1);
+    }
+    drawOpts();
+  });
+  function addOpt() {
+    var v = $("#optNew").value.trim();
+    if (!v) return;
+    if (opts.some(function (o) { return o.name === v; })) { msg("「" + v + "」已經在清單裡了", true); return; }
+    var other = opts.findIndex(function (o) { return o.name === "其他"; });
+    opts.splice(other >= 0 ? other : opts.length, 0, { name: v, hidden: false });  // keep 其他 last
+    $("#optNew").value = ""; msg("");
+    drawOpts();
+  }
+  $("#optAdd").addEventListener("click", addOpt);
+  $("#optNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addOpt(); } });
+  $("#optReset").addEventListener("click", function () { opts = JSON.parse(saved); drawOpts(); msg(""); });
+  $("#optSave").addEventListener("click", function () {
+    $("#optSave").disabled = true; msg("儲存中…");
+    api("equipment", "PUT", { options: opts }).then(function (j) {
+      opts = j.options; saved = JSON.stringify(opts);
+      j.options.forEach(function (o) { if (vocab.indexOf(o.name) < 0) vocab.push(o.name); });
+      drawOpts();
+      msg("已儲存，公園頁的回報表單幾分鐘內會更新。");
+    }).catch(function (e) { msg(e.message, true); $("#optSave").disabled = false; });
+  });
+  window.addEventListener("beforeunload", function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- start ---------- */
   msg("讀取中…");
@@ -267,10 +339,11 @@
     parks = res[0].parks;
     parks.forEach(function (p) { byId[p[0]] = p; });
     (res[0].vocab || []).forEach(function (v) { if (vocab.indexOf(v) < 0) vocab.push(v); });
+    api("equipment").then(function (j) { j.options.forEach(function (o) { if (vocab.indexOf(o.name) < 0) vocab.push(o.name); }); }).catch(function () {});
     renderEdited();
     msg("");
     var h = location.hash.slice(1);
     if (h.indexOf("park=") === 0) open(h.slice(5));
-    else if (["reports", "stats", "log"].indexOf(h) >= 0) show(h);
+    else if (["reports", "options", "stats", "log"].indexOf(h) >= 0) show(h);
   }).catch(function (e) { msg(e.message, true); });
 })();

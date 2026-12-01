@@ -82,6 +82,7 @@ def test_mcp_server_registers_tools(loaded):
 
 def test_site_build(dataset, tmp_path, monkeypatch):
     monkeypatch.setattr(bs, "DATA", dataset)
+    monkeypatch.setattr(bs, "OG_CACHE", tmp_path / "og-cache")
     out = tmp_path / "public"
     bs.build(out)
     page = (out / "parks" / "nt-w10" / "index.html").read_text()
@@ -89,6 +90,13 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     ld = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
     assert ld["@type"] == "Playground" and ld["geo"]["latitude"]
     assert "GPTBot" in (out / "robots.txt").read_text()
+    # Link previews: the park's own card when it could be drawn (Pillow + a CJK font), else the site card.
+    og = page.split('property="og:image" content="')[1].split('"')[0]
+    if (out / "og" / "parks" / "nt-w10.png").exists():
+        assert og.startswith(f"{bs.SITE_URL}/og/parks/nt-w10.png?v=")
+    else:
+        assert og == f"{bs.SITE_URL}/static/og.png"
+    assert 'content="' + bs.SITE_URL + '/static/og.png"' in (out / "index.html").read_text()
     # A real 404 page (Cloudflare Pages otherwise serves the home page with 200), with links that work at any depth.
     us = (out / "about-us" / "index.html").read_text()
     assert "關於我們" in us and '"AboutPage"' in us and "/about-us/" in (out / "sitemap.xml").read_text()
@@ -145,3 +153,21 @@ def test_google_maps_link_uses_real_names_only():
     assert named.startswith("https://www.google.com/maps/search/?api=1&query=") and "測試公園" in named
     p = dict(parks[30], name="遊戲場（近測試路）", name_source="nearest_street", park_name=None, official=None)
     assert unquote(google_maps_url(p)).endswith(f"{p['location']['lat']},{p['location']['lng']}")
+
+
+def test_og_card_facts():
+    """What a park's preview card says: this month's shadiest window first, honest when there is none."""
+    from sitegen.og_cards import card_facts, slot_class
+    def park(row, rain=False, level="C"):
+        return {"name": "測試公園", "region": {"city": "臺北市", "district": "大安區"}, "level": level,
+                "rain_cover": {"value": rain}, "shade_timetable": {"slots": {"7": row}},
+                "amenities": {"toilet": {"value": True, "distance_m": 20}}, "parking": [{"distance_m": 300}]}
+    shady = [None, 0.1] + [0.1] * 6 + [0.8] * 6 + [0.1] * 8 + [None, None]
+    c = card_facts(park(shady), 7, bs.best_daytime)
+    assert c["headline"] == "7 月最陰涼 10:00–13:00" and c["place"] == "臺北市大安區"
+    assert c["chips"] == ["廁所就在旁邊", "停車 300m"]
+    sunny = [None, 0.1] + [0.0] * 20 + [None, None]
+    assert card_facts(park(sunny), 7, bs.best_daytime)["headline"] == "7 月白天少有遮陰，建議早晚去"
+    assert card_facts(park(sunny, rain=True), 7, bs.best_daytime)["headline"] == "下雨也能玩，有遮蔽"
+    assert card_facts(park([None] * 24), 7, bs.best_daytime)["headline"] == "遮陰資料不足"
+    assert [slot_class(v, i) for v, i in ((None, 10), (0.9, 2), (0.9, 10), (0.4, 10), (0.1, 10))] == ["night", "weak", "hi", "mid", "lo"]

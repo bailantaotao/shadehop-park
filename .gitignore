@@ -16,3 +16,4 @@ data/raw/*.part
 # Local secrets for `wrangler pages dev` (Pages Functions)
 .dev.vars
 .wrangler/
+.cache/

@@ -3,6 +3,7 @@
 {% block description %}{{ share }}{% endblock %}
 {% block og_title %}{{ p.name }}（{{ p.region.district }}）幾點去不曬？{% endblock %}
 {% block og_description %}{{ share }}{% endblock %}
+{% block og_image %}{{ og_image or site_url ~ "/static/og.png" }}{% endblock %}
 {% block canonical %}{{ site_url }}/parks/{{ p.id }}/{% endblock %}
 {% block head %}
 <link rel="alternate" type="application/json" href="{{ site_url }}/api/parks/{{ p.id }}.json">

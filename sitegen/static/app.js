@@ -890,8 +890,8 @@
             : nameless ? [placeLink({ name: d.name + " 附近停車場", location: x.location }, k, area), "搜尋附近停車場", "搜尋", "在 Google 地圖搜尋附近的"]
             : [placeRoute(x, k, area), "導航", "導航", "導航到"])
           : [placeRoute(x, k, area), "導航", "導航", "導航到"];
-        var btns = go(main[0], main[1], true) +
-          (!lot && placeName(x, k) !== NEAR[k].label ? go(placeLink(x, k, area), "在 Google 地圖查看") : "");
+        // One action per pin: the directions page already shows the place, so no second "view" link.
+        var btns = go(main[0], main[1], true);
         var mk = L.marker(ll, { pane: "near", keyboard: true, title: placeName(x, k) + " " + x.distance_m + "m", icon: L.divIcon({ className: "near-mk " + k + (fast ? " fast" : ""),
           html: '<span class="near-in">' + I(icon) + "<b>" + x.distance_m + "m</b></span>", iconSize: [0, 0], iconAnchor: [0, 0] }) })
           .bindPopup('<div class="near-pop"><strong>' + esc(title) + "</strong>" +

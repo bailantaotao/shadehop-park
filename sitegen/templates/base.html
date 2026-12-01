@@ -34,7 +34,7 @@
 <meta property="og:title" content="{% block og_title %}{{ SITE_NAME }}｜幾點去不曬、下雨也能玩{% endblock %}">
 <meta property="og:description" content="{% block og_description %}找附近現在不曬的兒童遊戲場：每半小時的遮陰、下雨可玩的高架下公園，還有停車、廁所與充電站。{% endblock %}">
 <meta property="og:url" content="{{ self.canonical() }}">
-<meta property="og:image" content="{{ site_url }}/static/og.png">
+<meta property="og:image" content="{% block og_image %}{{ site_url }}/static/og.png{% endblock %}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="zh_TW">

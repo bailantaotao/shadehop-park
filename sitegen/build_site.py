@@ -18,10 +18,12 @@ from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescap
 from markupsafe import Markup
 
 from .links import directions_url, google_maps_url, place_url
+from .og_cards import build_cards
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "public"
+OG_CACHE = ROOT / ".cache" / "og"  # drawn preview cards, reused while a park's card would look the same
 SITE_URL = (os.environ.get("SITE_URL") or "https://shadehop.nookly.cloud").rstrip("/")
 # The address the site lived at before it had its own domain; pages served there send visitors on to SITE_URL.
 OLD_HOST = "shadehop-park.pages.dev"
@@ -444,9 +446,15 @@ def build(out: Path = OUT) -> None:
     (out / "404.html").write_text(env.get_template("404.html").render(**ctx, root="/"))
     shadier = shadier_nearby(parks)
     share_month = date.today().month  # link previews name this month's shadiest time
+    # Each park's own preview card (this month's shade strip); ?v= changes with the picture because
+    # LINE and Facebook keep a preview image per URL. Parks without a card fall back to og.png.
+    og_cards = build_cards(parks, share_month, best_daytime, out / "og" / "parks", OG_CACHE,
+                           urlparse(SITE_URL).hostname, ROOT / "sitegen" / "static" / "icons" / "icon-192.png")
     for p in parks:
+        og = og_cards.get(p["id"])
         render("park.html", f"parks/{p['id']}/index.html", p=p, ld=park_jsonld(p, meta), description=describe(p),
                share=share_summary(p, share_month),
+               og_image=f"{SITE_URL}/og/parks/{p['id']}.png?v={og}" if og else None,
                shadier=shadier.get(p["id"], []))
 
     (out / "llms.txt").write_text(env.get_template("llms.txt").render(**ctx, parks=parks))

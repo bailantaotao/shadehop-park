@@ -3,3 +3,4 @@ requests>=2.31
 Jinja2>=3.1
 pyproj>=3.4
 osmium>=4.0
+Pillow>=10.0  # per-park link-preview cards (optional: without it the build keeps og.png)

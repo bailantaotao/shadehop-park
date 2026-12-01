@@ -26,8 +26,9 @@
     <button type="button" class="pbtn" id="shareLink" data-url="{{ site_url }}/parks/{{ p.id }}/" data-text="{{ p.name }}：{{ share }}">分享</button>
   </div>
   <p class="small muted mt-6" id="copyStatus" role="status" aria-live="polite"></p>
-  {% if p.indoor is sameas true or p.indoor == "possible" or p.kind == "park" %}
-  <p class="pnote" id="parkNote">{% if p.indoor is sameas true %}室內場所{% if pg.fee == "yes" %}，需付費{% endif %}，可能有開放時間，出發前請先確認。{% elif p.indoor == "possible" %}位在建築物範圍內，可能是室內場館或社區中庭，出發前請先確認能否進入。{% else %}這座公園的遊具還沒有人標在地圖上，不確定有沒有遊戲場。{% if TURNSTILE_SITE_KEY %}去過的話<a href="#report">告訴我們</a>。{% endif %}{% endif %}</p>
+  {% set admin_no = p.admin and p.admin.verdict == "no" %}
+  {% if p.indoor is sameas true or p.indoor == "possible" or p.kind == "park" or admin_no %}
+  <p class="pnote" id="parkNote"{% if not admin_no and p.indoor is not sameas true and p.indoor != "possible" %} data-unknown{% endif %}>{% if admin_no %}已確認這裡沒有兒童遊戲場。{% elif p.indoor is sameas true %}室內場所{% if pg.fee == "yes" %}，需付費{% endif %}，可能有開放時間，出發前請先確認。{% elif p.indoor == "possible" %}位在建築物範圍內，可能是室內場館或社區中庭，出發前請先確認能否進入。{% else %}這座公園的遊具還沒有人標在地圖上，不確定有沒有遊戲場。{% if TURNSTILE_SITE_KEY %}去過的話<a href="#report">告訴我們</a>。{% endif %}{% endif %}</p>
   {% endif %}
 </section>
 
@@ -77,12 +78,14 @@
 
 {# 3a. The playground itself: equipment (official list, OSM, or parents' reports filled in by park.js) and who runs it #}
 {% set ages = (pg.min_age or pg.max_age) and not (pg.min_age in ("0", 0, None) and pg.max_age in ("99", "100", 99, 100, None)) %}
-{% set known = (p.official and (p.official.equipment or p.official.facilities)) or pg.equipment or pg.surface or ages %}
+{% set admin_eq = p.admin.equipment if p.admin and p.admin.equipment is not none else none %}
+{% set known = (admin_eq is not none) or (p.official and (p.official.equipment or p.official.facilities)) or pg.equipment or pg.surface or ages %}
 <section class="pcard" id="parkInfo">
   <h2 class="ptitle">遊戲場資訊</h2>
   <ul class="plist">
-  {% if p.official and p.official.equipment %}<li><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for k, v in p.official.equipment | dictsort %}<span class="tag">{{ k }}{% if v > 1 %} {{ v }}{% endif %}</span>{% endfor %}</span></li>
-  {% elif pg.equipment %}<li><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for e in pg.equipment %}<span class="tag">{{ e }}</span>{% endfor %}</span></li>{% endif %}
+  {% if admin_eq is not none %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具（已確認）：{% for e in admin_eq %}<span class="tag">{{ e }}</span>{% else %}沒有{% endfor %}</span></li>
+  {% elif p.official and p.official.equipment %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for k, v in p.official.equipment | dictsort %}<span class="tag">{{ k }}{% if v > 1 %} {{ v }}{% endif %}</span>{% endfor %}</span></li>
+  {% elif pg.equipment %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for e in pg.equipment %}<span class="tag">{{ e }}</span>{% endfor %}</span></li>{% endif %}
   <li id="reportedEquip" hidden><span class="pico">{{ icon("users") }}</span><span></span></li>
   {% if p.official and p.official.facilities %}<li><span class="pico">{{ icon("info") }}</span>設施：{{ p.official.facilities }}</li>{% endif %}
   {% if pg.surface %}<li><span class="pico">{{ icon("texture") }}</span>地面：{{ SURFACE_LABEL.get(pg.surface, pg.surface) }}{% if pg.surface in ("rubber", "tartan", "artificial_turf") %}（大太陽下可能很燙）{% endif %}</li>{% endif %}

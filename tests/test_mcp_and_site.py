@@ -171,3 +171,39 @@ def test_og_card_facts():
     assert card_facts(park(sunny, rain=True), 7, bs.best_daytime)["headline"] == "下雨也能玩，有遮蔽"
     assert card_facts(park([None] * 24), 7, bs.best_daytime)["headline"] == "遮陰資料不足"
     assert [slot_class(v, i) for v, i in ((None, 10), (0.9, 2), (0.9, 10), (0.4, 10), (0.1, 10))] == ["night", "weak", "hi", "mid", "lo"]
+
+
+def test_admin_page_and_overrides(dataset, tmp_path, monkeypatch):
+    """Edits from /admin/ (pulled into data/admin_overrides.json) reach the park page, the park JSON and
+    the map; the admin page and its park list are built, and /stats/ points to it."""
+    monkeypatch.setattr(bs, "DATA", dataset)
+    monkeypatch.setattr(bs, "OG_CACHE", tmp_path / "og-cache")
+    _, parks = bs.load_dataset(dataset)
+    cand = next(p for p in parks if p["kind"] == "park")
+    edits = {"overrides": [
+        {"park_id": cand["id"], "verdict": "yes", "equipment": ["溜滑梯", "滑索"], "updated_at": "2026-12-01T00:00:00Z"},
+        {"park_id": "nt-w10", "verdict": "no", "equipment": None, "updated_at": "2026-12-01T00:00:00Z"},
+    ]}
+    f = dataset / "admin_overrides.json"
+    f.write_text(json.dumps(edits, ensure_ascii=False))
+    try:
+        out = tmp_path / "public"
+        bs.build(out)
+    finally:
+        f.unlink()
+    page = (out / "parks" / cand["id"] / "index.html").read_text()
+    assert "遊具（已確認）" in page and "滑索" in page and "還沒有人標在地圖上" not in page
+    rec = json.loads((out / "api" / "parks" / f"{cand['id']}.json").read_text())
+    assert rec["kind"] == "playground" and rec["admin"]["method"] == "admin" and rec["playground"]["equipment"] == ["溜滑梯", "滑索"]
+    assert "已確認這裡沒有兒童遊戲場" in (out / "parks" / "nt-w10" / "index.html").read_text()
+    region = cand["region"]["id"]
+    feat = next(x for x in json.loads((out / "api" / "regions" / f"{region}.geojson").read_text())["features"] if x["id"] == cand["id"])
+    assert feat["properties"]["kind"] == "playground"
+    admin = (out / "admin" / "index.html").read_text()
+    assert 'content="noindex,nofollow"' in admin and "static/admin.js" in admin
+    idx = json.loads((out / "admin" / "parks.json").read_text())
+    row = next(r for r in idx["parks"] if r[0] == cand["id"])
+    assert row[4] == "playground" and row[5] == ["溜滑梯", "滑索"] and "鞦韆" in idx["vocab"]
+    assert "/admin/" not in (out / "sitemap.xml").read_text()
+    assert "/api/admin/*" in (out / "_routes.json").read_text()
+    assert "/stats/ /admin/#stats 301" in (out / "_redirects").read_text() and not (out / "stats").exists()

@@ -38,6 +38,7 @@ self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;  // map tiles, Google, etc.
   if (url.pathname.indexOf("/api/weather") >= 0) return;                     // always live
+  if (/\/(api\/)?admin(\/|$)/.test(url.pathname)) return;                     // behind Cloudflare Access; never cached
   if (url.pathname.indexOf("/static/") >= 0) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req));
 });

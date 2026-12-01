@@ -197,6 +197,39 @@ def _with_links(src: Path, dest: Path, links: dict[str, dict]) -> None:
     _write_json(dest, fc)
 
 
+def apply_admin(parks: list[dict], path: Path) -> None:
+    """Admin edits from the admin page (/admin/), pulled from D1 by `python -m sitegen.pull_admin`
+    into data/admin_overrides.json. The site shows them live anyway (they ride along in
+    /api/reports); baking them in here keeps park pages, JSON-LD, llms.txt and the API in step."""
+    if not path.exists():
+        return
+    rows = {r["park_id"]: r for r in json.loads(path.read_text())["overrides"]}
+    for p in parks:
+        o = rows.get(p["id"])
+        if not o:
+            continue
+        p["admin"] = {"verdict": o["verdict"], "equipment": o["equipment"], "method": "admin",
+                      "confidence": "high", "verified_at": o["updated_at"][:10]}
+        if o["verdict"] == "yes" and p["kind"] == "park":
+            p["kind"] = "playground"
+        if o["equipment"] is not None:
+            p["playground"]["equipment"] = o["equipment"]
+
+
+def admin_index(parks: list[dict]) -> dict:
+    """The admin page's park list: [id, name, district, city, kind, equipment] per park, and the
+    equipment names the city registries use (offered as checkboxes)."""
+    def equipment(p: dict) -> list[str]:
+        if p.get("admin") and p["admin"]["equipment"] is not None:
+            return p["admin"]["equipment"]
+        if p.get("official") and p["official"].get("equipment"):
+            return sorted(p["official"]["equipment"])
+        return p["playground"]["equipment"]
+    vocab = sorted({k for p in parks for k in ((p.get("official") or {}).get("equipment") or {})})
+    return {"parks": [[p["id"], p["name"], p["region"]["district"] or "", p["region"]["city"], p["kind"], equipment(p)] for p in parks],
+            "vocab": vocab}
+
+
 def load_dataset(data: Path = DATA) -> tuple[dict, list[dict]]:
     """meta.json plus every data/parks/<id>.json, ordered by id."""
     meta = json.loads((data / "meta.json").read_text())
@@ -317,6 +350,7 @@ def share_summary(p: dict, month: int) -> str:
 
 def build(out: Path = OUT) -> None:
     meta, parks = load_dataset(DATA)
+    apply_admin(parks, DATA / "admin_overrides.json")
     # Display-only links are added here, not in the pipeline, so changing them needs no data rebuild.
     for p in parks:
         p["google_maps_url"] = google_maps_url(p)
@@ -348,6 +382,8 @@ def build(out: Path = OUT) -> None:
             "parking_url": place_url(first.get("location"), parking_name(first), "停車場", p, first.get("google_place_id")),
             "charger_url": place_url(c["location"], "", "電動車充電站", p) if c else None,
         }
+        if p.get("admin"):
+            links[p["id"]]["kind"] = p["kind"]  # an admin-confirmed park shows as a playground on the map
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -433,7 +469,9 @@ def build(out: Path = OUT) -> None:
     render("index.html", "index.html", parks=parks, dataset_ld=dataset_ld)
     render("about.html", "about/index.html", dataset_ld=dataset_ld)
     render("terms.html", "terms/index.html")
-    render("stats.html", "stats/index.html")  # owner-only view of /api/track/summary; noindex, not in the sitemap
+    # Admin page (behind Cloudflare Access, docs/ADMIN.md); noindex, not in the sitemap.
+    render("admin.html", "admin/index.html")
+    _write_json(out / "admin" / "parks.json", admin_index(parks))
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:
@@ -476,7 +514,8 @@ def build(out: Path = OUT) -> None:
     # Region ids changed over time (Linkou lk-* became New Taipei nt-*): keep old links working.
     moves = [(old, r["id_prefix"]) for r in regions for old in r.get("former_prefixes", [])]
     (out / "_redirects").write_text("".join(
-        f"/parks/{old}-* /parks/{new}-:splat 301\n/api/parks/{old}-* /api/parks/{new}-:splat 301\n" for old, new in moves))
+        f"/parks/{old}-* /parks/{new}-:splat 301\n/api/parks/{old}-* /api/parks/{new}-:splat 301\n" for old, new in moves)
+        + "/stats/ /admin/#stats 301\n")  # the usage page moved into the admin page
     # Cloudflare Pages headers: let browser-based agents fetch the JSON, and serve
     # GeoJSON / llms.txt with explicit types.
     # Installable web app: manifest at the root, service worker at the root (so its scope is the
@@ -497,7 +536,7 @@ def build(out: Path = OUT) -> None:
     # Only these paths run Pages Functions (functions/); everything else stays static.
     # /api/track and /go/* are the promotion counters (docs/TRACKING.md) - without them here the
     # routes 404 even though the Function files are deployed.
-    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/track", "/api/track/summary", "/go/*"], "exclude": []})
+    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/track", "/api/track/summary", "/api/admin/*", "/go/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.

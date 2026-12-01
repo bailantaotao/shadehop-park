@@ -142,9 +142,11 @@
 
   // Parents' reports (/api/reports): a park counts as a playground once at least two report one and
   // they outnumber the "no"s; a playground counts as gone once two report none and outnumber the "yes"es.
+  // An admin's verdict (r.admin, set on /admin/) beats both the map data and the reports.
   var reports = {};
   function unsure(p) {
     var r = reports[p.id];
+    if (r && r.admin && r.admin.verdict) return r.admin.verdict === "no";
     if (r && r.no >= 2 && r.no > r.yes) return true;
     if (p.kind !== "park") return false;
     return !(r && r.yes >= 2 && r.yes > r.no);
@@ -152,6 +154,7 @@
   function reportNote(p) {
     var r = reports[p.id];
     if (!r) return "";
+    if (r.admin && r.admin.verdict) return r.admin.verdict === "no" ? "・已確認沒有遊戲場" : "";
     if (r.yes >= 2 && r.yes > r.no) return "・" + r.yes + " 位家長回報有遊戲場";
     if (r.no >= 2 && r.no > r.yes) return "・" + r.no + " 位家長回報沒有遊戲場";
     return "";

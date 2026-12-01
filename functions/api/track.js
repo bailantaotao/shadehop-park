@@ -102,8 +102,13 @@ export async function onRequestGet({ request, env }) {
   const token = request.headers.get("x-stats-token") || "";
   if (token !== env.STATS_TOKEN) return json({ error: "unauthorized" }, 401);
   if (!db) return json({ error: "no database" }, 503);
+  return json(await summary(db, new URL(request.url).searchParams.get("days")));
+}
+
+/* The numbers behind /api/track/summary, also shown on the admin page (functions/api/admin/stats.js). */
+export async function summary(db, daysParam) {
   await init(db);
-  const days = Math.min(Math.max(parseInt(new URL(request.url).searchParams.get("days") || "14", 10) || 14, 1), 60);
+  const days = Math.min(Math.max(parseInt(daysParam || "14", 10) || 14, 1), 60);
   const since = taipeiDay(new Date(Date.now() - (days - 1) * 86400000));
   const daily = await db.prepare(
     "SELECT day, event, source, campaign, total, visitors FROM daily_counts WHERE day >= ? ORDER BY day DESC, total DESC"
@@ -113,5 +118,5 @@ export async function onRequestGet({ request, env }) {
      WHERE event = 'navigate_click' AND park_id != '' AND day >= ?
      GROUP BY park_id ORDER BY clicks DESC LIMIT 20`
   ).bind(taipeiDay(new Date(Date.now() - 6 * 86400000))).all();
-  return json({ generated_at: new Date().toISOString(), since, daily_counts: daily.results, top_navigate_parks_7d: topParks.results });
+  return { generated_at: new Date().toISOString(), since, daily_counts: daily.results, top_navigate_parks_7d: topParks.results };
 }

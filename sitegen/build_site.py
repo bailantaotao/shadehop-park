@@ -47,7 +47,8 @@ SHADE_TYPE_LABEL = {
     "shade_sail": "遮陽帆", "indoor": "室內場所", "tree_canopy": "樹蔭", "building_shadow": "周邊建物陰影",
 }
 OFFICIAL_METHOD_LABEL = {"name_match": "依名稱比對", "location_match": "依位置比對", "official_record": "OSM 尚未標示"}
-SITE_NAME = "ShadeHop"
+SITE_NAME = "涼溜溜"
+SITE_NAME_EN = "ShadeHop"  # English name: shown under the Chinese name, and listed as alternateName for search
 # 關於我們: how the maker is introduced, and the public contact address (empty: the page offers only in-site reports).
 AUTHOR_ROLE = "爸爸"
 CONTACT_EMAIL = "info@nookly.cloud"
@@ -104,7 +105,7 @@ def park_jsonld(p: dict, meta: dict) -> dict:
         "amenityFeature": feats,
         "sameAs": (p["osm"] or {}).get("url") or p["official"]["source"],
         "dateModified": p["updated_at"],
-        "isPartOf": {"@type": "Dataset", "name": "ShadeHop 遮陽公園資料集", "url": f"{SITE_URL}/about/"},
+        "isPartOf": {"@type": "Dataset", "name": "涼溜溜 遮陽公園資料集", "url": f"{SITE_URL}/about/"},
     }
     if p["park_name"]:
         ld["containedInPlace"] = {"@type": "Park", "name": p["park_name"]}
@@ -371,7 +372,7 @@ def build(out: Path = OUT) -> None:
     publishers = [r["city_registry"]["publisher"] for r in meta["regions"].values() if r.get("city_registry")]
     ctx = {
         "site_url": SITE_URL, "site_host": urlparse(SITE_URL).hostname, "old_host": OLD_HOST, "meta": meta, "today": date.today().isoformat(), "regions": regions,
-        "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
+        "SITE_NAME": SITE_NAME, "SITE_NAME_EN": SITE_NAME_EN, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
         "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE, "AUTHOR_ROLE": AUTHOR_ROLE, "CONTACT_EMAIL": CONTACT_EMAIL, "SOCIAL_LINKS": SOCIAL_LINKS,
         "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "CF_BEACON_TOKEN": CF_BEACON_TOKEN, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
@@ -405,7 +406,7 @@ def build(out: Path = OUT) -> None:
     dataset_ld = {
         "@context": "https://schema.org",
         "@type": "Dataset",
-        "name": f"ShadeHop 遮陽公園資料集（{meta['coverage']}）",
+        "name": f"涼溜溜 遮陽公園資料集（{meta['coverage']}）",
         "description": f"{meta['coverage']}兒童遊戲場的遮陽/避雨分級、逐月逐半小時遮陰推估、附近停車場與電動車充電站（快充/慢充）。",
         "url": f"{SITE_URL}/about/",
         "license": "https://opendatacommons.org/licenses/odbl/1-0/",
@@ -431,7 +432,7 @@ def build(out: Path = OUT) -> None:
     render("about.html", "about/index.html", dataset_ld=dataset_ld)
     render("terms.html", "terms/index.html")
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
-                "about": {"@type": "WebSite", "name": SITE_NAME, "url": f"{SITE_URL}/"}}
+                "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:
         about_ld["about"]["sameAs"] = [url for _, url in SOCIAL_LINKS]
     if CONTACT_EMAIL:

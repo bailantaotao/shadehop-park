@@ -25,7 +25,7 @@
   }
 })();</script>
 {% endif %}
-<title>{% block title %}{{ SITE_NAME }}｜{{ SITE_KIND }}（{{ COVERAGE_SHORT }}）{% endblock %}</title>
+<title>{% block title %}{{ SITE_NAME }} {{ SITE_NAME_EN }}｜{{ SITE_KIND }}（{{ COVERAGE_SHORT }}）{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ meta.coverage }}遮陽、下雨也能玩的兒童遊戲場地圖：依時間顯示大樓陰影、附近停車場與電動車快充/慢充。{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{{ site_url }}/{% endblock %}">
 {# Link previews (LINE, Messenger, Facebook, X): a reason to tap, not just the page title. #}
@@ -53,7 +53,7 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <header class="top">
-  <h1><a href="{{ root }}" class="brand"><img class="brand-mark" src="{{ root }}static/icons/icon.svg" alt="" width="26" height="26">{{ SITE_NAME }}</a></h1>
+  <h1><a href="{{ root }}" class="brand"><img class="brand-mark" src="{{ root }}static/icons/icon.svg" alt="" width="26" height="26"><span class="brand-name">{{ SITE_NAME }}<small class="brand-en" lang="en">{{ SITE_NAME_EN }}</small></span></a></h1>
   <span class="muted small subtitle">北北桃竹公園 · 遮陰推估</span>
   <nav>{% block nav_tabs %}{% endblock %}<a href="{{ root }}about/" class="nav-about" aria-label="資料與方法">{{ icon("info") }}<span class="lbl">資料與方法</span></a></nav>
 </header>

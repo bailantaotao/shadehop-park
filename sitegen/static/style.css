@@ -39,6 +39,9 @@ a { color: var(--accent); text-underline-offset: .18em; text-decoration-thicknes
 .i { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; stroke-width: 2; }
 .brand { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .35em; }
 .brand-mark { color: var(--accent); width: 1.3em; height: 1.3em; }
+/* 涼溜溜 on top, ShadeHop in small letters underneath. */
+.brand-name { display: inline-flex; flex-direction: column; line-height: 1.05; }
+.brand-en { font-size: .58em; font-weight: 600; letter-spacing: .03em; color: var(--muted); }
 header.top { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 header.top h1 { font-size: 1.15rem; margin: 0; }
 header.top nav { margin-left: auto; display: flex; gap: 14px; font-size: .9rem; }

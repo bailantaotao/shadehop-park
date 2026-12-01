@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{# Admin page: edit a park's playground facts, hide wrong parents' reports, read usage numbers.
+   Signed in with Google through Cloudflare Access (docs/ADMIN.md); the page holds no data itself,
+   everything comes from /api/admin/* (functions/api/admin/). Kept out of search and the sitemap. #}
+{% block title %}管理｜{{ SITE_NAME }}{% endblock %}
+{% block canonical %}{{ site_url }}/admin/{% endblock %}
+{% block head %}<meta name="robots" content="noindex,nofollow">
+<style>
+.adm{max-width:960px;margin:0 auto;padding:12px 16px 40px}
+.adm-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.adm-top h1{font-size:1.3rem;margin:0;flex:1}
+.adm-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #dfe6e3;margin-bottom:12px}
+.adm-tabs button{font:inherit;padding:8px 12px;border:0;background:none;border-bottom:3px solid transparent;cursor:pointer;color:#45524d}
+.adm-tabs button[aria-selected=true]{border-color:#1f6f5c;color:#1f6f5c;font-weight:600}
+.adm input[type=search],.adm input[type=text],.adm textarea,.adm select{font:inherit;padding:8px 10px;border:1px solid #c9d3cf;border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
+.adm textarea{min-height:64px}
+.adm .btn{font:inherit;padding:8px 14px;border:1px solid #1f6f5c;border-radius:8px;background:#1f6f5c;color:#fff;cursor:pointer}
+.adm .btn.ghost{background:#fff;color:#1f6f5c}
+.adm .btn.warn{background:#fff;color:#a33;border-color:#c99}
+.adm .btn:disabled{opacity:.5;cursor:default}
+.adm-list{list-style:none;margin:8px 0;padding:0}
+.adm-list li{padding:8px 10px;border-bottom:1px solid #eef2f0;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.adm-list li:hover,.adm-list li:focus{background:#f2f7f5;outline:none}
+.adm-list .nm{flex:1;min-width:0}
+.adm-badge{display:inline-block;font-size:.78rem;padding:1px 7px;border-radius:999px;background:#e7efec;color:#2c5a4e;white-space:nowrap}
+.adm-badge.yes{background:#dff2e6;color:#1d6b3a}.adm-badge.no{background:#f7e3e3;color:#8a2a2a}
+.adm-row{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}
+.adm-row label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.adm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.adm-chips label{display:flex;gap:4px;align-items:center;padding:4px 10px;border:1px solid #c9d3cf;border-radius:999px;cursor:pointer;background:#fff}
+.adm-chips label:has(input:checked){background:#1f6f5c;border-color:#1f6f5c;color:#fff}
+.adm-chips input{margin:0}
+.adm-add{display:flex;gap:6px;margin-top:6px}
+.adm-add input{flex:1}
+.adm-field{margin:14px 0}
+.adm-field>b{display:block;margin-bottom:4px}
+.adm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.adm-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.adm-tbl th,.adm-tbl td{padding:6px 8px;border-bottom:1px solid #e3e9e6;text-align:left;vertical-align:top}
+.adm-tbl tr.hidden td{color:#999;text-decoration:line-through}
+.adm-tbl td.num,.adm-tbl th.num{text-align:right;white-space:nowrap}
+.adm-wrap{overflow-x:auto}
+.adm-msg{min-height:1.4em;margin:6px 0}
+.adm-msg.err{color:#a33}
+.adm [hidden]{display:none!important}
+</style>{% endblock %}
+{% block main %}
+<div class="adm">
+<div class="adm-top">
+  <h1>管理</h1>
+  <span class="small muted" id="me"></span>
+  <a class="small" href="/cdn-cgi/access/logout">登出</a>
+</div>
+<div class="adm-tabs" role="tablist">
+  <button role="tab" data-tab="parks" aria-selected="true">遊具</button>
+  <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
+  <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
+  <button role="tab" data-tab="log" aria-selected="false">修改紀錄</button>
+</div>
+<p class="adm-msg small" id="msg" role="status"></p>
+
+<section data-panel="parks">
+  <div id="finder">
+    <input type="search" id="q" placeholder="搜尋公園名稱、行政區或代碼（例：大安森林、板橋、tp-w123）" autocomplete="off">
+    <ul class="adm-list" id="results"></ul>
+    <h2 class="ptitle" id="editedTitle">已編輯的公園</h2>
+    <ul class="adm-list" id="edited"></ul>
+  </div>
+  <div id="editor" hidden>
+    <p class="small"><a href="#" id="back">← 回列表</a></p>
+    <section class="pcard">
+      <h2 class="pname" id="edName"></h2>
+      <p class="small muted" id="edSub"></p>
+      <p class="small" id="edData"></p>
+      <p class="small" id="edReports"></p>
+      <div class="adm-field">
+        <b>這裡有沒有遊戲場？</b>
+        <div class="adm-row">
+          <label><input type="radio" name="verdict" value=""> 照資料與家長回報</label>
+          <label><input type="radio" name="verdict" value="yes"> 確定有</label>
+          <label><input type="radio" name="verdict" value="no"> 確定沒有</label>
+        </div>
+      </div>
+      <div class="adm-field">
+        <b>遊具</b>
+        <label class="small"><input type="checkbox" id="eqOn"> 用下面這份清單取代地圖資料的遊具</label>
+        <div id="eqBox">
+          <div class="adm-chips" id="chips"></div>
+          <div class="adm-add"><input type="text" id="eqNew" placeholder="其他遊具（例：滑索）" maxlength="20"><button type="button" class="btn ghost" id="eqAdd">加入</button></div>
+        </div>
+      </div>
+      <div class="adm-field">
+        <b>內部備註</b>
+        <textarea id="note" maxlength="500" placeholder="只有管理員看得到，例如：2026-12 現場確認、施工中到明年 3 月"></textarea>
+      </div>
+      <p class="small muted" id="edWho"></p>
+      <div class="adm-actions">
+        <button type="button" class="btn" id="save">儲存</button>
+        <button type="button" class="btn warn" id="clear">還原成原始資料</button>
+      </div>
+    </section>
+    <section class="pcard">
+      <h2 class="ptitle">這座公園的家長回報</h2>
+      <div class="adm-wrap" id="parkReports"></div>
+    </section>
+  </div>
+</section>
+
+<section data-panel="reports" hidden>
+  <p class="small muted">最近 200 筆家長回報。回報錯了可以隱藏，就不會算進地圖上的票數。</p>
+  <div class="adm-wrap" id="allReports"></div>
+</section>
+
+<section data-panel="stats" hidden>
+  <div class="adm-row">
+    <select id="days" aria-label="天數" style="width:auto"><option value="7">近 7 天</option><option value="14" selected>近 14 天</option><option value="30">近 30 天</option><option value="60">近 60 天</option></select>
+  </div>
+  <div id="statsOut"></div>
+</section>
+
+<section data-panel="log" hidden>
+  <div class="adm-wrap" id="logOut"></div>
+</section>
+</div>
+<script src="{{ root }}{{ asset('static/admin.js') }}"></script>
+{% endblock %}

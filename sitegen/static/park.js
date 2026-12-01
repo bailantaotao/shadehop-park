@@ -177,8 +177,43 @@
       note.textContent = s.no + " 位家長回報這裡沒有遊戲場。";
     }
   }
+  // An admin's edit (set on /admin/) beats the map data and the parents' reports. Usually already in
+  // the page from the last site build; this shows a newer one at once.
+  function showAdmin(a) {
+    var note = document.getElementById("parkNote");
+    if (a.verdict === "no") {
+      if (!note) {
+        note = document.createElement("p");
+        note.className = "pnote"; note.id = "parkNote";
+        var after = document.getElementById("copyStatus");
+        if (after) after.parentNode.insertBefore(note, after.nextSibling);
+      }
+      note.textContent = "已確認這裡沒有兒童遊戲場。";
+    } else if (a.verdict === "yes" && note && note.hasAttribute("data-unknown")) {
+      note.textContent = "已確認這裡有兒童遊戲場。";
+    }
+    if (a.equipment) {
+      var li = document.getElementById("equipList") || document.getElementById("reportedEquip");
+      if (!li) return;
+      var span = li.lastElementChild;
+      span.textContent = "遊具（已確認）：" + (a.equipment.length ? "" : "沒有");
+      a.equipment.forEach(function (k) {
+        var tag = document.createElement("span");
+        tag.className = "tag"; tag.textContent = k;
+        span.appendChild(tag);
+      });
+      li.hidden = false;
+      var empty = document.getElementById("infoEmpty");
+      if (empty) empty.hidden = true;
+    }
+  }
   fetch(root + "api/reports").then(function (r) { return r.ok ? r.json() : {}; })
-    .then(function (all) { showTally(all[parkId]); showConsensus(all[parkId]); }).catch(function () {});
+    .then(function (all) {
+      var s = all[parkId];
+      showTally(s);
+      if (!(s && s.admin && s.admin.verdict)) showConsensus(s);
+      if (s && s.admin) showAdmin(s.admin);  // after the reports, so the admin's list wins
+    }).catch(function () {});
 
   var form = document.getElementById("reportForm");
   if (!form) return;

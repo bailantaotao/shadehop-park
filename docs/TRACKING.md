@@ -72,3 +72,6 @@ GET /api/track/summary?days=14   Header: x-stats-token: <STATS_TOKEN>
 需要在 Cloudflare Pages 後台（專案 Settings → Environment variables）設定 secret
 `STATS_TOKEN`（不要放進 git）；未設定時回 503。回傳 daily_counts（近 N 天）與近 7 天
 導航點擊最多的公園。
+
+人要看的話，到管理頁 `/admin/#stats`（Google 登入，見 [ADMIN.md](ADMIN.md)），不需要 token。
+舊的 `/stats/` 會轉到那裡。

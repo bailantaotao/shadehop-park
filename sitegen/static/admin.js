@@ -1,0 +1,276 @@
+/* Admin page (sitegen/templates/admin.html). Talks only to /api/admin/* and the public data files.
+   The park list comes from admin/parks.json, written at site build: [[id, name, district, city, kind, equipment]]. */
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var root = document.querySelector('meta[name="shadehop-root"]').content;
+  var EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "組合遊具", "磨石滑梯"];
+  var parks = [], byId = {}, overrides = {}, vocab = EQUIPMENT.slice(), current = null, eqList = [];
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function msg(text, err) { var m = $("#msg"); m.textContent = text || ""; m.className = "adm-msg small" + (err ? " err" : ""); }
+  function when(iso) { return iso ? new Date(iso).toLocaleString("zh-TW", { hour12: false }) : ""; }
+
+  // Every admin call. An expired Access session answers with a redirect to the login page, which
+  // fetch cannot follow across sites: say so instead of failing quietly.
+  function api(path, method, body) {
+    var opt = { method: method || "GET", redirect: "manual", cache: "no-store", headers: {} };
+    if (body) { opt.headers["content-type"] = "application/json"; opt.body = JSON.stringify(body); }
+    return fetch(root + "api/admin/" + path, opt).then(function (r) {
+      if (r.type === "opaqueredirect" || r.status === 0) throw new Error("登入已過期，請重新整理頁面再登入一次");
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || "失敗（" + r.status + "）");
+        return j;
+      });
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  var loaded = {};
+  function show(tab) {
+    document.querySelectorAll("[role=tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === tab)); });
+    document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.dataset.panel !== tab; });
+    msg("");
+    if (tab === "reports") loadAllReports();
+    if (tab === "stats" && !loaded.stats) { loaded.stats = true; loadStats(); }
+    if (tab === "log") loadOverrides().then(renderLog);
+  }
+  document.querySelectorAll("[role=tab]").forEach(function (b) {
+    b.addEventListener("click", function () { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
+  });
+
+  /* ---------- parks: search + edited list ---------- */
+  function badge(id) {
+    var o = overrides[id];
+    if (!o) return "";
+    var t = o.verdict === "yes" ? '<span class="adm-badge yes">確定有</span>' : o.verdict === "no" ? '<span class="adm-badge no">確定沒有</span>' : "";
+    if (o.equipment) t += ' <span class="adm-badge">遊具 ' + o.equipment.length + "</span>";
+    if (!t && o.note) t = '<span class="adm-badge">備註</span>';
+    return t;
+  }
+  function row(p) {
+    return '<li tabindex="0" data-id="' + esc(p[0]) + '"><span class="nm">' + esc(p[1]) + ' <span class="small muted">' + esc(p[3] + p[2]) +
+      (p[4] === "park" ? "・遊具待確認" : "") + "</span></span>" + badge(p[0]) + "</li>";
+  }
+  function norm(s) { return String(s || "").toLowerCase().replace(/[\s臺]/g, function (c) { return c === "臺" ? "台" : ""; }); }
+  function search() {
+    var q = norm($("#q").value);
+    var out = [];
+    if (q) {
+      for (var i = 0; i < parks.length && out.length < 40; i++) {
+        var p = parks[i];
+        if (p[0] === q || norm(p[1]).indexOf(q) >= 0 || norm(p[3] + p[2]).indexOf(q) >= 0) out.push(p);
+      }
+    }
+    $("#results").innerHTML = q ? (out.length ? out.map(row).join("") : '<li class="muted">找不到符合的公園</li>') : "";
+    $("#editedTitle").hidden = $("#edited").hidden = !!q;
+  }
+  function renderEdited() {
+    var ids = Object.keys(overrides).sort(function (a, b) { return overrides[b].updated_at < overrides[a].updated_at ? -1 : 1; });
+    $("#edited").innerHTML = ids.length ? ids.map(function (id) { return row(byId[id] || [id, id, "", "", ""]); }).join("") : '<li class="muted">還沒有編輯過任何公園</li>';
+  }
+  $("#q").addEventListener("input", search);
+  [$("#results"), $("#edited")].forEach(function (ul) {
+    function pick(e) { var li = e.target.closest("li[data-id]"); if (li) open(li.dataset.id); }
+    ul.addEventListener("click", pick);
+    ul.addEventListener("keydown", function (e) { if (e.key === "Enter") pick(e); });
+  });
+
+  function loadOverrides() {
+    return api("overrides").then(function (j) {
+      $("#me").textContent = j.me;
+      overrides = {};
+      j.overrides.forEach(function (o) { overrides[o.park_id] = o; });
+      renderEdited();
+      search();
+      return j;
+    });
+  }
+
+  /* ---------- editor ---------- */
+  function open(id) {
+    var p = byId[id];
+    if (!p) { msg("找不到 " + id, true); return; }
+    current = id;
+    history.replaceState(null, "", "#park=" + id);
+    $("#finder").hidden = true; $("#editor").hidden = false;
+    $("#edName").textContent = p[1];
+    $("#edSub").innerHTML = esc(p[3] + p[2]) + "・" + esc(id) + '・<a href="' + root + "parks/" + esc(id) + '/" target="_blank" rel="noopener">看公園頁</a>';
+    $("#edData").textContent = "地圖資料的遊具：" + (p[5].length ? p[5].join("、") : "沒有") + (p[4] === "park" ? "（地圖上沒標遊戲場，目前顯示「遊具待確認」）" : "");
+    var o = overrides[id] || {};
+    document.querySelectorAll("input[name=verdict]").forEach(function (r) { r.checked = r.value === (o.verdict || ""); });
+    $("#eqOn").checked = !!o.equipment;
+    eqList = (o.equipment || p[5]).slice();
+    drawChips();
+    $("#note").value = o.note || "";
+    $("#edWho").textContent = o.updated_at ? "上次修改：" + when(o.updated_at) + "（" + o.updated_by + "）" : "";
+    $("#clear").disabled = !overrides[id];
+    $("#edReports").textContent = "";
+    loadParkReports(id);
+    window.scrollTo(0, 0);
+  }
+  function close() {
+    current = null;
+    history.replaceState(null, "", "#parks");
+    $("#editor").hidden = true; $("#finder").hidden = false;
+    msg("");
+  }
+  $("#back").addEventListener("click", function (e) { e.preventDefault(); close(); });
+
+  function drawChips() {
+    var names = vocab.slice();
+    eqList.forEach(function (e) { if (names.indexOf(e) < 0) names.push(e); });
+    $("#chips").innerHTML = names.map(function (n) {
+      return '<label><input type="checkbox" value="' + esc(n) + '"' + (eqList.indexOf(n) >= 0 ? " checked" : "") + "> " + esc(n) + "</label>";
+    }).join("");
+    $("#eqBox").hidden = !$("#eqOn").checked;
+  }
+  $("#chips").addEventListener("change", function (e) {
+    var v = e.target.value;
+    if (e.target.checked) { if (eqList.indexOf(v) < 0) eqList.push(v); } else eqList = eqList.filter(function (x) { return x !== v; });
+  });
+  $("#eqOn").addEventListener("change", function () { $("#eqBox").hidden = !$("#eqOn").checked; });
+  function addEq() {
+    var v = $("#eqNew").value.trim();
+    if (!v) return;
+    if (eqList.indexOf(v) < 0) eqList.push(v);
+    $("#eqNew").value = "";
+    drawChips();
+  }
+  $("#eqAdd").addEventListener("click", addEq);
+  $("#eqNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addEq(); } });
+
+  $("#save").addEventListener("click", function () {
+    var verdict = (document.querySelector("input[name=verdict]:checked") || {}).value || null;
+    var body = { park_id: current, verdict: verdict, equipment: $("#eqOn").checked ? eqList : null, note: $("#note").value };
+    $("#save").disabled = true; msg("儲存中…");
+    api("overrides", "PUT", body).then(function (o) {
+      overrides[current] = o;
+      renderEdited();
+      $("#clear").disabled = false;
+      $("#edWho").textContent = "上次修改：" + when(o.updated_at) + "（" + o.updated_by + "）";
+      msg("已儲存，網站上幾分鐘內會看到。");
+    }).catch(function (e) { msg(e.message, true); }).then(function () { $("#save").disabled = false; });
+  });
+  $("#clear").addEventListener("click", function () {
+    if (!confirm("清掉這座公園的管理員設定，回到地圖資料與家長回報？")) return;
+    var id = current;
+    api("overrides", "DELETE", { park_id: id }).then(function () {
+      delete overrides[id];
+      renderEdited();
+      open(id);
+      msg("已還原。");
+    }).catch(function (e) { msg(e.message, true); });
+  });
+
+  /* ---------- parents' reports ---------- */
+  function reportTable(list, withPark) {
+    if (!list.length) return "<p class=\"small muted\">沒有回報。</p>";
+    return '<table class="adm-tbl"><thead><tr><th>時間</th>' + (withPark ? "<th>公園</th>" : "") + "<th>回報</th><th>遊具</th><th>回報者</th><th></th></tr></thead><tbody>" +
+      list.map(function (r) {
+        var p = byId[r.park_id];
+        return '<tr class="' + (r.hidden ? "hidden" : "") + '"><td class="num">' + esc(when(r.created_at)) + "</td>" +
+          (withPark ? '<td><a href="#park=' + esc(r.park_id) + '" data-open="' + esc(r.park_id) + '">' + esc(p ? p[1] : r.park_id) + "</a></td>" : "") +
+          "<td>" + (r.verdict === "yes" ? "有遊戲場" : "沒有") + "</td><td>" + esc(r.equipment.join("、")) + "</td><td><code>" + esc(r.voter.slice(0, 8)) + "</code></td>" +
+          '<td><button type="button" class="btn ghost" data-park="' + esc(r.park_id) + '" data-voter="' + esc(r.voter) + '" data-hidden="' + (r.hidden ? "1" : "") + '">' +
+          (r.hidden ? "恢復" : "隱藏") + "</button></td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  function tally(list) {
+    var yes = 0, no = 0;
+    list.forEach(function (r) { if (!r.hidden) { if (r.verdict === "yes") yes++; else no++; } });
+    return list.length ? "家長回報：" + yes + " 位說有、" + no + " 位說沒有" : "還沒有家長回報";
+  }
+  function loadParkReports(id) {
+    $("#parkReports").innerHTML = '<p class="small muted">讀取中…</p>';
+    api("reports?park=" + encodeURIComponent(id)).then(function (j) {
+      if (current !== id) return;
+      $("#parkReports").innerHTML = reportTable(j.reports, false);
+      $("#edReports").textContent = tally(j.reports);
+    }).catch(function (e) { $("#parkReports").innerHTML = '<p class="small adm-msg err">' + esc(e.message) + "</p>"; });
+  }
+  function loadAllReports() {
+    $("#allReports").innerHTML = '<p class="small muted">讀取中…</p>';
+    api("reports").then(function (j) { $("#allReports").innerHTML = reportTable(j.reports, true); })
+      .catch(function (e) { $("#allReports").innerHTML = '<p class="small adm-msg err">' + esc(e.message) + "</p>"; });
+  }
+  document.addEventListener("click", function (e) {
+    var o = e.target.closest("[data-open]");
+    if (o) { e.preventDefault(); show("parks"); open(o.dataset.open); return; }
+    var b = e.target.closest("button[data-voter]");
+    if (!b) return;
+    b.disabled = true;
+    api("reports", "POST", { park_id: b.dataset.park, voter: b.dataset.voter, hidden: !b.dataset.hidden }).then(function () {
+      if (current === b.dataset.park && !$("#editor").hidden) loadParkReports(current); else loadAllReports();
+      msg(b.dataset.hidden ? "已恢復這筆回報。" : "已隱藏這筆回報。");
+    }).catch(function (err) { b.disabled = false; msg(err.message, true); });
+  });
+
+  /* ---------- usage numbers (was /stats/) ---------- */
+  var NAMES = { landing: "進站", park_open: "開公園", filter_use: "用篩選", navigate_click: "點導航", fav_add: "加收藏", share_click: "點分享" };
+  var ORDER = Object.keys(NAMES);
+  function table(head, rows) {
+    return '<div class="adm-wrap"><table class="adm-tbl"><thead><tr>' + head.map(function (h, i) { return "<th" + (i ? ' class="num"' : "") + ">" + esc(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function renderStats(d) {
+    var byDay = {}, bySource = {};
+    d.daily_counts.forEach(function (r) {
+      var day = byDay[r.day] || (byDay[r.day] = {});
+      var c = day[r.event] || (day[r.event] = { total: 0, visitors: 0 });
+      c.total += r.total; c.visitors += r.visitors;
+      if (r.event === "landing") { var s = r.source || "（直接／未標記）"; bySource[s] = (bySource[s] || 0) + r.total; }
+    });
+    var days = Object.keys(byDay).sort().reverse();
+    var html = '<section class="pcard"><h2 class="ptitle">每日事件（次數／不重複訪客）</h2>';
+    html += days.length ? table(["日期"].concat(ORDER.map(function (e) { return NAMES[e]; })), days.map(function (day) {
+      return [esc(day)].concat(ORDER.map(function (e) { var c = byDay[day][e]; return c ? c.total + (e === "landing" ? " / " + c.visitors : "") : "–"; }));
+    })) : "<p>這段期間沒有資料。</p>";
+    html += "</section>";
+    var srcs = Object.keys(bySource).sort(function (a, b) { return bySource[b] - bySource[a]; });
+    if (srcs.length) html += '<section class="pcard"><h2 class="ptitle">進站來源</h2>' + table(["來源", "進站次數"], srcs.map(function (s) { return [esc(s), bySource[s]]; })) + "</section>";
+    var tp = d.top_navigate_parks_7d || [];
+    html += '<section class="pcard"><h2 class="ptitle">近 7 天最常被導航的公園</h2>' + (tp.length ?
+      table(["公園", "點擊"], tp.map(function (p) {
+        var k = byId[p.park_id];
+        return ['<a href="' + root + "parks/" + esc(p.park_id) + '/" target="_blank" rel="noopener">' + esc(k ? k[1] : p.park_id) + "</a>", p.clicks];
+      })) : "<p>沒有資料。</p>") + "</section>";
+    html += '<p class="small muted">資料產生於 ' + esc(when(d.generated_at)) + "，起算日 " + esc(d.since) + "。</p>";
+    $("#statsOut").innerHTML = html;
+  }
+  function loadStats() {
+    $("#statsOut").innerHTML = '<p class="small muted">讀取中…</p>';
+    api("stats?days=" + encodeURIComponent($("#days").value)).then(renderStats)
+      .catch(function (e) { $("#statsOut").innerHTML = '<p class="small adm-msg err">' + esc(e.message) + "</p>"; });
+  }
+  $("#days").addEventListener("change", loadStats);
+
+  /* ---------- edit log ---------- */
+  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報" };
+  function renderLog(j) {
+    $("#logOut").innerHTML = j.log.length ? '<table class="adm-tbl"><thead><tr><th>時間</th><th>誰</th><th>公園</th><th>動作</th><th>內容</th></tr></thead><tbody>' +
+      j.log.map(function (l) {
+        var p = byId[l.park_id], d = {};
+        try { d = JSON.parse(l.detail || "{}"); } catch (e) {}
+        var detail = l.action === "set" ? [d.verdict === "yes" ? "確定有" : d.verdict === "no" ? "確定沒有" : "", d.equipment ? "遊具：" + d.equipment.join("、") : "", d.note ? "備註：" + d.note : ""].filter(Boolean).join("；") : "";
+        return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + '</td><td><a href="#park=' + esc(l.park_id) + '" data-open="' + esc(l.park_id) + '">' +
+          esc(p ? p[1] : l.park_id) + "</a></td><td>" + esc(ACTION[l.action] || l.action) + "</td><td>" + esc(detail) + "</td></tr>";
+      }).join("") + "</tbody></table>" : '<p class="small muted">還沒有紀錄。</p>';
+  }
+
+  /* ---------- start ---------- */
+  msg("讀取中…");
+  Promise.all([
+    fetch(root + "admin/parks.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("公園清單讀取失敗"); return r.json(); }),
+    loadOverrides(),
+  ]).then(function (res) {
+    parks = res[0].parks;
+    parks.forEach(function (p) { byId[p[0]] = p; });
+    (res[0].vocab || []).forEach(function (v) { if (vocab.indexOf(v) < 0) vocab.push(v); });
+    renderEdited();
+    msg("");
+    var h = location.hash.slice(1);
+    if (h.indexOf("park=") === 0) open(h.slice(5));
+    else if (["reports", "stats", "log"].indexOf(h) >= 0) show(h);
+  }).catch(function (e) { msg(e.message, true); });
+})();

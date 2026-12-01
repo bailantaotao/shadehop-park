@@ -7,10 +7,13 @@
    check per report; one report per person per park (the latest counts); at most DAILY_MAX a day.
    People are told apart only by SHA-256(salt + IP) - no IP is stored - and rows older than
    KEEP_DAYS are deleted. Wrong reports can be removed in the Cloudflare D1 console
-   (UPDATE reports SET hidden = 1 WHERE ...).
+   (UPDATE reports SET hidden = 1 WHERE ...) or, easier, on the admin page (/admin/).
+
+   Each park's entry also carries "admin": {"verdict": "yes"|"no"|null, "equipment": [...]|null}
+   when an admin has set it (functions/api/admin/overrides.js). The admin's word beats the reports.
 */
 
-const EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"];
+export const EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"];
 const DAILY_MAX = 20;
 const KEEP_DAYS = 180;
 const SUMMARY_CACHE_S = 300;
@@ -21,7 +24,7 @@ const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(bod
 });
 
 let ready = false;
-async function init(db) {
+export async function init(db) {
   if (ready) return;
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS reports (
@@ -29,11 +32,17 @@ async function init(db) {
       equipment TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (park_id, voter))`),
     db.prepare("CREATE INDEX IF NOT EXISTS reports_voter_time ON reports (voter, created_at)"),
+    // Admin edits: verdict/equipment NULL = not overridden. note is internal, never published.
+    db.prepare(`CREATE TABLE IF NOT EXISTS admin_overrides (
+      park_id TEXT PRIMARY KEY, verdict TEXT CHECK (verdict IN ('yes', 'no')), equipment TEXT,
+      note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS admin_log (
+      at TEXT NOT NULL, email TEXT NOT NULL, park_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`),
   ]);
   ready = true;
 }
 
-function summaryKey(request) { return new Request(new URL("/api/reports?summary", request.url).toString()); }
+export function summaryKey(request) { return new Request(new URL("/api/reports?summary", request.url).toString()); }
 
 export async function onRequestGet({ request, env }) {
   if (!env.REPORTS) return json({}, 200, { "cache-control": "public, max-age=60" });
@@ -50,6 +59,11 @@ export async function onRequestGet({ request, env }) {
     if (r.verdict === "yes") {
       for (const e of JSON.parse(r.equipment || "[]")) s.equipment[e] = (s.equipment[e] || 0) + 1;
     }
+  }
+  const admin = await env.REPORTS.prepare("SELECT park_id, verdict, equipment FROM admin_overrides").all();
+  for (const r of admin.results) {
+    const s = out[r.park_id] || (out[r.park_id] = { yes: 0, no: 0, equipment: {} });
+    s.admin = { verdict: r.verdict, equipment: r.equipment === null ? null : JSON.parse(r.equipment) };
   }
   const res = json(out, 200, { "cache-control": `public, max-age=${SUMMARY_CACHE_S}` });
   await cache.put(key, res.clone());

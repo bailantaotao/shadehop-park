@@ -205,5 +205,5 @@ def test_admin_page_and_overrides(dataset, tmp_path, monkeypatch):
     row = next(r for r in idx["parks"] if r[0] == cand["id"])
     assert row[4] == "playground" and row[5] == ["溜滑梯", "滑索"] and "鞦韆" in idx["vocab"]
     assert "/admin/" not in (out / "sitemap.xml").read_text()
-    assert "/api/admin/*" in (out / "_routes.json").read_text()
+    assert "/admin/api/*" in (out / "_routes.json").read_text()
     assert "/stats/ /admin/#stats 301" in (out / "_redirects").read_text() and not (out / "stats").exists()

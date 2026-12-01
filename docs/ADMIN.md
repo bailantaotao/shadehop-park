@@ -12,8 +12,8 @@
 
 ## 登入：Cloudflare Access + Google
 
-程式不處理密碼。`/admin*` 和 `/api/admin*` 由 Cloudflare Access 擋住，用 Google 帳號登入。
-`functions/api/admin/_middleware.js` 會再驗一次 Access 簽發的 JWT，所以 Access 沒涵蓋的網址
+程式不處理密碼。`/admin*`（頁面和 `/admin/api/*` 都在底下）由 Cloudflare Access 擋住，用 Google 帳號登入。
+`functions/admin/api/_middleware.js` 會再驗一次 Access 簽發的 JWT，所以 Access 沒涵蓋的網址
 （`shadehop-park.pages.dev`、預覽部署）也進不去。
 
 只需要設定一次：
@@ -23,7 +23,7 @@
    - Authorized redirect URIs：`https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`
 2. **Cloudflare Zero Trust** → Settings → Authentication → Login methods → Add → Google，貼上 Client ID 和 Client secret。
 3. **Access → Applications → Add → Self-hosted**
-   - Domain：`shadehop.nookly.cloud`，路徑 `admin`；再加一條路徑 `api/admin`
+   - Domain：`shadehop.nookly.cloud`，路徑 `admin`
    - Identity providers：只勾 Google
    - Policy：Allow，Include → Emails → 管理員的 Gmail
    - 建好後複製 **Application Audience (AUD) Tag**

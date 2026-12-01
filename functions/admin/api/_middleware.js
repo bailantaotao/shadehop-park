@@ -1,7 +1,7 @@
-/* Gate for every /api/admin/* route: only a signed-in admin gets through.
+/* Gate for every /admin/api/* route: only a signed-in admin gets through.
 
    Sign-in is Cloudflare Access (Zero Trust) with Google as the login method, set up in the
-   Cloudflare dashboard for /admin* and /api/admin* (see docs/ADMIN.md). Access puts a signed JWT
+   Cloudflare dashboard for /admin* (see docs/ADMIN.md). Access puts a signed JWT
    in the Cf-Access-Jwt-Assertion header; it is checked here too, so the routes stay closed on
    hosts Access does not cover (shadehop-park.pages.dev, preview deployments).
 

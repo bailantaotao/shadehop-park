@@ -1,13 +1,13 @@
 /* Admin edits of a park's playground facts (the gate is ./_middleware.js).
 
-   GET    /api/admin/overrides           -> {"me": email, "overrides": [...], "log": [latest 100 edits]}
-   PUT    /api/admin/overrides           {"park_id", "verdict": "yes"|"no"|null, "equipment": [...]|null, "note"}
-   DELETE /api/admin/overrides           {"park_id"}  (back to the map data + parents' reports)
+   GET    /admin/api/overrides           -> {"me": email, "overrides": [...], "log": [latest 100 edits]}
+   PUT    /admin/api/overrides           {"park_id", "verdict": "yes"|"no"|null, "equipment": [...]|null, "note"}
+   DELETE /admin/api/overrides           {"park_id"}  (back to the map data + parents' reports)
 
    verdict: is there a playground here (null = let the data and parents' reports decide).
    equipment: the full list to show instead of the OSM / registry one (null = keep theirs).
    Saved edits show on the site at once: they ride along in GET /api/reports. */
-import { init, summaryKey } from "../reports.js";
+import { init, summaryKey } from "../../api/reports.js";
 
 const ID = /^[a-z]{2,4}-[nwro][0-9]{1,20}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {

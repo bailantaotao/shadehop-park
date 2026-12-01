@@ -1,11 +1,11 @@
 /* Parents' reports, for the admin to hide wrong ones (the gate is ./_middleware.js).
 
-   GET  /api/admin/reports              -> latest 200 reports, all parks
-   GET  /api/admin/reports?park=<id>    -> every report for one park
-   POST /api/admin/reports              {"park_id", "voter", "hidden": true|false}
+   GET  /admin/api/reports              -> latest 200 reports, all parks
+   GET  /admin/api/reports?park=<id>    -> every report for one park
+   POST /admin/api/reports              {"park_id", "voter", "hidden": true|false}
 
    voter is the salted hash the public endpoint stores (no IP), shown shortened on the page. */
-import { init, summaryKey } from "../reports.js";
+import { init, summaryKey } from "../../api/reports.js";
 
 const ID = /^[a-z]{2,4}-[nwro][0-9]{1,20}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {

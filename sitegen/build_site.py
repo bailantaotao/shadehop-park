@@ -536,7 +536,7 @@ def build(out: Path = OUT) -> None:
     # Only these paths run Pages Functions (functions/); everything else stays static.
     # /api/track and /go/* are the promotion counters (docs/TRACKING.md) - without them here the
     # routes 404 even though the Function files are deployed.
-    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/track", "/api/track/summary", "/api/admin/*", "/go/*"], "exclude": []})
+    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.

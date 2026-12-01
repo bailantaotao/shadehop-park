@@ -541,3 +541,11 @@ def test_only_the_four_chains_count_as_convenience_stores():
     data["elements"] += [node(95, 100, 0, shop="convenience", name="家樂福超市"), node(96, 300, 0, shop="convenience", brand="全家便利商店", name="全家測試店")]
     a = {x["osm"]["id"]: x for x in Builder(data).build()}[10]["amenities"]["convenience_store"]
     assert a["name"] == "全家便利商店 全家測試店"  # the nearer supermarket at 100 m is skipped
+
+
+def test_generic_playground_name_leads_with_its_park():
+    from pipeline.build_data import with_park
+    assert with_park("兒童遊戲區", "大安森林公園") == "大安森林公園 兒童遊戲區"
+    assert with_park("天母夢想公園", "天母運動公園") == "天母夢想公園"   # already names a park
+    assert with_park("大安森林公園遊戲場", "大安森林公園") == "大安森林公園遊戲場"
+    assert with_park("沙坑", None) == "沙坑"

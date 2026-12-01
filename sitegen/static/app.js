@@ -849,23 +849,55 @@
   }
   // kind "all": the nearest parking, toilet, shop and charger, shown as soon as a park is tapped on a
   // phone (where to park and where the toilet is are the next questions); a kind: all of that kind.
+  function nearItems(d, kind) {
+    var items = [];
+    (kind === "all" ? ["parking", "toilet", "shop", "charge"] : [kind]).forEach(function (k) {
+      var list = nearPlaces(d, k), picked;
+      var fast = k === "charge" ? list.filter(function (x) { return x.speed === "fast" || x.speed === "both"; }) : [];
+      if (kind === "all") picked = (fast.length ? fast : list).slice(0, 1);  // the charger its tile names: nearest fast first
+      else {
+        picked = list.slice(0, 6);
+        if (fast.length && picked.indexOf(fast[0]) < 0) picked.push(fast[0]);  // keep the tile's 快充 in the list
+      }
+      picked.forEach(function (x) { items.push({ x: x, k: k }); });
+    });
+    return items;
+  }
+  // The strip of map the floating chips and the sheet leave open: [top, bottom] padding in pixels.
+  function nearPad() {
+    var mapBox = map.getContainer().getBoundingClientRect();
+    var top = overlayBottom() + 24;
+    var bottom = phone.matches ? mapBox.bottom - (window.innerHeight - sheetMetrics().half) + 24 : 40;
+    return [Math.max(40, top), Math.max(40, bottom)];
+  }
+  // The zoom the overview of a park's nearest places wants: at most z, only less when a place would be
+  // off screen, and never out past where the shade stops drawing.
+  function overviewZoom(c, items, z) {
+    var pts = [c];
+    items.forEach(function (it) {
+      var ll = L.latLng(it.x.location.lat, it.x.location.lng);
+      pts.push(ll, L.latLng(2 * c.lat - ll.lat, 2 * c.lng - ll.lng));
+    });
+    var pad = nearPad(), bz = map.getBoundsZoom(L.latLngBounds(pts), false, L.point(110, pad[0] + pad[1]));
+    return Math.min(z, Math.max(SHADOW_MIN_ZOOM, Math.floor(bz)));
+  }
+  // A tapped park: move to it once, at the zoom its overview ends up at, instead of zooming in to street
+  // level and then back out when the nearby places arrive. The places usually come from cache or within
+  // a moment; if they are slow, go anyway and let nearFor's check zoom out as before.
+  function goToPark(f) {
+    var id = f.properties.id, c = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+    var z = Math.max(map.getZoom(), PARK_ZOOM), done = false;
+    var go = function (zz) { if (done) return; done = true; clearTimeout(t); if (state.selected === id) centreOn(c, zz); };
+    var t = setTimeout(function () { go(z); }, 400);
+    parkDetail(id).then(function (d) { go(done ? z : overviewZoom(c, nearItems(d, "all"), z)); }, function () { go(z); });
+  }
   function nearFor(id, kind, opt) {
     var f = state.features.find(function (x) { return x.properties.id === id; });
     if (!f) return Promise.resolve();
     return parkDetail(id).then(function (d) {
       if (kind === "all" ? state.selected !== id : false) return;  // the parent moved on meanwhile
       clearNear();
-      var items = [];
-      (kind === "all" ? ["parking", "toilet", "shop", "charge"] : [kind]).forEach(function (k) {
-        var list = nearPlaces(d, k), picked;
-        var fast = k === "charge" ? list.filter(function (x) { return x.speed === "fast" || x.speed === "both"; }) : [];
-        if (kind === "all") picked = (fast.length ? fast : list).slice(0, 1);  // the charger its tile names: nearest fast first
-        else {
-          picked = list.slice(0, 6);
-          if (fast.length && picked.indexOf(fast[0]) < 0) picked.push(fast[0]);  // keep the tile's 快充 in the list
-        }
-        picked.forEach(function (x) { items.push({ x: x, k: k }); });
-      });
+      var items = nearItems(d, kind);
       if (!items.length) { if (kind !== "all") mapToast("附近沒有" + NEAR[kind].label + "的資料"); return; }
       nearShown = id + "|" + kind;
       if (kind !== "all") document.querySelectorAll('[data-near="' + kind + '"][data-park="' + CSS.escape(id) + '"]').forEach(function (b) { b.setAttribute("aria-pressed", "true"); });
@@ -908,17 +940,14 @@
       // Fit them into the strip of map the floating chips and the sheet leave open. The overview only
       // zooms out when a place would be off screen, never in past where the park put it, and never out
       // past where the shade stops drawing: what's still off screen then gets an arrow at the edge.
-      var mapBox = map.getContainer().getBoundingClientRect();
-      var top = overlayBottom() + 24;
-      var bottom = phone.matches ? mapBox.bottom - (window.innerHeight - sheetMetrics().half) + 24 : 40;
-      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40, Math.max(40, top)], paddingBottomRight: [70, Math.max(40, bottom)] };
+      var np = nearPad();
+      var b = L.latLngBounds(pts), pad = { paddingTopLeft: [40, np[0]], paddingBottomRight: [70, np[1]] };
       if (panelOpen()) renderNearList(id, kind, rows);
       edgeRows = rows; drawEdges();
       if (opt.fit) { pad.maxZoom = 18; map.fitBounds(b, pad); return; }
       // Measure against where the park's zoom-in lands, not a frame of its animation.
       var check = function () {
-        var z = map.getBoundsZoom(b, false, L.point(110, Math.max(40, top) + Math.max(40, bottom)));
-        z = Math.max(SHADOW_MIN_ZOOM, Math.floor(z));
+        var z = overviewZoom(c, items, map.getZoom());
         if (z < map.getZoom()) centreOn(c, z);
       };
       // Leaflet starts a zoom animation on the next frame, so look then (a shared link checked too early, at the old zoom).
@@ -990,7 +1019,7 @@
     parkPanel.dataset.view = "detail";  // the card slides in over the list (CSS), while the map moves to the park
     measureHead();
     panelDetail.scrollTop = 0;
-    centreOn(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), Math.max(map.getZoom(), PARK_ZOOM));
+    goToPark(f);
     render(true);
     drawSel();
     if (!nearShown || nearShown.split("|")[0] !== id) nearFor(id, "all", { fit: false });
@@ -2144,7 +2173,7 @@
     parkCard(f);  // the park answers the question; the search and area summary step aside
     sheetBody.scrollTop = 0;
     setSheet("half");
-    centreOn(L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), Math.max(map.getZoom(), PARK_ZOOM));
+    goToPark(f);
     render(true);
     drawSel();
     if (!nearShown || nearShown.split("|")[0] !== f.properties.id) nearFor(f.properties.id, "all", { fit: false });

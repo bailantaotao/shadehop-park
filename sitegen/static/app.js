@@ -1142,7 +1142,7 @@
     if (!q) { resultsEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); return; }
     var hits = [], districts = {};
     state.features.forEach(function (f) {
-      var p = f.properties, name = norm(p.name), dist = norm(p.district);
+      var p = f.properties, name = norm(p.name) + "|" + norm(p.park), dist = norm(p.district);
       if (dist.indexOf(q) >= 0) {
         var key = p.region + "|" + p.district;
         (districts[key] = districts[key] || { region: p.region, district: p.district, fs: [] }).fs.push(f);
@@ -1165,16 +1165,16 @@
       return '<li role="option" tabindex="-1" data-district="' + esc(k) + '">' + I("pin") + "前往 " + esc((r ? r.city : "") + d.district) +
         ' <span class="muted">（' + d.fs.length + " 處）</span></li>";
     }).join("");
-    // Several play areas of one park share its name: list the park once.
+    // Several play areas of one park share its name (or its park): list the park once.
     var groups = [], byKey = {};
     hits.forEach(function (f) {
-      var k = f.properties.name + "|" + f.properties.district;
+      var k = (f.properties.park || f.properties.name) + "|" + f.properties.district;
       if (!byKey[k]) groups.push(byKey[k] = []);
       byKey[k].push(f);
     });
     html += groups.slice(0, 8).map(function (g, i) {
       var p = g[0].properties;
-      return '<li role="option" tabindex="-1" ' + (g.length > 1 ? 'data-group="' + i + '"' : 'data-id="' + esc(p.id) + '"') + ">" + esc(p.name) +
+      return '<li role="option" tabindex="-1" ' + (g.length > 1 ? 'data-group="' + i + '"' : 'data-id="' + esc(p.id) + '"') + ">" + esc(g.length > 1 && p.park || p.name) +
         ' <span class="muted">' + esc(p.district) + (g.length > 1 ? "・" + g.length + " 處遊戲場" : unsure(p) ? "・遊具待確認" : "") + "</span></li>";
     }).join("");
     resultsEl._groups = groups;

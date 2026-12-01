@@ -480,7 +480,8 @@ class Builder:
             if entry:
                 name, name_source = entry["name"], "official"
             elif tags.get("name"):
-                name, name_source = tags["name"], "osm_name"
+                name = with_park(tags["name"], park_name)
+                name_source = "osm_name" if name == tags["name"] else "park_name"
             elif park_name:
                 name, name_source = f"{park_name} 遊戲場", "park_name"
             else:
@@ -1048,11 +1049,20 @@ def _station_name(tags: dict) -> str:
     return name if name.endswith("站") else f"{name}站"
 
 
+def with_park(name: str, park_name: str | None) -> str:
+    """A generic OSM playground name ('兒童遊戲區', '沙坑') leads with the park it is in, so it can be
+    told apart and found by the park's name. A name that already names a park is left alone."""
+    if not park_name or park_name in name or "公園" in name:
+        return name
+    return f"{park_name} {name}"
+
+
 def summary(p: dict) -> dict:
     """Flat properties for the map/GeoJSON."""
     return {
         "id": p["id"],
         "name": p["name"],
+        "park": p.get("park_name") if p.get("park_name") != p["name"] else None,
         "region": p["region"]["id"],
         "district": p["region"]["district"],
         "level": p["level"],

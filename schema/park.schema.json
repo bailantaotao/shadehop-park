@@ -17,7 +17,7 @@
     "address": { "type": ["string", "null"] },
     "official": {
       "type": ["object", "null"],
-      "description": "Matching entry in the city's official registry (government open data). method: name_match = park list without coordinates matched by name (New Taipei); location_match = official playground within distance_m of the OSM playground (Taipei); official_record = playground known only from official data. null when not matched.",
+      "description": "Matching entry in the city's official registry (government open data). method: name_match = park list without coordinates matched by name (New Taipei); location_match = official playground within distance_m of the OSM playground (Taipei); official_record = playground known only from official data; address_located = registry playground without coordinates that OSM does not map, placed where the streets in its official address meet in OSM (located_by says which). null when not matched.",
       "required": ["name", "method", "verified_at", "source"],
       "properties": {
         "name": { "type": "string" },
@@ -28,8 +28,9 @@
         "facilities": { "type": ["string", "null"], "description": "Official facility description (free text), e.g. Taoyuan's 特色遊戲場 list." },
         "features": { "type": ["string", "null"] },
         "registry_points": { "type": "integer", "description": "How many registry rows (points) were merged into this record; equipment is their sum." },
-        "method": { "enum": ["name_match", "location_match", "official_record"] },
+        "method": { "enum": ["name_match", "location_match", "official_record", "address_located"] },
         "distance_m": { "type": ["integer", "null"] },
+        "located_by": { "type": "string", "description": "address_located only: the streets (or OSM house number) the position comes from." },
         "verified_at": { "type": "string" },
         "source": { "type": "string" }
       }

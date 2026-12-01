@@ -725,6 +725,12 @@ class Builder:
             keep += self._match_official_points(keep)
         else:
             self._match_city(keep)
+            if self.city:
+                unmatched = {x["name"] for x in self.city_unmatched}
+                placed, _ = self.place_by_address([e for e in self.city["entries"] if e["name"] in unmatched], keep)
+                keep += placed
+                names = {p["official"]["name"] for p in keep if (p.get("official") or {}).get("method") == "address_located"}
+                self.city_unmatched = [x for x in self.city_unmatched if x["name"] not in names]
         for r in keep:
             r.pop("_zone", None)
         self._keep_tables(keep)  # official-only points built after matching
@@ -895,6 +901,48 @@ class Builder:
                 # The city's own playground list confirms play equipment in this park.
                 r["kind"] = "playground"
         self.city_unmatched = [{"name": row["name"], "address": row.get("address")} for row in entries if row["ref"] not in matched]
+
+    def place_by_address(self, entries: list[dict], records: list[dict]) -> tuple[list[dict], list[str]]:
+        """Registry playgrounds OSM has not mapped, placed at the corner their address names
+        (address_locate). One that lands within PLACED_NEAR_M of a listed place is most likely that
+        place under another name, so it is reported and left out rather than shown twice."""
+        from .address_locate import locate, wanted
+        zones = [self.proj.to_xy(Point(r["location"]["lng"], r["location"]["lat"])) for r in records]
+        tree = STRtree(zones) if zones else None
+        items, report = [], []
+        for e in entries:
+            if not wanted(e):
+                continue
+            hit = locate(self, e)
+            if not hit:
+                report.append(f"未定位：{e['name']}｜{e.get('address')}")
+                continue
+            pt, how = hit
+            xy = self.proj.to_xy(pt)
+            near = [records[j] for j in (tree.query(xy.buffer(config.PLACED_NEAR_M)).tolist() if tree is not None else [])
+                    if zones[j].distance(xy) <= config.PLACED_NEAR_M]
+            if near:
+                nearest = min(near, key=lambda r: zones[records.index(r)].distance(xy))
+                if nearest["name_source"] in ("nearest_street", "none") and not nearest.get("official"):
+                    # An unnamed park on the map at that corner: it is this one; give it the official name.
+                    nearest["official"] = dict(self._official(e, "address_located"), located_by=how)
+                    nearest["name"], nearest["name_source"] = e["name"], "official"
+                    nearest["sources"].append(self._registry_source())
+                    report.append(f"命名：{e['name']}（原為無名的地圖點，{how}）")
+                else:
+                    report.append(f"附近已有 {nearest['name']}，略過：{e['name']}（{how}）")
+                continue
+            report.append(f"定位：{e['name']}（{how}）{pt.y:.6f},{pt.x:.6f}")
+            items.append({"el": {"type": "address", "id": e["ref"]}, "tags": {"leisure": "playground"},
+                          "geom": pt, "xy": xy, "official": e, "how": how})
+        new = []
+        for item, r in zip(items, self._build_many([(it, "playground") for it in items])):
+            if r:
+                r["official"] = self._official(item["official"], "address_located")
+                r["official"]["located_by"] = item["how"]
+                r["sources"].append(self._registry_source())
+                new.append(r)
+        return new, report
 
     def chargers_geojson(self) -> list[dict]:
         """Every car charger in the region's bbox (OSM + official TDX), for the map's charger layer."""

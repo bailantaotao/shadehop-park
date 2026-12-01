@@ -549,3 +549,53 @@ def test_generic_playground_name_leads_with_its_park():
     assert with_park("天母夢想公園", "天母運動公園") == "天母夢想公園"   # already names a park
     assert with_park("大安森林公園遊戲場", "大安森林公園") == "大安森林公園遊戲場"
     assert with_park("沙坑", None) == "沙坑"
+
+
+def test_registry_address_parsing():
+    from pipeline.address_locate import parse_address
+    assert parse_address("新北市八里區博物館路及忠孝街口") == (["博物館路", "忠孝街"], None)
+    assert parse_address("興林路、興林一街及興林路151巷之間") == (["興林路", "興林一街", "興林路151巷"], None)
+    assert parse_address("新北市五股區蓬萊路6巷.成泰路二段235巷交叉處") == (["蓬萊路6巷", "成泰路2段235巷"], None)
+    assert parse_address("221新北市汐止區長江街180號") == ([], ("長江街", "180"))
+    assert parse_address("河川區域無住址") == ([], None)
+    assert parse_address("北深路三段155巷內") == ([], None)   # one street: not a corner
+
+
+def test_unmapped_registry_playground_is_placed_at_its_street_corner():
+    # A coordinate-less registry playground OSM does not map: placed where the two named streets meet.
+    from .fixture import way, ll
+    data = raw()
+    data["elements"] += [
+        way(95, [ll(1500, -1700), ll(1500, -1300)], highway="residential", name="測試路"),
+        way(96, [ll(1300, -1500), ll(1700, -1500)], highway="residential", name="範例街"),
+    ]
+    b = Builder(data)
+    entry = {"ref": "9001", "name": "測試兒童遊戲場", "district": None, "address": "測試路及範例街口"}
+    b.city = {"entries": [entry], "fetched_at": "2026-12-01T00:00:00Z", "source": "https://example.test",
+              "publisher": "測試", "title": "名冊", "license": "OGDL"}
+    new, report = b.place_by_address([entry], [])
+    assert len(new) == 1, report
+    p = new[0]
+    assert p["official"]["method"] == "address_located" and p["osm"] is None and p["geometry_estimated"]
+    assert p["name"] == "測試兒童遊戲場" and p["id"].endswith("-a9001")
+    # Already on the map within PLACED_NEAR_M: left out, not shown twice.
+    again, report = b.place_by_address([entry], new)
+    assert again == [] and "略過" in report[0]
+
+
+def test_address_corner_names_an_unnamed_park_already_on_the_map():
+    from .fixture import way, ll
+    data = raw()
+    data["elements"] += [
+        way(95, [ll(1500, -1700), ll(1500, -1300)], highway="residential", name="測試路"),
+        way(96, [ll(1300, -1500), ll(1700, -1500)], highway="residential", name="範例街"),
+    ]
+    b = Builder(data)
+    b.city = {"entries": [], "fetched_at": "2026-12-01T00:00:00Z", "source": "https://example.test",
+              "publisher": "測試", "title": "名冊", "license": "OGDL"}
+    lng, lat = P.lnglat(1520, -1480)
+    unnamed = {"id": "x-w1", "name": "公園（近測試路）", "name_source": "nearest_street", "official": None,
+               "location": {"lat": lat, "lng": lng}, "sources": []}
+    entry = {"ref": "9002", "name": "大地兒童公園", "district": None, "address": "測試路與範例街交叉口"}
+    new, report = b.place_by_address([entry], [unnamed])
+    assert new == [] and unnamed["name"] == "大地兒童公園" and unnamed["official"]["method"] == "address_located"

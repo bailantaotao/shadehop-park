@@ -171,7 +171,7 @@
 
 <details class="pmore"><summary>資料來源與回報錯誤</summary>
 <p class="small">{{ description }}</p>
-{% if p.official %}<p class="prov">官方名冊：{{ p.official.name }}（<a href="{{ p.official.source }}">政府開放資料</a>，{{ OFFICIAL_METHOD_LABEL[p.official.method] }}{% if p.official.distance_m is not none %}，相距約 {{ p.official.distance_m }}m{% endif %}）</p>{% endif %}
+{% if p.official %}<p class="prov">官方名冊：{{ p.official.name }}（<a href="{{ p.official.source }}">政府開放資料</a>，{{ OFFICIAL_METHOD_LABEL[p.official.method] }}{% if p.official.distance_m is not none %}，相距約 {{ p.official.distance_m }}m{% endif %}{% if p.official.located_by %}：{{ p.official.located_by }}{% if not p.osm %}，位置可能有數十公尺誤差{% endif %}{% endif %}）</p>{% endif %}
 {% if p.osm %}<p class="prov">OSM 物件：<a href="{{ p.osm.url }}">{{ p.osm.type }}/{{ p.osm.id }}</a>。機器可讀：<a href="{{ root }}api/parks/{{ p.id }}.json">JSON</a>。
 資料有誤？直接在 <a href="https://www.openstreetmap.org/edit?{{ p.osm.type }}={{ p.osm.id }}">OpenStreetMap 上修正</a>（例如補上 covered=yes、building:levels、充電站 socket:*），下次更新會自動反映。</p>
 {% else %}<p class="prov">這座遊戲場只出現在官方名冊，OpenStreetMap 尚未標示，因此範圍以座標點周圍 {{ meta.assumptions.PLAYGROUND_NODE_RADIUS_M }}m 估計。機器可讀：<a href="{{ root }}api/parks/{{ p.id }}.json">JSON</a>。

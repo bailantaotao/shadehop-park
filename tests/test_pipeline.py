@@ -207,7 +207,8 @@ def test_scooter_swap_is_not_a_car_charger():
     ("林口扶輪公園", "扶輪公園"),
     ("足夢運動公園 遊戲場", "足夢公園"),
     ("足夢公園(文小18)", "足夢公園"),
-    ("林口運動公園", None),  # nothing distinctive left
+    ("林口運動公園", "林口運動公園"),  # only a place + 公園: the full name
+    ("公園", None),
     (None, None),
 ])
 def test_park_key(name, key):
@@ -599,3 +600,42 @@ def test_address_corner_names_an_unnamed_park_already_on_the_map():
     entry = {"ref": "9002", "name": "大地兒童公園", "district": None, "address": "測試路與範例街交叉口"}
     new, report = b.place_by_address([entry], [unnamed])
     assert new == [] and unnamed["name"] == "大地兒童公園" and unnamed["official"]["method"] == "address_located"
+
+
+def _city(entries):
+    return {"entries": entries, "fetched_at": "2026-12-01T00:00:00Z", "source": "https://example.test",
+            "publisher": "測試", "title": "名冊", "license": "OGDL", "kind": "parks"}
+
+
+def test_registry_name_matches_across_a_district_line_only_nearby():
+    from .fixture import way, ring
+    data = raw()
+    data["districts"] = [
+        {"type": "relation", "id": 501, "tags": {"name": "甲區"}, "members": [{"type": "way", "role": "outer", "geometry": ring(-2000, -2000, 0, 2000)}]},
+        {"type": "relation", "id": 502, "tags": {"name": "乙區"}, "members": [{"type": "way", "role": "outer", "geometry": ring(0, -2000, 2000, 2000)}]},
+    ]
+    data["elements"] += [
+        way(97, ring(100, 1500, 200, 1600), leisure="park", name="界邊公園"),      # 乙區, 100 m from 甲區
+        way(98, ring(1800, 1500, 1900, 1600), leisure="park", name="遠方公園"),   # 乙區, 1.8 km from 甲區
+    ]
+    b = Builder(data, _city([
+        {"ref": "1", "name": "界邊公園", "district": "甲區", "address": None},
+        {"ref": "2", "name": "遠方公園", "district": "甲區", "address": None},
+    ]), dict(config.REGIONS[config.DEFAULT_REGION], park_candidates=True))
+    got = {p["name"]: (p.get("official") or {}).get("name") for p in b.build()}
+    assert got["界邊公園"] == "界邊公園"
+    assert got["遠方公園"] is None
+
+
+def test_hsinchu_style_ref_gives_a_plain_file_id():
+    from .fixture import way, ll
+    data = raw()
+    data["elements"] += [
+        way(95, [ll(1500, -1700), ll(1500, -1300)], highway="residential", name="測試路"),
+        way(96, [ll(1300, -1500), ll(1700, -1500)], highway="residential", name="範例街"),
+    ]
+    b = Builder(data)
+    entry = {"ref": "北區/測試兒童遊戲場", "name": "測試兒童遊戲場", "district": None, "address": "測試路、範例街"}
+    b.city = _city([entry])
+    new, _ = b.place_by_address([entry], [])
+    assert "/" not in new[0]["id"]

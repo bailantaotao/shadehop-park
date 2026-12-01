@@ -298,7 +298,20 @@
  },
  "name": "兒童公園",
  "name_source": "osm_name",
- "official": null,
+ "official": {
+  "address": "公園路、食品路",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": null,
+  "features": null,
+  "management": "新竹市政府養護工程處",
+  "method": "name_match",
+  "name": "新竹公園",
+  "phone": null,
+  "registry_points": 1,
+  "source": "https://data.gov.tw/dataset/132713",
+  "verified_at": "2026-12-01"
+ },
  "osm": {
   "id": 447990023,
   "type": "way",
@@ -725,6 +738,12 @@
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
    "name": "資料介接「交通部TDX平臺」：交通部「充電站之基本資料」",
    "url": "https://data.gov.tw/dataset/170220"
+  },
+  {
+   "as_of": "2026-12-01T06:20:25+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "新竹市政府養護工程處「新竹市兒童遊戲場清冊」",
+   "url": "https://data.gov.tw/dataset/132713"
   }
  ],
  "updated_at": "2026-11-21"

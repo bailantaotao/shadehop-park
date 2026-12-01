@@ -410,7 +410,21 @@
  },
  "name": "台茂公園 遊戲場",
  "name_source": "park_name",
- "official": null,
+ "official": {
+  "address": "桃園市蘆竹區南崁路一段112 號（台茂購物中心旁）",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": "彩虹攀岩磨石子溜滑梯、圓頂攀爬架、蜘蛛網攀爬架、擺盪跳樁區以及13座各式特色鞦韆",
+  "features": "全台首創商場共融式遊戲場/3層樓高攀爬架隧道溜滑梯挑戰極限，5大遊戲區免費放電",
+  "located_by": "OSM 門牌 南崁路1段112號",
+  "management": null,
+  "method": "address_located",
+  "name": "台茂公園兒童遊戲場",
+  "phone": null,
+  "registry_points": 1,
+  "source": "https://data.gov.tw/dataset/148726",
+  "verified_at": "2026-11-08"
+ },
  "osm": {
   "id": 1519689658,
   "type": "way",
@@ -893,6 +907,12 @@
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
    "name": "資料介接「交通部TDX平臺」：交通部「充電站之基本資料」",
    "url": "https://data.gov.tw/dataset/170220"
+  },
+  {
+   "as_of": "2026-11-08T22:56:45+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "桃園市政府工務局「桃園市公園（特色遊戲場、埤塘公園）」",
+   "url": "https://data.gov.tw/dataset/148726"
   }
  ],
  "updated_at": "2026-11-21"

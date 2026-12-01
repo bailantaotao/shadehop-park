@@ -20,8 +20,11 @@ pipeline/extract_pbf.py Geofabrik 台灣 .osm.pbf（每日更新，約 330 MB）
                           本機約 1 分鐘、記憶體約 1.7 GB；不依賴常常塞車或資料過期的 Overpass
 pipeline/fetch_osm.py   備用：Overpass API（大範圍分塊抓；拒絕超過 3 天的過期鏡像資料），輸出格式相同
 pipeline/fetch_city.py  官方名冊 → data/raw/<region>.city_parks.json
-                          新北市：新北市公園名冊；桃園市：特色遊戲場、埤塘公園；新竹市：兒童遊戲場清冊（皆無座標，依名稱＋行政區比對）；新竹縣：找不到官方清冊，只用 OSM
+                          新北市：新北市公園名冊；桃園市：特色遊戲場、埤塘公園；新竹市：兒童遊戲場清冊＋公園管理維護地點（取「地點」當地址）
+                          （皆無座標，依名稱＋行政區比對；行政區寫錯但 1 km 內、名稱唯一者也算）；新竹縣：找不到官方清冊，只用 OSM
                           臺北：臺北市兒童遊戲場名冊（含座標與遊具數量，依位置比對；OSM 沒有的也列入）
+pipeline/address_locate.py  名冊有、OSM 沒標的遊戲場：依官方地址中街道在 OSM 的交會處（或 OSM 同門牌）推估位置；
+                          不用任何地圖服務的座標。`python -m pipeline.address_locate` 只重做名冊比對與定位，不重算遮陰
 pipeline/build_data.py  遮蔽判定、陰影時刻表、停車/充電配對 → data/parks/*.json, parks.geojson, parks.csv,
                           regions/<region>.geojson（地圖用，手機只載入正在看的地區）、casters/<x>_<y>.geojson（約 1 km 分塊的陰影物件）
 sitegen/build_site.py   靜態網站 → public/（地圖、每座公園一頁 + JSON-LD、llms.txt、sitemap、OpenAPI）

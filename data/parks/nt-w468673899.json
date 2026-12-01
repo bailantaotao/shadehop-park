@@ -228,7 +228,20 @@
  },
  "name": "新莊公園",
  "name_source": "osm_name",
- "official": null,
+ "official": {
+  "address": "中正路84號對面",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": null,
+  "features": null,
+  "management": "新莊區公所",
+  "method": "name_match",
+  "name": "新莊公園",
+  "phone": "(02)29929891",
+  "registry_points": 1,
+  "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
+  "verified_at": "2026-11-08"
+ },
  "osm": {
   "id": 468673899,
   "type": "way",
@@ -655,6 +668,12 @@
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
    "name": "資料介接「交通部TDX平臺」：交通部「充電站之基本資料」",
    "url": "https://data.gov.tw/dataset/170220"
+  },
+  {
+   "as_of": "2026-11-08T22:56:39+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "新北市政府農業局「新北市公園」",
+   "url": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342"
   }
  ],
  "updated_at": "2026-11-21"

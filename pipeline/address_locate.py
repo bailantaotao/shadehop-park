@@ -40,24 +40,37 @@ def norm_street(s: str) -> str:
     return re.sub(r"([一二三四五六七八九十])段", lambda m: f"{_CN[m.group(1)]}段", s)
 
 
+_ROAD = r"(?:路|街|大道)(?:\d+段)?(?:\d+巷)?(?:\d+弄)?"
+
+
 def parse_address(address: str | None) -> tuple[list[str], tuple[str, str] | None]:
-    """(streets named as a corner, (street, number) for a house address)."""
+    """(streets named as a corner, (street, number) for a house address). A corner wins when both appear."""
     if not address:
         return [], None
-    a = re.sub(r"[（(][^）)]*[）)]", "", address)
-    a = re.sub(r"^\d{3,6}", "", a.strip())
-    a = re.sub(r"^.*?[市縣]", "", a)
+    a = re.sub(r"[（(][^）)]*[）)]|\s", "", address)
+    a = re.sub(r"^\d{3,6}", "", a)
+    a = re.sub(r"^(本市|.*?[市縣](?=.))", "", a)
     a = re.sub(r"^[^、及與和]{1,3}?[區鄉鎮市](?=[^區鄉鎮市])", "", a)
-    house = re.match(r"^(.+?(?:路|街|大道)(?:[\d一二三四五六七八九十]+段)?(?:\d+巷)?(?:\d+弄)?)(\d+(?:-\d+)?)號", a)
+    a = norm_street(a)
+    corner = re.sub(r"(交叉處|交叉口|交叉街口|交界|之間)", "", a)
+    corner = re.sub(r"(旁|附近|內|上|底)$", "", corner)
+    corner = re.sub(r"(?<=[路街巷弄道])口$", "", corner)
+    parts, road = [], None
+    for part in re.split(r"[、及與和.．,，]", corner):
+        part = re.sub(r"\d+(?:-\d+)?號.*$|旁$|底$|內$", "", part)
+        if not part:
+            continue
+        if re.match(r"^\d+巷", part) and road:  # '光復路1段108巷2弄、30巷1弄': the second lane is on the same road
+            part = road + part
+        m = re.match(r"^(.+?(?:路|街|大道)(?:\d+段)?)", part)
+        road = m.group(1) if m else road
+        parts.append(part)
+    if len(parts) >= 2 and all(re.fullmatch(r".+?" + _ROAD, p) for p in parts):
+        return parts, None
+    house = re.match(r"^(.+?" + _ROAD + r")(\d+(?:-\d+)?)號", a)
     if house:
-        return [], (norm_street(house.group(1)), house.group(2))
-    a = re.sub(r"(交叉處|交叉口|交叉街口|之間|旁|附近|內|上)$", "", a)
-    a = re.sub(r"(?<=[路街巷弄道])口$", "", a)
-    a = re.sub(r"(交叉處|交叉口|交叉街口|之間)", "", a)
-    parts = [norm_street(p) for p in re.split(r"[、及與和.．,，]", a) if p.strip()]
-    if len(parts) < 2 or not all(_STREET.search(p) for p in parts):
-        return [], None
-    return parts, None
+        return [], (house.group(1), house.group(2))
+    return [], None
 
 
 def _streets_by_name(builder, area) -> dict[str, object]:
@@ -66,6 +79,14 @@ def _streets_by_name(builder, area) -> dict[str, object]:
         if area is None or s["geom"].intersects(area):
             out.setdefault(norm_street(s["tags"]["name"]), []).append(s["xy"])
     return {k: unary_union(v) for k, v in out.items()}
+
+
+def _line(named: dict, street: str):
+    """OSM line for a street name; '東大路' without a section also matches 東大路1段, 東大路2段..."""
+    if street in named:
+        return named[street]
+    sections = [g for k, g in named.items() if re.fullmatch(re.escape(street) + r"\d+段", k)]
+    return unary_union(sections) if sections else None
 
 
 def locate(builder, entry: dict) -> tuple[Point, str] | None:
@@ -86,7 +107,7 @@ def locate(builder, entry: dict) -> tuple[Point, str] | None:
     if not streets:
         return None
     named = _streets_by_name(builder, area)
-    lines = [named.get(s) for s in streets]
+    lines = [_line(named, s) for s in streets]
     if any(x is None for x in lines):
         return None
     corners = []
@@ -108,28 +129,54 @@ def wanted(entry: dict) -> bool:
 
 
 def main(argv: list[str]) -> None:
-    """Place the unmatched playgrounds of the given regions and rewrite data/ (other parks untouched)."""
+    """Redo the registry step (name matching, then address placing) for regions whose registry has no
+    coordinates, on the parks already built, and rewrite data/ without recomputing shade."""
     from . import config
     from .build_data import Builder, load_city, load_raw, load_tdx, load_toilets, load_711, write_outputs
     parks = [json.loads(f.read_text()) for f in sorted((DATA / "parks").glob("*.json"))]
     meta = json.loads((DATA / "meta.json").read_text())
-    for rid in argv or ["newtaipei"]:
-        region = config.REGIONS[rid]
-        builder = Builder(load_raw(rid), load_city(rid), region, load_tdx(rid), load_toilets(rid), load_711())
-        placed_before = [p for p in parks if p["region"]["id"] == rid and p["osm"] is None
-                         and (p.get("official") or {}).get("method") == "address_located"]
-        # Placed by an earlier run: place them again (the rules may have changed), not keep or lose them.
-        unmatched = {x["name"] for x in meta["regions"][rid]["city_registry_not_in_osm"]} | {p["official"]["name"] for p in placed_before}
-        mine = [p for p in parks if p["region"]["id"] == rid and p not in placed_before]
-        parks = [p for p in parks if p["region"]["id"] != rid] + mine
-        entries = [e for e in builder.city["entries"] if e["name"] in unmatched]
-        new, report = builder.place_by_address(entries, mine)
-        parks += new
-        meta["regions"][rid]["city_registry_not_in_osm"] = [x for x in meta["regions"][rid]["city_registry_not_in_osm"]
-                                                            if x["name"] not in {p["official"]["name"] for p in mine + new
-                                                                                 if (p.get("official") or {}).get("method") == "address_located"}]
+    stores = load_711()
+    for rid in argv or [r for r in config.REGIONS]:
+        city = load_city(rid)
+        if not city or city.get("kind") == "playgrounds":
+            continue  # no registry, or one with coordinates (Taipei): nothing to place
+        builder = Builder(load_raw(rid), city, config.REGIONS[rid], load_tdx(rid), load_toilets(rid), stores)
+        reg = builder._registry_source()["name"]
+        mine = []
+        for p in parks:
+            if p["region"]["id"] != rid:
+                continue
+            o = p.get("official") or {}
+            if o.get("method") == "address_located" and p["osm"] is None:
+                continue  # placed by an earlier run: placed again below
+            p["_named_by_address"] = o if o.get("method") == "address_located" else None
+            p["sources"] = [x for x in p["sources"] if x.get("name") != reg]
+            mine.append(p)
+        before = {p["id"]: (p.get("official") or {}).get("name") for p in mine}
+        builder._match_city(mine)
+        for p in mine:
+            named = p.pop("_named_by_address")
+            if named and not p["official"]:
+                p["official"] = named  # an unnamed map point an earlier run named from its address
+                p["sources"].append(builder._registry_source())
+        taken = {p["official"]["name"] for p in mine if p["official"]}
+        unmatched = [e for e in city["entries"] if e["name"] not in taken]
+        new, report = builder.place_by_address(unmatched, mine)
+        taken |= {p["official"]["name"] for p in mine + new if p.get("official")}
+        meta["regions"][rid]["city_registry_not_in_osm"] = [{"name": e["name"], "address": e.get("address")}
+                                                            for e in city["entries"] if e["name"] not in taken]
+        gained = [p for p in mine if p["official"] and not before[p["id"]]]
+        lost = [p for p in mine if not p["official"] and before[p["id"]]]
+        print(f"== {rid}: 名稱新對上 {len(gained)}、失去 {len(lost)}、新增 {len(new)}、名冊仍未對應 "
+              f"{len(meta['regions'][rid]['city_registry_not_in_osm'])}", file=sys.stderr)
+        for p in gained:
+            print(f"  對上：{p['name']}（{p['region']['district']}）← 名冊 {p['official']['name']}", file=sys.stderr)
+        for p in lost:
+            print(f"  失去：{p['name']} ← 原為 {before[p['id']]}", file=sys.stderr)
         for line in report:
-            print(line, file=sys.stderr)
+            if not line.startswith("未定位"):
+                print("  " + line, file=sys.stderr)
+        parks = [p for p in parks if p["region"]["id"] != rid] + mine + new
     parks.sort(key=lambda p: p["id"])
     write_outputs(parks, meta)
 

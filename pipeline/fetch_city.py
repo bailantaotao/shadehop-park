@@ -190,9 +190,40 @@ def _ca_bundle_with_twca() -> str:
     return str(path)
 
 
+# 新竹市公園管理維護地點 (北區, 東區, 香山區): the playground list has no address; these give each
+# park's 地點 (streets), which address_locate uses to place a park OSM does not map.
+HSINCHU_PARK_SITES = [  # (title, dataset page, JSON)
+    ("新竹市公園管理維護地點-北區", "https://data.gov.tw/dataset/164459",
+     "https://odws.hccg.gov.tw/001/Upload/25/opendataback/9059/1438/ffbbeb79-79b9-435f-9f3d-d803b035e48d.json"),
+    ("新竹市公園管理維護地點-東區", "https://data.gov.tw/dataset/164460",
+     "https://odws.hccg.gov.tw/001/Upload/25/opendataback/9059/1440/4d132346-ff6d-4091-973d-cf1a8487c622.json"),
+    ("新竹市公園管理維護地點-香山區", "https://data.gov.tw/dataset/164461",
+     "https://odws.hccg.gov.tw/001/Upload/25/opendataback/9059/1441/3dbcaf88-83c3-4925-b562-1fedb13cb4f0.json"),
+]
+
+
+def _hsinchu_sites() -> dict[str, tuple[str, dict]]:
+    """Park name -> (地點, {title, url} of the list it came from); a list that fails to load is skipped."""
+    out: dict[str, tuple[str, dict]] = {}
+    for title, page, url in HSINCHU_PARK_SITES:
+        try:
+            r = requests.get(url, headers={"User-Agent": UA}, timeout=60, verify=_ca_bundle_with_twca())
+            r.raise_for_status()
+            rows = json.loads(r.content.decode("utf-8-sig"))
+        except (requests.RequestException, ValueError) as e:
+            print(f"hsinchucity: park sites not read from {url} ({e!r})", file=sys.stderr)
+            continue
+        for row in rows:
+            name, site = (row.get("公園名稱") or "").strip(), (row.get("地點") or "").strip()
+            if name and site:
+                out.setdefault(name, (site, {"title": title, "url": page}))
+    return out
+
+
 def hsinchu_playgrounds(region: dict) -> dict:
     r = requests.get(HSINCHU_PLAYGROUNDS_URL, headers={"User-Agent": UA}, timeout=60, verify=_ca_bundle_with_twca())
     r.raise_for_status()
+    sites = _hsinchu_sites()
     entries: dict[str, dict] = {}
     for row in json.loads(r.content.decode("utf-8-sig")):
         name = (row.get("公園") or "").strip()
@@ -203,7 +234,8 @@ def hsinchu_playgrounds(region: dict) -> dict:
         has_equipment = bool(facilities) and facilities != "無"
         ref = f"{district}/{name}"
         e = entries.setdefault(ref, {
-            "ref": ref, "name": name, "district": district, "address": None,
+            "ref": ref, "name": name, "district": district, "address": (sites.get(name) or (None,))[0],
+            "address_source": (sites.get(name) or (None, None))[1],
             "management": "新竹市政府養護工程處", "phone": None, "lat": None, "lng": None, "equipment": None,
             "facilities": None, "features": None, "playground": False,
         })

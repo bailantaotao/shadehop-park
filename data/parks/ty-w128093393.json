@@ -358,7 +358,21 @@
  },
  "name": "橫山書法公園",
  "name_source": "osm_name",
- "official": null,
+ "official": {
+  "address": "桃園市大園區大仁路100號",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": "磨石子溜滑梯/水泥涵管遊戲隧道/鳥巢型鞦韆/沙坑",
+  "features": "超優美文青埤塘公園遊戲場/磨石子溜滑梯X水泥涵管遊戲隧道/還有絕美的橫山書法藝術館",
+  "located_by": "OSM 門牌 大仁路100號",
+  "management": null,
+  "method": "address_located",
+  "name": "臺灣橫山書法藝術公園",
+  "phone": null,
+  "registry_points": 1,
+  "source": "https://data.gov.tw/dataset/148726",
+  "verified_at": "2026-11-08"
+ },
  "osm": {
   "id": 128093393,
   "type": "way",
@@ -825,6 +839,12 @@
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
    "name": "資料介接「交通部TDX平臺」：交通部「充電站之基本資料」",
    "url": "https://data.gov.tw/dataset/170220"
+  },
+  {
+   "as_of": "2026-11-08T22:56:45+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "桃園市政府工務局「桃園市公園（特色遊戲場、埤塘公園）」",
+   "url": "https://data.gov.tw/dataset/148726"
   }
  ],
  "updated_at": "2026-11-21"

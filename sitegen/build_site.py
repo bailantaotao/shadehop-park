@@ -51,6 +51,12 @@ SITE_NAME = "ShadeHop"
 # 關於我們: how the maker is introduced, and the public contact address (empty: the page offers only in-site reports).
 AUTHOR_ROLE = "爸爸"
 CONTACT_EMAIL = "info@nookly.cloud"
+# The site's own social accounts: linked from 關於我們 and listed as sameAs so search engines tie them to the site.
+SOCIAL_LINKS = [
+    ("Threads", "https://www.threads.com/@shadehop"),
+    ("Instagram", "https://www.instagram.com/shadehop/"),
+    ("Facebook", "https://www.facebook.com/people/%E6%B6%BC%E6%BA%9C%E6%BA%9CShadehop/61596791653025/"),
+]
 SITE_KIND = "遮陽公園地圖"  # what the site is, said next to the name wherever the name alone would not explain it
 SLOT_LABELS = [f"{6 + i // 2:02d}:{'30' if i % 2 else '00'}" for i in range(24)]
 # OSM surface=* values parents care about (hot rubber in summer, sand to clean off...).
@@ -367,7 +373,7 @@ def build(out: Path = OUT) -> None:
         "site_url": SITE_URL, "site_host": urlparse(SITE_URL).hostname, "old_host": OLD_HOST, "meta": meta, "today": date.today().isoformat(), "regions": regions,
         "SITE_NAME": SITE_NAME, "SITE_KIND": SITE_KIND, "COVERAGE_SHORT": "・".join(r["label"] for r in regions),
         "REGISTRY_PUBLISHERS": "、".join(dict.fromkeys(publishers)) or "政府", "OFFICIAL_METHOD_LABEL": OFFICIAL_METHOD_LABEL,
-        "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE, "AUTHOR_ROLE": AUTHOR_ROLE, "CONTACT_EMAIL": CONTACT_EMAIL,
+        "SPEED_LABEL": SPEED_LABEL, "TERMS_DATE": TERMS_DATE, "AUTHOR_ROLE": AUTHOR_ROLE, "CONTACT_EMAIL": CONTACT_EMAIL, "SOCIAL_LINKS": SOCIAL_LINKS,
         "TURNSTILE_SITE_KEY": TURNSTILE_SITE_KEY, "CF_BEACON_TOKEN": CF_BEACON_TOKEN, "REPORT_EQUIPMENT": REPORT_EQUIPMENT, "RAIN_LABEL": RAIN_LABEL, "SURFACE_LABEL": SURFACE_LABEL, "CONF_LABEL": CONF_LABEL,
         "METHOD_LABEL": METHOD_LABEL, "SHADE_TYPE_LABEL": SHADE_TYPE_LABEL, "SLOT_LABELS": SLOT_LABELS,
     }
@@ -426,6 +432,8 @@ def build(out: Path = OUT) -> None:
     render("terms.html", "terms/index.html")
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "url": f"{SITE_URL}/"}}
+    if SOCIAL_LINKS:
+        about_ld["about"]["sameAs"] = [url for _, url in SOCIAL_LINKS]
     if CONTACT_EMAIL:
         about_ld["about"]["publisher"] = {"@type": "Person", "email": CONTACT_EMAIL}
     render("about-us.html", "about-us/index.html", about_ld=about_ld)

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{# Owner-only view of /api/track/summary. The page itself holds no data: it asks for the STATS_TOKEN,
+   sends it as the x-stats-token header from the browser, and draws what comes back. Kept out of search. #}
+{% block title %}使用統計｜{{ SITE_NAME }}{% endblock %}
+{% block canonical %}{{ site_url }}/stats/{% endblock %}
+{% block head %}<meta name="robots" content="noindex,nofollow">
+<style>
+.stats-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.stats-form input,.stats-form select,.stats-form button{font:inherit;padding:8px 10px;border:1px solid #c9d3cf;border-radius:8px;background:#fff}
+.stats-form input[type=password]{flex:1;min-width:200px}
+.stats-form button{background:#1f6f5c;color:#fff;border-color:#1f6f5c;cursor:pointer}
+.stats-tbl{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+.stats-tbl th,.stats-tbl td{padding:6px 8px;border-bottom:1px solid #e3e9e6;text-align:right;white-space:nowrap}
+.stats-tbl th:first-child,.stats-tbl td:first-child{text-align:left}
+.stats-wrap{overflow-x:auto}
+#stats-msg{margin:8px 0}
+</style>{% endblock %}
+{% block main %}
+<div class="park terms">
+<p class="small"><a href="{{ root }}">← 回地圖</a></p>
+<section class="pcard">
+<h1 class="pname">使用統計</h1>
+<p class="small muted">輸入 STATS_TOKEN 即可查看匿名使用數字。token 只會送到本站的 /api/track/summary，不會存起來（關掉分頁就清掉）。</p>
+<form class="stats-form" id="stats-form">
+<input type="password" id="stats-token" placeholder="STATS_TOKEN" autocomplete="off" required>
+<select id="stats-days" aria-label="天數"><option value="7">近 7 天</option><option value="14" selected>近 14 天</option><option value="30">近 30 天</option><option value="60">近 60 天</option></select>
+<button type="submit">查看</button>
+</form>
+<p id="stats-msg" class="small" role="status"></p>
+</section>
+<div id="stats-out"></div>
+</div>
+<script>
+(function () {
+  var NAMES = {landing: "進站", park_open: "開公園", filter_use: "用篩選", navigate_click: "點導航", fav_add: "加收藏", share_click: "點分享"};
+  var ORDER = Object.keys(NAMES);
+  var form = document.getElementById("stats-form"), msg = document.getElementById("stats-msg"), out = document.getElementById("stats-out");
+  var tokenEl = document.getElementById("stats-token"), daysEl = document.getElementById("stats-days");
+  try { var t = sessionStorage.getItem("shadehop.stats"); if (t) { tokenEl.value = t; } } catch (e) {}
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+  function table(head, rows) {
+    return '<div class="stats-wrap"><table class="stats-tbl"><thead><tr>' + head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function render(d) {
+    var byDay = {}, bySource = {};
+    d.daily_counts.forEach(function (r) {
+      var day = byDay[r.day] || (byDay[r.day] = {});
+      var c = day[r.event] || (day[r.event] = {total: 0, visitors: 0});
+      c.total += r.total; c.visitors += r.visitors;
+      if (r.event === "landing") { var s = r.source || "（直接／未標記）"; bySource[s] = (bySource[s] || 0) + r.total; }
+    });
+    var days = Object.keys(byDay).sort().reverse();
+    var html = '<section class="pcard"><h2 class="ptitle">每日事件（次數／不重複訪客）</h2>';
+    html += days.length ? table(["日期"].concat(ORDER.map(function (e) { return NAMES[e]; })), days.map(function (day) {
+      return [day].concat(ORDER.map(function (e) { var c = byDay[day][e]; return c ? c.total + (e === "landing" ? " / " + c.visitors : "") : "–"; }));
+    })) : "<p>這段期間沒有資料。</p>";
+    html += "</section>";
+    var srcs = Object.keys(bySource).sort(function (a, b) { return bySource[b] - bySource[a]; });
+    if (srcs.length) html += '<section class="pcard"><h2 class="ptitle">進站來源</h2>' + table(["來源", "進站次數"], srcs.map(function (s) { return [s, bySource[s]]; })) + "</section>";
+    var tp = d.top_navigate_parks_7d || [];
+    html += '<section class="pcard"><h2 class="ptitle">近 7 天最常被導航的公園</h2>' + (tp.length ?
+      table(["公園", "點擊"], tp.map(function (p) { return [p.park_id, p.clicks]; })) : "<p>沒有資料。</p>") + "</section>";
+    html += '<p class="small muted">資料產生於 ' + esc(d.generated_at) + "，起算日 " + esc(d.since) + "。</p>";
+    out.innerHTML = html;
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    msg.textContent = "讀取中…"; out.innerHTML = "";
+    fetch("/api/track/summary?days=" + encodeURIComponent(daysEl.value), {headers: {"x-stats-token": tokenEl.value.trim()}, cache: "no-store"})
+      .then(function (r) {
+        if (r.status === 401) throw new Error("token 不對");
+        if (r.status === 503) throw new Error("伺服器還沒設定 STATS_TOKEN 或資料庫");
+        if (!r.ok) throw new Error("讀取失敗（" + r.status + "）");
+        return r.json();
+      })
+      .then(function (d) { try { sessionStorage.setItem("shadehop.stats", tokenEl.value.trim()); } catch (e) {} msg.textContent = ""; render(d); })
+      .catch(function (e) { msg.textContent = e.message; });
+  });
+})();
+</script>
+{% endblock %}

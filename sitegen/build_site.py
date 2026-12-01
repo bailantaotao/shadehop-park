@@ -431,6 +431,7 @@ def build(out: Path = OUT) -> None:
     render("index.html", "index.html", parks=parks, dataset_ld=dataset_ld)
     render("about.html", "about/index.html", dataset_ld=dataset_ld)
     render("terms.html", "terms/index.html")
+    render("stats.html", "stats/index.html")  # owner-only view of /api/track/summary; noindex, not in the sitemap
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:

@@ -48,7 +48,7 @@ SHADE_TYPE_LABEL = {
     "under_viaduct": "高架道路/軌道下方", "roof": "屋頂/遮雨棚", "pavilion": "涼亭",
     "shade_sail": "遮陽帆", "indoor": "室內場所", "tree_canopy": "樹蔭", "building_shadow": "周邊建物陰影",
 }
-OFFICIAL_METHOD_LABEL = {"name_match": "依名稱比對", "location_match": "依位置比對", "official_record": "OSM 尚未標示"}
+OFFICIAL_METHOD_LABEL = {"name_match": "依名稱比對", "location_match": "依位置比對", "official_record": "OSM 尚未標示", "address_located": "依官方地址推估位置"}
 SITE_NAME = "涼溜溜"
 SITE_NAME_EN = "ShadeHop"  # English name: shown under the Chinese name, and listed as alternateName for search
 # 關於我們: how the maker is introduced, and the public contact address (empty: the page offers only in-site reports).

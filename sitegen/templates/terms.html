@@ -69,7 +69,7 @@
 
 <section class="pcard" id="contact">
 <h2 class="ptitle">四、資料更正與聯絡</h2>
-<p>發現資料有誤？最快的方式是直接到 OpenStreetMap 修正（每座公園頁最下方「資料來源與回報錯誤」有連結），下次更新就會反映。其他問題或建議，歡迎到 <a href="https://github.com/bailantaotao/shadehop-park/issues">GitHub 回報</a>。</p>
+<p>發現資料有誤？最快的方式是直接到 OpenStreetMap 修正（每座公園頁最下方「資料來源與回報錯誤」有連結），下次更新就會反映。遊具不對或遊戲場已拆，可以直接在該座公園頁按「回報」。其他問題或建議，{% if CONTACT_EMAIL %}歡迎寫信到 <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>，或{% endif %}到<a href="{{ root }}about-us/#contact">關於我們</a>找我們的社群帳號私訊。</p>
 <p>本頁內容可能隨網站功能調整而更新，更新時會修改上方的生效日期。</p>
 </section>
 </div>

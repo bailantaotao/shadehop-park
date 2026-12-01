@@ -42,6 +42,7 @@
 <h2 class="ptitle">聯絡我</h2>
 {% if CONTACT_EMAIL %}<p>發現資料有錯、想建議新功能，或只是想打聲招呼，都歡迎寫信到 <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>。</p>{% endif %}
 <p>某座公園的遊具不對、遊戲場已經拆了，{% if CONTACT_EMAIL %}也{% endif %}可以直接在那座公園的頁面按「回報」，其他家長都看得到。</p>
+{% if SOCIAL_LINKS %}<p>新功能和好去處會發在 {% for name, url in SOCIAL_LINKS %}<a href="{{ url }}" rel="me noopener" target="_blank">{{ name }}</a>{{ "、" if not loop.last }}{% endfor %}，也可以直接私訊。</p>{% endif %}
 </section>
 </div>
 {% endblock %}

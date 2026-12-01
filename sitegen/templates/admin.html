@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# Admin page: edit a park's playground facts, hide wrong parents' reports, read usage numbers.
    Signed in with Google through Cloudflare Access (docs/ADMIN.md); the page holds no data itself,
-   everything comes from /api/admin/* (functions/api/admin/). Kept out of search and the sitemap. #}
+   everything comes from /admin/api/* (functions/admin/api/). Kept out of search and the sitemap. #}
 {% block title %}管理｜{{ SITE_NAME }}{% endblock %}
 {% block canonical %}{{ site_url }}/admin/{% endblock %}
 {% block head %}<meta name="robots" content="noindex,nofollow">

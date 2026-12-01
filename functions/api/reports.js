@@ -10,7 +10,7 @@
    (UPDATE reports SET hidden = 1 WHERE ...) or, easier, on the admin page (/admin/).
 
    Each park's entry also carries "admin": {"verdict": "yes"|"no"|null, "equipment": [...]|null}
-   when an admin has set it (functions/api/admin/overrides.js). The admin's word beats the reports.
+   when an admin has set it (functions/admin/api/overrides.js). The admin's word beats the reports.
 */
 
 export const EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖馬", "翹翹板", "戲水區", "體健設施", "腳踏車場地", "其他"];

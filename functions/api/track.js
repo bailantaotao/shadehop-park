@@ -105,7 +105,7 @@ export async function onRequestGet({ request, env }) {
   return json(await summary(db, new URL(request.url).searchParams.get("days")));
 }
 
-/* The numbers behind /api/track/summary, also shown on the admin page (functions/api/admin/stats.js). */
+/* The numbers behind /api/track/summary, also shown on the admin page (functions/admin/api/stats.js). */
 export async function summary(db, daysParam) {
   await init(db);
   const days = Math.min(Math.max(parseInt(daysParam || "14", 10) || 14, 1), 60);

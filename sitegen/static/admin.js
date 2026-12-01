@@ -1,4 +1,4 @@
-/* Admin page (sitegen/templates/admin.html). Talks only to /api/admin/* and the public data files.
+/* Admin page (sitegen/templates/admin.html). Talks only to /admin/api/* and the public data files.
    The park list comes from admin/parks.json, written at site build: [[id, name, district, city, kind, equipment]]. */
 (function () {
   "use strict";
@@ -16,7 +16,7 @@
   function api(path, method, body) {
     var opt = { method: method || "GET", redirect: "manual", cache: "no-store", headers: {} };
     if (body) { opt.headers["content-type"] = "application/json"; opt.body = JSON.stringify(body); }
-    return fetch(root + "api/admin/" + path, opt).then(function (r) {
+    return fetch(root + "admin/api/" + path, opt).then(function (r) {
       if (r.type === "opaqueredirect" || r.status === 0) throw new Error("登入已過期，請重新整理頁面再登入一次");
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) throw new Error(j.error || "失敗（" + r.status + "）");

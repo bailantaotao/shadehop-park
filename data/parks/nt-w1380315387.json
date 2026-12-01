@@ -100,9 +100,23 @@
   "lat": 25.202627,
   "lng": 121.685221
  },
- "name": "遊戲場（近玉田路）",
- "name_source": "nearest_street",
- "official": null,
+ "name": "野柳兒童遊戲場",
+ "name_source": "official",
+ "official": {
+  "address": "新北市萬里區港東路1-5號旁",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": null,
+  "features": null,
+  "located_by": "OSM 門牌 港東路1-5號",
+  "management": "萬里區公所",
+  "method": "address_located",
+  "name": "野柳兒童遊戲場",
+  "phone": "(02)24922064",
+  "registry_points": 1,
+  "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
+  "verified_at": "2026-11-08"
+ },
  "osm": {
   "id": 1380315387,
   "type": "way",
@@ -550,6 +564,12 @@
    "license": "ODbL 1.0",
    "name": "OpenStreetMap",
    "url": "https://www.openstreetmap.org/copyright"
+  },
+  {
+   "as_of": "2026-11-08T22:56:39+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "新北市政府農業局「新北市公園」",
+   "url": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342"
   }
  ],
  "updated_at": "2026-11-21"

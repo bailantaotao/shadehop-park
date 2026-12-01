@@ -12,6 +12,7 @@ import json
 import math
 import multiprocessing
 import os
+import hashlib
 import re
 import shutil
 import sys
@@ -103,14 +104,18 @@ def park_key(name: str | None, prefixes: tuple[str, ...] = ()) -> str | None:
     """Comparable park name: no bracketed codes, spaces, city/district prefix or generic words.
 
     '扶輪公園(公13)', '林口扶輪公園' (with prefix '林口') -> '扶輪公園'; '足夢運動公園 遊戲場' -> '足夢公園'.
-    Names that reduce to nothing distinctive (e.g. '林口運動公園' -> '公園') return None.
+    A name that is only a place plus 公園 ('新竹公園', '林口運動公園') keeps its full name: only the
+    same full name matches it.
     """
     if not name:
         return None
-    k = re.sub(r"[（(].*?[)）]|\s|遊戲場|運動", "", name)
+    full = re.sub(r"[（(].*?[)）]|\s|遊戲場", "", name)
+    k = full.replace("運動", "")
     for prefix in sorted(set(REGION_PREFIXES) | set(prefixes), key=len, reverse=True):
         k = k.removeprefix(prefix)
-    return k if len(k) >= 3 and k != "公園" else None
+    if len(k) >= 3 and k != "公園":
+        return k
+    return full if len(full) >= 4 else None
 
 
 def city_aliases(name: str, prefixes: tuple[str, ...] = ()) -> set[str]:
@@ -895,17 +900,54 @@ class Builder:
             if row.get("district") and self.districts and short_district(row["district"]) != short_district(r["region"]["district"]):
                 continue  # same name, different district: not the same park
             matched.add(row["ref"])
-            r["official"] = self._official(row, "name_match")
-            r["sources"].append(self._registry_source())
-            if row.get("playground") and r["kind"] == "park":
-                # The city's own playground list confirms play equipment in this park.
-                r["kind"] = "playground"
+            self._attach_city(r, row)
+        # Registries file a park near a district line under the neighbouring district now and then
+        # (新竹市 文化公園: 東區 in the list, 北區 on the map). A name that is unique on both sides
+        # is the same park, provided it lies within CROSS_DISTRICT_M of the district the registry names.
+        areas = {short_district(n): self.proj.to_xy(g) for n, g in self.districts}
+        rows_by_key: dict[str, list[dict]] = {}
+        for row in entries:
+            if row["ref"] not in matched:
+                for k in city_aliases(row["name"], prefixes):
+                    rows_by_key.setdefault(k, []).append(row)
+        recs_by_key: dict[str, list[dict]] = {}
+        for r in records:
+            for k in {park_key(r["park_name"], prefixes), park_key(r["name"] if r["name_source"] == "osm_name" else None, prefixes)} - {None}:
+                recs_by_key.setdefault(k, []).append(r)
+        for k, rows in rows_by_key.items():
+            all_rows = {row["ref"] for row in by_key.get(k, [])}
+            recs = recs_by_key.get(k, [])
+            if len(rows) == 1 and len(all_rows) == 1 and len(recs) >= 1 and rows[0]["ref"] not in matched:
+                # One park may be several records (its play areas); none may already belong to another row.
+                area = areas.get(short_district(rows[0].get("district")))
+                close = area is not None and all(
+                    area.distance(self.proj.to_xy(Point(r["location"]["lng"], r["location"]["lat"]))) <= config.CROSS_DISTRICT_M for r in recs)
+                if close and len({(r["park_name"] or r["name"]) for r in recs}) == 1 and not any(r["official"] for r in recs):
+                    matched.add(rows[0]["ref"])
+                    for r in recs:
+                        self._attach_city(r, rows[0])
         self.city_unmatched = [{"name": row["name"], "address": row.get("address")} for row in entries if row["ref"] not in matched]
+
+    def _attach_city(self, r: dict, row: dict) -> None:
+        r["official"] = self._official(row, "name_match")
+        r["sources"].append(self._registry_source())
+        if row.get("playground") and r["kind"] == "park":
+            # The city's own playground list confirms play equipment in this park.
+            r["kind"] = "playground"
+
+    def _address_sources(self, entry: dict) -> list[dict]:
+        out = [self._registry_source()]
+        if entry.get("address_source"):  # the address came from another official list
+            out.append({"name": f"{self.city['publisher']}「{entry['address_source']['title']}」", "license": self.city["license"],
+                        "url": entry["address_source"]["url"], "as_of": self.city["fetched_at"]})
+        return out
 
     def place_by_address(self, entries: list[dict], records: list[dict]) -> tuple[list[dict], list[str]]:
         """Registry playgrounds OSM has not mapped, placed at the corner their address names
-        (address_locate). One that lands within PLACED_NEAR_M of a listed place is most likely that
-        place under another name, so it is reported and left out rather than shown twice."""
+        (address_locate). One that lands within PLACED_NEAR_M of a listed place, or within
+        PLACED_NAME_NEAR_M of one whose name it contains ('台茂公園兒童遊戲場' by '台茂公園 遊戲場'), is
+        that place: an unnamed one takes the official name, a named one without an official entry takes
+        the entry, and nothing is shown twice."""
         from .address_locate import locate, wanted
         zones = [self.proj.to_xy(Point(r["location"]["lng"], r["location"]["lat"])) for r in records]
         tree = STRtree(zones) if zones else None
@@ -918,29 +960,42 @@ class Builder:
                 report.append(f"未定位：{e['name']}｜{e.get('address')}")
                 continue
             pt, how = hit
+            if e.get("address_source"):
+                how += f"，地點依{e['address_source']['title']}"
             xy = self.proj.to_xy(pt)
-            near = [records[j] for j in (tree.query(xy.buffer(config.PLACED_NEAR_M)).tolist() if tree is not None else [])
-                    if zones[j].distance(xy) <= config.PLACED_NEAR_M]
+            core = re.sub(r"[（(].*?[)）]|\s|遊戲場", "", e["name"])
+            def same_name(r):
+                return len(core) >= 3 and any(n and len(n) >= 3 and (n in core or core in n)
+                           for n in (r.get("park_name"), re.sub(r"\s|遊戲場", "", r["name"])))
+            cand = tree.query(xy.buffer(config.PLACED_NAME_NEAR_M)).tolist() if tree is not None else []
+            near = [records[j] for j in cand if zones[j].distance(xy) <= config.PLACED_NEAR_M]
+            near += [records[j] for j in cand if records[j] not in near and same_name(records[j])]
             if near:
-                nearest = min(near, key=lambda r: zones[records.index(r)].distance(xy))
-                if nearest["name_source"] in ("nearest_street", "none") and not nearest.get("official"):
+                nearest = min(near, key=lambda r: (not same_name(r), zones[records.index(r)].distance(xy)))
+                if not nearest.get("official") and nearest["name_source"] not in ("nearest_street", "none"):
+                    nearest["official"] = dict(self._official(e, "address_located"), located_by=how)
+                    nearest["sources"] += self._address_sources(e)
+                    report.append(f"對上：{e['name']} → 地圖上的 {nearest['name']}（{how}）")
+                elif nearest["name_source"] in ("nearest_street", "none") and not nearest.get("official"):
                     # An unnamed park on the map at that corner: it is this one; give it the official name.
                     nearest["official"] = dict(self._official(e, "address_located"), located_by=how)
                     nearest["name"], nearest["name_source"] = e["name"], "official"
-                    nearest["sources"].append(self._registry_source())
+                    nearest["sources"] += self._address_sources(e)
                     report.append(f"命名：{e['name']}（原為無名的地圖點，{how}）")
                 else:
                     report.append(f"附近已有 {nearest['name']}，略過：{e['name']}（{how}）")
                 continue
             report.append(f"定位：{e['name']}（{how}）{pt.y:.6f},{pt.x:.6f}")
-            items.append({"el": {"type": "address", "id": e["ref"]}, "tags": {"leisure": "playground"},
+            # Some registry refs are '北區/吉羊公園': a short stable hash keeps the id a plain file name.
+            ref = e["ref"] if re.fullmatch(r"[0-9A-Za-z_-]+", e["ref"]) else hashlib.sha1(e["ref"].encode()).hexdigest()[:10]
+            items.append({"el": {"type": "address", "id": ref}, "tags": {"leisure": "playground"},
                           "geom": pt, "xy": xy, "official": e, "how": how})
         new = []
         for item, r in zip(items, self._build_many([(it, "playground") for it in items])):
             if r:
                 r["official"] = self._official(item["official"], "address_located")
                 r["official"]["located_by"] = item["how"]
-                r["sources"].append(self._registry_source())
+                r["sources"] += self._address_sources(item["official"])
                 new.append(r)
         return new, report
 

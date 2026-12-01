@@ -172,7 +172,20 @@
  },
  "name": "玉山公園 遊戲場",
  "name_source": "park_name",
- "official": null,
+ "official": {
+  "address": "桃園區漢中街、南豐二街口",
+  "distance_m": null,
+  "equipment": null,
+  "facilities": "攀爬牆、低齡兒童遊具組、搖搖馬、磨石子(直道)溜滑梯、一般鞦韆、鞍式鞦韆",
+  "features": "超卡哇伊-台灣保育類動物大集合/黑熊溜滑梯/美麗落雨松大道/",
+  "management": null,
+  "method": "name_match",
+  "name": "玉山公園",
+  "phone": null,
+  "registry_points": 1,
+  "source": "https://data.gov.tw/dataset/148726",
+  "verified_at": "2026-11-08"
+ },
  "osm": {
   "id": 6075118168,
   "type": "node",
@@ -668,6 +681,12 @@
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
    "name": "交通部 TDX 路外停車場基本資料",
    "url": "https://tdx.transportdata.tw/"
+  },
+  {
+   "as_of": "2026-11-08T22:56:45+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "桃園市政府工務局「桃園市公園（特色遊戲場、埤塘公園）」",
+   "url": "https://data.gov.tw/dataset/148726"
   }
  ],
  "updated_at": "2026-11-21"

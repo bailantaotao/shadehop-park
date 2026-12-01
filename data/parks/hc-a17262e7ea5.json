@@ -1,16 +1,16 @@
 {
- "_tt_key": "edaa6fd025e17b9aec12032e4594190b",
+ "_tt_key": "1025f639a6911ed5dcf74828e3779bea",
  "address": null,
  "amenities": {
   "convenience_store": {
    "confidence": "medium",
-   "distance_m": 206,
+   "distance_m": 369,
    "location": {
-    "lat": 25.203723,
-    "lng": 121.687706
+    "lat": 24.822753,
+    "lng": 120.958669
    },
    "method": "osm",
-   "name": "7-ELEVEN 野柳東門市",
+   "name": "7-ELEVEN 新竹樹林頭門市",
    "source": "https://emap.pcsc.com.tw/emap.aspx",
    "value": true,
    "verified_at": "2026-11-30"
@@ -20,47 +20,31 @@
    "distance_m": null,
    "location": null,
    "method": "osm",
-   "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
+   "source": "https://data.gov.tw/dataset/132713",
    "value": null,
    "verified_at": "2026-11-30"
   },
   "station": {
-   "confidence": "low",
-   "distance_m": null,
-   "location": null,
+   "confidence": "medium",
+   "distance_m": 1355,
+   "location": {
+    "lat": 24.835232,
+    "lng": 120.948171
+   },
    "method": "osm",
-   "name": null,
-   "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
-   "value": null,
+   "name": "佑聖宫站",
+   "source": "https://www.openstreetmap.org/node/12446786913",
+   "value": true,
    "verified_at": "2026-11-30"
   },
   "toilet": {
-   "accessible": true,
-   "category": "社福機構、集會場所",
-   "changing_table": false,
-   "confidence": "high",
-   "distance_m": 45,
-   "family": {
-    "accessible": true,
-    "category": "其他",
-    "changing_table": true,
-    "distance_m": 235,
-    "family_room": false,
-    "location": {
-     "lat": 25.204111,
-     "lng": 121.687804
-    },
-    "name": "薆悅酒店野柳渡假館-2F"
-   },
-   "family_room": false,
-   "location": {
-    "lat": 25.203461,
-    "lng": 121.685664
-   },
-   "method": "official_data",
-   "name": "野柳活動中心",
-   "source": "https://data.gov.tw/dataset/30794",
-   "value": true,
+   "changing_table": null,
+   "confidence": "low",
+   "distance_m": null,
+   "method": "osm",
+   "note": "300m 內沒有登記或標示的公廁；不代表沒有",
+   "source": "https://data.gov.tw/dataset/132713",
+   "value": null,
    "verified_at": "2026-11-30"
   }
  },
@@ -92,31 +76,31 @@
  "chargers": [],
  "daytime_shaded_share": 0.0,
  "geometry_estimated": true,
- "id": "nt-a935",
- "indoor": "possible",
+ "id": "hc-a17262e7ea5",
+ "indoor": false,
  "kind": "playground",
  "level": "none",
  "level_label": "大多曝曬",
  "location": {
-  "lat": 25.202949,
-  "lng": 121.685714
+  "lat": 24.825656,
+  "lng": 120.956656
  },
- "name": "野柳兒童遊戲場",
+ "name": "吉羊公園",
  "name_source": "official",
  "official": {
-  "address": "新北市萬里區港東路1-5號旁",
+  "address": "吉羊路、東大路",
   "distance_m": null,
   "equipment": null,
-  "facilities": null,
+  "facilities": "組合遊具組溜滑梯1組、組合遊具組1組、搖搖馬2組。",
   "features": null,
-  "located_by": "OSM 門牌 港東路1-5號",
-  "management": "萬里區公所",
+  "located_by": "吉羊路、東大路 路口，地點依新竹市公園管理維護地點-北區",
+  "management": "新竹市政府養護工程處",
   "method": "address_located",
-  "name": "野柳兒童遊戲場",
-  "phone": "(02)24922064",
+  "name": "吉羊公園",
+  "phone": null,
   "registry_points": 1,
-  "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
-  "verified_at": "2026-11-08"
+  "source": "https://data.gov.tw/dataset/132713",
+  "verified_at": "2026-12-01"
  },
  "osm": null,
  "park_name": null,
@@ -126,14 +110,14 @@
    "capacity": null,
    "capacity_disabled": null,
    "capacity_parent": null,
-   "distance_m": 10,
+   "distance_m": 285,
    "distance_method": "straight_line",
    "fee": null,
    "kind": null,
    "kind_label": "停車場",
    "location": {
-    "lat": 25.203436,
-    "lng": 121.685612
+    "lat": 24.823255,
+    "lng": 120.954873
    },
    "maxheight_m": null,
    "method": "osm",
@@ -141,9 +125,9 @@
    "opening_hours": null,
    "operator": null,
    "osm": {
-    "id": 1380315384,
+    "id": 367936275,
     "type": "way",
-    "url": "https://www.openstreetmap.org/way/1380315384"
+    "url": "https://www.openstreetmap.org/way/367936275"
    },
    "verified_at": "2026-11-30"
   },
@@ -152,128 +136,128 @@
    "capacity": null,
    "capacity_disabled": null,
    "capacity_parent": null,
-   "distance_m": 475,
+   "distance_m": 350,
+   "distance_method": "straight_line",
+   "fee": null,
+   "kind": null,
+   "kind_label": "停車場",
+   "location": {
+    "lat": 24.823088,
+    "lng": 120.95439
+   },
+   "maxheight_m": null,
+   "method": "osm",
+   "name": "停車場",
+   "opening_hours": null,
+   "operator": null,
+   "osm": {
+    "id": 367936273,
+    "type": "way",
+    "url": "https://www.openstreetmap.org/way/367936273"
+   },
+   "verified_at": "2026-11-30"
+  },
+  {
+   "access": null,
+   "capacity": null,
+   "capacity_disabled": null,
+   "capacity_parent": null,
+   "distance_m": 352,
+   "distance_method": "straight_line",
+   "fee": null,
+   "kind": null,
+   "kind_label": "停車場",
+   "location": {
+    "lat": 24.822652,
+    "lng": 120.954782
+   },
+   "maxheight_m": null,
+   "method": "osm",
+   "name": "停車場",
+   "opening_hours": null,
+   "operator": null,
+   "osm": {
+    "id": 367936271,
+    "type": "way",
+    "url": "https://www.openstreetmap.org/way/367936271"
+   },
+   "verified_at": "2026-11-30"
+  },
+  {
+   "access": null,
+   "capacity": null,
+   "capacity_disabled": null,
+   "capacity_parent": null,
+   "distance_m": 409,
+   "distance_method": "straight_line",
+   "fee": null,
+   "kind": "street_side",
+   "kind_label": "路邊停車",
+   "location": {
+    "lat": 24.822075,
+    "lng": 120.95939
+   },
+   "maxheight_m": null,
+   "method": "osm",
+   "name": "士林市場路邊停車場",
+   "opening_hours": null,
+   "operator": null,
+   "osm": {
+    "id": 483630465,
+    "type": "way",
+    "url": "https://www.openstreetmap.org/way/483630465"
+   },
+   "verified_at": "2026-11-30"
+  },
+  {
+   "access": null,
+   "capacity": null,
+   "capacity_disabled": null,
+   "capacity_parent": null,
+   "distance_m": 640,
+   "distance_method": "straight_line",
+   "fee": null,
+   "kind": "surface",
+   "kind_label": "平面停車場",
+   "location": {
+    "lat": 24.821039,
+    "lng": 120.96092
+   },
+   "maxheight_m": null,
+   "method": "osm",
+   "name": "大客車停車場",
+   "opening_hours": null,
+   "operator": null,
+   "osm": {
+    "id": 483630458,
+    "type": "way",
+    "url": "https://www.openstreetmap.org/way/483630458"
+   },
+   "verified_at": "2026-11-30"
+  },
+  {
+   "access": null,
+   "capacity": null,
+   "capacity_disabled": null,
+   "capacity_parent": null,
+   "distance_m": 676,
    "distance_method": "straight_line",
    "fee": "yes",
    "kind": "surface",
    "kind_label": "平面停車場",
    "location": {
-    "lat": 25.204737,
-    "lng": 121.690558
+    "lat": 24.820822,
+    "lng": 120.961034
    },
    "maxheight_m": null,
    "method": "osm",
-   "name": "野柳海洋世界停車場",
+   "name": "士林市場停車場",
    "opening_hours": null,
-   "operator": null,
+   "operator": "新竹市政府",
    "osm": {
-    "id": 72538303,
+    "id": 197626297,
     "type": "way",
-    "url": "https://www.openstreetmap.org/way/72538303"
-   },
-   "verified_at": "2026-11-30"
-  },
-  {
-   "access": null,
-   "capacity": null,
-   "capacity_disabled": null,
-   "capacity_parent": null,
-   "distance_m": 563,
-   "distance_method": "straight_line",
-   "fee": null,
-   "kind": "surface",
-   "kind_label": "平面停車場",
-   "location": {
-    "lat": 25.205231,
-    "lng": 121.691832
-   },
-   "maxheight_m": null,
-   "method": "osm",
-   "name": "平面停車場",
-   "opening_hours": null,
-   "operator": null,
-   "osm": {
-    "id": 1523946767,
-    "type": "way",
-    "url": "https://www.openstreetmap.org/way/1523946767"
-   },
-   "verified_at": "2026-11-30"
-  },
-  {
-   "access": null,
-   "capacity": null,
-   "capacity_disabled": null,
-   "capacity_parent": null,
-   "distance_m": 579,
-   "distance_method": "straight_line",
-   "fee": null,
-   "kind": null,
-   "kind_label": "停車場",
-   "location": {
-    "lat": 25.197686,
-    "lng": 121.684204
-   },
-   "maxheight_m": null,
-   "method": "osm",
-   "name": "停車場",
-   "opening_hours": null,
-   "operator": null,
-   "osm": {
-    "id": 1380315382,
-    "type": "way",
-    "url": "https://www.openstreetmap.org/way/1380315382"
-   },
-   "verified_at": "2026-11-30"
-  },
-  {
-   "access": "customers",
-   "capacity": null,
-   "capacity_disabled": null,
-   "capacity_parent": null,
-   "distance_m": 660,
-   "distance_method": "straight_line",
-   "fee": "yes",
-   "kind": "surface",
-   "kind_label": "平面停車場",
-   "location": {
-    "lat": 25.205831,
-    "lng": 121.692093
-   },
-   "maxheight_m": null,
-   "method": "osm",
-   "name": "野柳海洋世界停車場",
-   "opening_hours": null,
-   "operator": null,
-   "osm": {
-    "id": 239376810,
-    "type": "way",
-    "url": "https://www.openstreetmap.org/way/239376810"
-   },
-   "verified_at": "2026-11-30"
-  },
-  {
-   "access": null,
-   "capacity": null,
-   "capacity_disabled": null,
-   "capacity_parent": null,
-   "distance_m": 709,
-   "distance_method": "straight_line",
-   "fee": null,
-   "kind": null,
-   "kind_label": "停車場",
-   "location": {
-    "lat": 25.20088,
-    "lng": 121.692583
-   },
-   "maxheight_m": null,
-   "method": "osm",
-   "name": "停車場",
-   "opening_hours": null,
-   "operator": null,
-   "osm": {
-    "id": 329795184,
-    "type": "way",
-    "url": "https://www.openstreetmap.org/way/329795184"
+    "url": "https://www.openstreetmap.org/way/197626297"
    },
    "verified_at": "2026-11-30"
   }
@@ -293,19 +277,19 @@
   "covered_area_m2": 0,
   "covered_ratio": 0.0,
   "method": "osm",
-  "note": "位於 OSM 建物輪廓內，可能是室內場館或社區中庭，請確認",
-  "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
+  "note": "OSM 未標示覆蓋此處的高架或屋頂；未實地驗證",
+  "source": "https://data.gov.tw/dataset/132713",
   "value": false,
   "verified_at": "2026-11-30"
  },
  "region": {
-  "city": "新北市",
-  "district": "萬里區",
-  "id": "newtaipei"
+  "city": "新竹市",
+  "district": "北區",
+  "id": "hsinchucity"
  },
  "shade_timetable": {
   "building_height_known_share": 0.0,
-  "buildings_considered": 12,
+  "buildings_considered": 16,
   "confidence": "low",
   "method": "computed",
   "note": "依 OSM 建物高度/樓層、高架、屋頂、樹木與太陽位置推算（每月 15 日）；未計地形與臨時遮蔽",
@@ -334,7 +318,7 @@
     0.0,
     0.0,
     0.0,
-    0.03,
+    0.0,
     null,
     null
    ],
@@ -386,7 +370,7 @@
     0.0,
     0.0,
     0.0,
-    0.08,
+    0.0,
     null,
     null
    ],
@@ -412,7 +396,7 @@
     0.0,
     0.0,
     0.0,
-    0.08,
+    0.0,
     null,
     null
    ],
@@ -439,7 +423,7 @@
     0.0,
     0.0,
     0.0,
-    0.05,
+    0.0,
     null
    ],
    "3": [
@@ -625,7 +609,7 @@
     null
    ]
   },
-  "source": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342",
+  "source": "https://data.gov.tw/dataset/132713",
   "value": null,
   "verified_at": "2026-11-30"
  },
@@ -638,10 +622,16 @@
    "url": "https://www.openstreetmap.org/copyright"
   },
   {
-   "as_of": "2026-11-08T22:56:39+00:00",
+   "as_of": "2026-12-01T06:20:25+00:00",
    "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
-   "name": "新北市政府農業局「新北市公園」",
-   "url": "https://data.ntpc.gov.tw/datasets/5FE3A136-29CC-4695-A17E-6636A32C3342"
+   "name": "新竹市政府養護工程處「新竹市兒童遊戲場清冊」",
+   "url": "https://data.gov.tw/dataset/132713"
+  },
+  {
+   "as_of": "2026-12-01T06:20:25+00:00",
+   "license": "政府資料開放授權條款第1版（相容 CC BY 4.0）",
+   "name": "新竹市政府養護工程處「新竹市公園管理維護地點-北區」",
+   "url": "https://data.gov.tw/dataset/164459"
   }
  ],
  "updated_at": "2026-11-30"

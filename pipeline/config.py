@@ -184,7 +184,11 @@ COVERED_PARTIAL_RATIO = 0.15
 # An official playground point this close to (or inside) an OSM playground is the same place.
 OFFICIAL_MATCH_M = 40
 # A registry playground placed from its address (address_locate) this close to a listed place is taken to be that place.
-PLACED_NEAR_M = 60
+PLACED_NEAR_M = 100
+# ...and this close when the listed place's name is part of the registry name (台茂公園 遊戲場 / 台茂公園兒童遊戲場).
+PLACED_NAME_NEAR_M = 300
+# A registry park filed under another district still matches a unique same-name park this close to that district.
+CROSS_DISTRICT_M = 1000
 # Leftover official points with the same name this close together are one play area.
 OFFICIAL_MERGE_M = 60
 # Places of the same kind with the same (often derived) name this close together are one place.

@@ -1137,10 +1137,19 @@
   var cardFromSearch = false;
   var searchQ = "", searchEl = $("#search"), resultsEl = $("#searchResults");
   function norm(t) { return String(t || "").replace(/臺/g, "台").replace(/\s+/g, "").toLowerCase(); }
+  // A loose match for names with extra words in the middle ('水圳公園' → 水圳森林公園): the query's
+  // characters in order, starting where it starts, spread over at most 3 more characters.
+  function near(q, s) {
+    for (var i = s.indexOf(q[0]); i >= 0; i = s.indexOf(q[0], i + 1)) {
+      for (var j = i, k = 0; j < s.length && k < q.length && j - i < q.length + 3; j++) if (s[j] === q[k]) k++;
+      if (k === q.length) return true;
+    }
+    return false;
+  }
   function runSearch() {
     var q = norm(searchQ);
     if (!q) { resultsEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); return; }
-    var hits = [], districts = {};
+    var hits = [], loose = [], districts = {};
     state.features.forEach(function (f) {
       var p = f.properties, name = norm(p.name) + "|" + norm(p.park), dist = norm(p.district);
       if (dist.indexOf(q) >= 0) {
@@ -1148,6 +1157,7 @@
         (districts[key] = districts[key] || { region: p.region, district: p.district, fs: [] }).fs.push(f);
       }
       if (name.indexOf(q) >= 0) hits.push(f);
+      else if (q.length >= 3 && (near(q, norm(p.name)) || near(q, norm(p.park)))) loose.push(f);
     });
     hits.sort(function (a, b) {
       var an = norm(a.properties.name), bn = norm(b.properties.name);
@@ -1155,6 +1165,8 @@
         unsure(a.properties) - unsure(b.properties) ||                             // confirmed playgrounds first
         an.length - bn.length;
     });
+    loose.sort(function (a, b) { return unsure(a.properties) - unsure(b.properties) || a.properties.name.length - b.properties.name.length; });
+    hits = hits.concat(loose);  // exact matches first
     // A city name ('新竹') jumps to the whole region; its districts rarely contain it.
     var html = state.regions.filter(function (r) { return norm(r.city).indexOf(q) >= 0 || norm(r.label).indexOf(q) >= 0; }).map(function (r) {
       return '<li role="option" tabindex="-1" data-region="' + esc(r.id) + '">' + I("pin") + "前往 " + esc(r.city) +

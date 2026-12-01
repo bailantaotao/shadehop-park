@@ -222,6 +222,21 @@
   var status = document.getElementById("reportStatus"), osm = document.getElementById("reportOsm");
   function update() { send.disabled = sending || !verdict || !token; }
 
+  // The page ships the starting equipment list; the admin can change it (/admin/), so use the live one.
+  fetch(root + "api/equipment").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !Array.isArray(j.options) || !j.options.length) return;
+    var picked = {};
+    equip.querySelectorAll("label.tag input:checked").forEach(function (c) { picked[c.value] = true; });
+    equip.querySelectorAll("label.tag").forEach(function (l) { l.remove(); });
+    var before = osm ? osm.closest("label") : null;
+    j.options.forEach(function (name) {
+      var l = document.createElement("label"), c = document.createElement("input");
+      l.className = "tag"; c.type = "checkbox"; c.value = name; c.checked = !!picked[name];
+      l.appendChild(c); l.appendChild(document.createTextNode(" " + name));
+      equip.insertBefore(l, before);
+    });
+  }).catch(function () {});
+
   form.querySelectorAll("[data-verdict]").forEach(function (b) {
     b.addEventListener("click", function () {
       verdict = b.dataset.verdict;

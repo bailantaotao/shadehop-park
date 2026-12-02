@@ -21,7 +21,7 @@
 
 const EVENTS = ["landing", "park_open", "filter_use", "navigate_click", "fav_add", "share_click"];
 const CODE = /^[a-z0-9_-]{1,40}$/;
-const PARK_ID = /^[a-z]{2,4}-[nwro][0-9]{1,20}$/;
+const PARK_ID = /^[a-z]{2,4}-[a-z][0-9a-f]{1,20}$/;
 const KEEP_DAYS = 180;
 
 const clean = (v) => {

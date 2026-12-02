@@ -18,9 +18,12 @@
   }
   (function capture() {
     var q = new URLSearchParams(location.search);
-    var source = q.get("utm_source");
+    // The counter only keeps a-z 0-9 _ - (up to 40): fold anything else in, so "Threads" or
+    // "ig.story" still counts instead of falling back to "direct".
+    var norm = function (v) { return String(v || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40); };
+    var source = norm(q.get("utm_source"));
     if (source) {
-      try { sessionStorage.setItem(KEY, JSON.stringify({ source: source, campaign: q.get("utm_campaign") || "" })); } catch (e) {}
+      try { sessionStorage.setItem(KEY, JSON.stringify({ source: source, campaign: norm(q.get("utm_campaign")) })); } catch (e) {}
     }
   })();
 

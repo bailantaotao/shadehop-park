@@ -1490,7 +1490,7 @@
     e.preventDefault();
     var f = state.features.find(function (x) { return x.properties.id === b.dataset.share; });
     if (!f) return;
-    var p = f.properties, url = new URL(parkHref(p.id) + "?open=map", location.href).href;  // opens the map on this card
+    var p = f.properties, url = new URL(parkHref(p.id) + "?open=map&utm_source=share&utm_medium=social&utm_campaign=park_share", location.href).href;  // opens the map on this card
     if (window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: p.id });
     // Only the link: with text as well, the share sheet's 複製 copies both, which is a broken address once
     // pasted into an address bar. The link preview (the park page's og: tags) carries the description.

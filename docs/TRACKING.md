@@ -49,6 +49,14 @@ https://shadehop.nookly.cloud/parks/ty-w447066447/?utm_source=ig&utm_medium=stor
 - 站內「分享」按鈕產生的連結固定帶 `utm_source=share`、`utm_campaign=park_share`。
 - 在管理頁 `/admin/#stats` 依來源與活動看「進站」和之後的開公園、導航等事件。
 
+## 短連結（管理頁產生）
+
+管理頁「短連結」分頁：選公園（或留空＝首頁）、填來源、活動，產生 `https://shadehop.nookly.cloud/s/<4 碼>`。
+- `functions/s/[code].js`：查 D1 的 `short_links`，該連結點擊數 +1、記一筆 `go_click`（用它的來源與活動），
+  再 302 到 `/parks/<代號>/?utm_source=…&utm_medium=…&utm_campaign=…`，打開地圖上的公園卡片。
+- 找不到的短碼轉到首頁；刪除短連結後，已貼出去的那條也會改連到首頁。
+- 每條短連結的點擊數顯示在「短連結」分頁；之後的進站、開公園、導航等，在「使用統計」的來源與活動表。
+
 ## 看數字（D1 主控台 SQL）
 
 ```sql

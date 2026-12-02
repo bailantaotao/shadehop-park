@@ -67,6 +67,7 @@
   <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
   <button role="tab" data-tab="options" aria-selected="false">回報選項</button>
   <button role="tab" data-tab="parking" aria-selected="false">停車場</button>
+  <button role="tab" data-tab="links" aria-selected="false">短連結</button>
   <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
   <button role="tab" data-tab="log" aria-selected="false">修改紀錄</button>
 </div>
@@ -154,6 +155,23 @@
   </form>
   <h2 class="ptitle">已新增的停車場</h2>
   <div class="adm-wrap" id="pkList"></div>
+</section>
+
+<section data-panel="links" hidden>
+  <p class="small muted">社群貼文用的短網址：選一座公園（或留空連到首頁），填來源和活動，就會產生 <code>{{ site_url }}/s/xxxx</code>。打開會直接到地圖上的那座公園，並帶著這組 UTM，算進「使用統計」的來源與活動。英文會轉小寫，英數、_、- 以外的字元換成 _。</p>
+  <form id="lkForm" class="pcard" autocomplete="off">
+    <label class="small">公園（名稱、代碼或公園網址；留空＝首頁）<input type="text" id="lkPark" list="lkParks" placeholder="例：平鎮運動公園"></label>
+    <datalist id="lkParks"></datalist>
+    <label class="small">來源 utm_source<input type="text" id="lkSource" list="lkSources" maxlength="40" required placeholder="例：threads"></label>
+    <datalist id="lkSources"><option value="threads"><option value="instagram"><option value="facebook"><option value="line"></datalist>
+    <label class="small">活動 utm_campaign<input type="text" id="lkCampaign" maxlength="40" placeholder="例：202612_rainy（選填）"></label>
+    <label class="small">媒介 utm_medium<input type="text" id="lkMedium" maxlength="40" placeholder="social（選填，例如 story、post）"></label>
+    <label class="small">備註（只有管理員看得到）<input type="text" id="lkNote" maxlength="200" placeholder="例：12/5 雨天貼文"></label>
+    <div class="adm-actions"><button type="submit" class="btn" id="lkAdd">產生短連結</button></div>
+    <p class="small" id="lkOut" role="status"></p>
+  </form>
+  <h2 class="ptitle">已建立的短連結</h2>
+  <div class="adm-wrap" id="lkList"></div>
 </section>
 
 <section data-panel="log" hidden>

@@ -45,6 +45,11 @@ export async function init(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
       address TEXT NOT NULL DEFAULT '', capacity INTEGER, fee TEXT CHECK (fee IN ('yes', 'no')),
       note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    // Short links made on the admin page: /s/<code> -> a park (or home) with UTM attached (functions/s/[code].js).
+    db.prepare(`CREATE TABLE IF NOT EXISTS short_links (
+      code TEXT PRIMARY KEY, park_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL, medium TEXT NOT NULL DEFAULT '',
+      campaign TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', clicks INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT NOT NULL, created_at TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS admin_log (
       at TEXT NOT NULL, email TEXT NOT NULL, park_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`),
   ]);

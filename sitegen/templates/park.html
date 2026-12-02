@@ -7,14 +7,16 @@
 {% block canonical %}{{ site_url }}/parks/{{ p.id }}/{% endblock %}
 {% block head %}
 {# A shared link opens the map with this park's card, which shows the nearby toilet, shop and parking at
-   a glance: ?open=map, and also a bare /parks/<id>/ opened from outside with no referrer (links shared
+   a glance: ?open=map or a UTM-tagged link (a post on Threads, Instagram...), and also a bare /parks/<id>/ opened from outside with no referrer (links shared
    before ?open=map existed, from LINE, Messages, a bookmark). Coming from this site (詳情) or from a
    search result keeps this page, and so do search engines' crawlers, which index it. #}
 <script>(function () {
   var q = location.search, ua = navigator.userAgent;
   if (/(^|[?&])view=detail(&|$)/.test(q)) return;
-  var shared = /(^|[?&])open=map(&|$)/.test(q) || (!document.referrer && !/bot|crawl|spider|slurp|lighthouse/i.test(ua));
-  if (shared) location.replace("{{ root }}#17/{{ p.location.lat }}/{{ p.location.lng }}/park={{ p.id }}");
+  var shared = /(^|[?&])(open=map|utm_source=)/.test(q) || (!document.referrer && !/bot|crawl|spider|slurp|lighthouse/i.test(ua));
+  // Keep the query (utm_source, utm_campaign...) so the visit is still attributed on the map.
+  var keep = q.replace(/^\?/, "").split("&").filter(function (kv) { return kv && !/^(open|view)=/.test(kv); }).join("&");
+  if (shared) location.replace("{{ root }}" + (keep ? "?" + keep : "") + "#17/{{ p.location.lat }}/{{ p.location.lng }}/park={{ p.id }}");
 })();</script>
 <link rel="alternate" type="application/json" href="{{ site_url }}/api/parks/{{ p.id }}.json">
 <script type="application/ld+json">{{ ld | tojson_ld | safe }}</script>
@@ -33,7 +35,7 @@
     <a class="pbtn primary" data-nav="{{ p.id }}" href="{{ p.directions_url }}" target="_blank" rel="noopener">導航</a>
     <a class="pbtn" href="{{ p.google_maps_url }}" target="_blank" rel="noopener" title="Google 地圖上的評論">評論{{ icon("external") }}</a>
     <button type="button" class="pbtn fav" data-fav="{{ p.id }}" data-name="{{ p.name }}" data-on="已儲存" data-off="儲存" aria-pressed="false" title="儲存這座公園">{{ icon("star", "off") }}{{ icon("star-on", "on") }}<span class="fav-label">儲存</span></button>
-    <button type="button" class="pbtn" id="shareLink" data-url="{{ site_url }}/parks/{{ p.id }}/?open=map">分享</button>
+    <button type="button" class="pbtn" id="shareLink" data-url="{{ site_url }}/parks/{{ p.id }}/?open=map&amp;utm_source=share&amp;utm_medium=social&amp;utm_campaign=park_share">分享</button>
   </div>
   <p class="small muted mt-6" id="copyStatus" role="status" aria-live="polite"></p>
   {% set admin_no = p.admin and p.admin.verdict == "no" %}
@@ -126,7 +128,7 @@
 
 {# 3b. Parents report whether there is a playground (our D1 store + an optional public OSM note) #}
 <section class="pcard" id="report" data-park="{{ p.id }}" data-lat="{{ p.location.lat }}" data-lng="{{ p.location.lng }}"
-         data-name="{{ p.name }}" data-url="{{ site_url }}/parks/{{ p.id }}/?open=map" data-sitekey="{{ TURNSTILE_SITE_KEY }}">
+         data-name="{{ p.name }}" data-url="{{ site_url }}/parks/{{ p.id }}/" data-sitekey="{{ TURNSTILE_SITE_KEY }}">
   <h2 class="ptitle">這裡有遊戲場嗎？</h2>
   <p class="small mb-10" id="reportTally">{% if p.kind == "park" %}地圖上還沒標出這裡的遊具。去過的話，可以回報給其他家長參考。{% else %}遊戲場拆了或找不到？也可以告訴我們。{% endif %}</p>
   {% if TURNSTILE_SITE_KEY %}

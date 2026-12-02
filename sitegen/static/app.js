@@ -1492,9 +1492,10 @@
     if (!f) return;
     var p = f.properties, url = new URL(parkHref(p.id), location.href).href;
     if (window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: p.id });
-    var text = p.name + "：" + (p.share || "");
-    if (navigator.share) navigator.share({ title: p.name + "（" + p.district + "）幾點去不曬？", text: text, url: url }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
+    // Only the link: with text as well, the share sheet's 複製 copies both, which is a broken address once
+    // pasted into an address bar. The link preview (the park page's og: tags) carries the description.
+    if (navigator.share) navigator.share({ title: p.name + "（" + p.district + "）幾點去不曬？", url: url }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
   });
 
   // ------------------------------------------------------------ 已儲存

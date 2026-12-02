@@ -5,7 +5,7 @@
   document.dispatchEvent(new CustomEvent("shadehop:favs"));  // show the saved star state
 
   // Opening a park page is a park_open, same as opening its card on the map.
-  var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[nwro][0-9]+)\//) || [])[1];
+  var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)\//) || [])[1];
   if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId });
 
   // ------------------------------------------------------------- share
@@ -39,9 +39,11 @@
     shareBtn.addEventListener("click", function () {
       if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: parkId });
       var url = shareBtn.dataset.url;
-      // Phones: the system share sheet (LINE, Messages...); elsewhere copy the link.
+      // Phones: the system share sheet (LINE, Messages...); elsewhere copy the link. Only the link is
+      // shared: with text as well, the sheet's 複製 copies text and link together, and pasted into an
+      // address bar that is a broken address. The link preview (og: tags) already carries the text.
       if (navigator.share) {
-        navigator.share({ title: document.title, text: shareBtn.dataset.text, url: url }).catch(function () { /* cancelled */ });
+        navigator.share({ title: document.title, url: url }).catch(function () { /* cancelled */ });
       } else {
         copy(url);
       }

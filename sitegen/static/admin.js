@@ -35,6 +35,7 @@
     if (tab === "stats" && !loaded.stats) { loaded.stats = true; loadStats(); }
     if (tab === "log") loadOverrides().then(renderLog);
     if (tab === "options") loadOptions();
+    if (tab === "parking") loadParking();
   }
   document.querySelectorAll("[role=tab]").forEach(function (b) {
     b.addEventListener("click", function () { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
@@ -247,7 +248,7 @@
   $("#days").addEventListener("change", loadStats);
 
   /* ---------- edit log ---------- */
-  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項" };
+  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項", parking_add: "新增停車場", parking_delete: "刪除停車場" };
   function renderLog(j) {
     $("#logOut").innerHTML = j.log.length ? '<table class="adm-tbl"><thead><tr><th>時間</th><th>誰</th><th>公園</th><th>動作</th><th>內容</th></tr></thead><tbody>' +
       j.log.map(function (l) {
@@ -255,6 +256,9 @@
         try { d = JSON.parse(l.detail || "{}"); } catch (e) {}
         if (l.action === "equipment_options") {
           return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc((d.after || []).join("、")) + "</td></tr>";
+        }
+        if (l.action === "parking_add" || l.action === "parking_delete") {
+          return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc(d.name || "") + "</td></tr>";
         }
         var detail = l.action === "set" ? [d.verdict === "yes" ? "確定有" : d.verdict === "no" ? "確定沒有" : "", d.equipment ? "遊具：" + d.equipment.join("、") : "", d.note ? "備註：" + d.note : ""].filter(Boolean).join("；") : "";
         return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + '</td><td><a href="#park=' + esc(l.park_id) + '" data-open="' + esc(l.park_id) + '">' +
@@ -330,6 +334,33 @@
   });
   window.addEventListener("beforeunload", function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
 
+  /* ---------- parking lots OSM lacks ---------- */
+  function loadParking() {
+    api("parking").then(function (j) {
+      $("#pkList").innerHTML = j.lots.length ? '<table class="adm-tbl"><thead><tr><th>名稱</th><th>座標</th><th>車位</th><th>收費</th><th>新增</th><th></th></tr></thead><tbody>' +
+        j.lots.map(function (l) {
+          return "<tr><td>" + esc(l.name) + '<div class="small muted">' + esc(l.address) + "</div></td><td class=\"num\">" + l.lat + ", " + l.lng + "</td><td>" +
+            (l.capacity == null ? "–" : l.capacity) + "</td><td>" + (l.fee === "yes" ? "收費" : l.fee === "no" ? "免費" : "–") + "</td><td>" + esc(when(l.created_at)) +
+            '</td><td><button type="button" class="btn warn" data-pkdel="' + l.id + '" data-name="' + esc(l.name) + '">刪除</button></td></tr>';
+        }).join("") + "</tbody></table>" : '<p class="small muted">還沒有。</p>';
+    }).catch(function (e) { msg(e.message, true); });
+  }
+  $("#pkList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pkdel]");
+    if (!b || !confirm("刪除「" + b.dataset.name + "」？")) return;
+    api("parking", "DELETE", { id: +b.dataset.pkdel }).then(function () { msg("已刪除。"); loadParking(); }).catch(function (er) { msg(er.message, true); });
+  });
+  $("#pkForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var m = $("#pkCoord").value.match(/(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)/);
+    if (!m) { msg("座標格式不對，請貼「緯度, 經度」，例如 24.9369602, 121.1889212", true); return; }
+    $("#pkAdd").disabled = true; msg("儲存中…");
+    api("parking", "POST", { name: $("#pkName").value, lat: +m[1], lng: +m[2], address: $("#pkAddr").value, capacity: $("#pkCap").value,
+      fee: $("#pkFee").value || null, note: $("#pkNote").value }).then(function () {
+      $("#pkForm").reset(); msg("已新增。下一次資料更新後會出現在附近的公園。"); loadParking();
+    }).catch(function (er) { msg(er.message, true); }).then(function () { $("#pkAdd").disabled = false; });
+  });
+
   /* ---------- start ---------- */
   msg("讀取中…");
   Promise.all([
@@ -344,6 +375,6 @@
     msg("");
     var h = location.hash.slice(1);
     if (h.indexOf("park=") === 0) open(h.slice(5));
-    else if (["reports", "options", "stats", "log"].indexOf(h) >= 0) show(h);
+    else if (["reports", "options", "parking", "stats", "log"].indexOf(h) >= 0) show(h);
   }).catch(function (e) { msg(e.message, true); });
 })();

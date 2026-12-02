@@ -5,6 +5,7 @@
 - **遊具**：搜尋公園，設定「確定有／確定沒有遊戲場」，以及用一份遊具清單取代地圖資料的遊具，另外可以寫內部備註。
 - **家長回報**：查看最近的回報，隱藏錯誤的回報（被隱藏的不計入票數）。
 - **回報選項**：家長回報表單「看到哪些遊具？」的選項，可以新增、改名、排序、隱藏。存在 D1 的 `equipment_options` 表，公園頁透過 `/api/equipment` 讀取（快取 5 分鐘，存檔時會清掉）。改名或刪除不會影響以前的回報。
+- **停車場**：補上 OpenStreetMap 還沒標示的停車場（名稱、座標必填，地址、車位數、收費選填）。存在 D1 的 `admin_parking` 表；`python -m sitegen.pull_admin`（`Refresh data` 工作流程在有 Cloudflare 金鑰時也會自動執行）把它寫進 `data/raw/admin_parking.json`，`pipeline.build_data` 再配給附近的公園。所以新增後要等下一次資料更新（每週一，或手動執行 Refresh data）才會出現在公園頁。OSM 之後在 30 m 內補上同一座，會自動改用 OSM。
 - **使用統計**：原本 `/stats/` 的內容。舊網址會轉到 `/admin/#stats`，不用再輸入 STATS_TOKEN。
 - **修改紀錄**：誰在什麼時候改了哪座公園。
 

@@ -62,6 +62,7 @@
   <button role="tab" data-tab="parks" aria-selected="true">遊具</button>
   <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
   <button role="tab" data-tab="options" aria-selected="false">回報選項</button>
+  <button role="tab" data-tab="parking" aria-selected="false">停車場</button>
   <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
   <button role="tab" data-tab="log" aria-selected="false">修改紀錄</button>
 </div>
@@ -134,6 +135,21 @@
     <button type="button" class="btn" id="optSave" disabled>儲存</button>
     <button type="button" class="btn ghost" id="optReset" disabled>放棄修改</button>
   </div>
+</section>
+
+<section data-panel="parking" hidden>
+  <p class="small muted">補上 OpenStreetMap 還沒標示的停車場。在 Google 地圖長按停車場的位置，會顯示「緯度, 經度」，整串貼進座標欄即可。新增後，會在下一次資料更新（每週一，或手動執行 Refresh data）配給附近的公園；OSM 之後補上同一座（30 公尺內）會自動改用 OSM。</p>
+  <form id="pkForm" class="pcard" autocomplete="off">
+    <label class="small">名稱<input type="text" id="pkName" maxlength="60" required placeholder="例：i停佳 CAR HOME 平鎮運動公園停車場"></label>
+    <label class="small">座標（緯度, 經度）<input type="text" id="pkCoord" required placeholder="24.9369602, 121.1889212"></label>
+    <label class="small">地址<input type="text" id="pkAddr" maxlength="120" placeholder="選填"></label>
+    <label class="small">汽車車位數<input type="number" id="pkCap" min="0" max="100000" placeholder="選填"></label>
+    <label class="small">收費<select id="pkFee"><option value="">不確定</option><option value="yes">收費</option><option value="no">免費</option></select></label>
+    <label class="small">備註（只有管理員看得到）<input type="text" id="pkNote" maxlength="500"></label>
+    <div class="adm-actions"><button type="submit" class="btn" id="pkAdd">新增停車場</button></div>
+  </form>
+  <h2 class="ptitle">已新增的停車場</h2>
+  <div class="adm-wrap" id="pkList"></div>
 </section>
 
 <section data-panel="log" hidden>

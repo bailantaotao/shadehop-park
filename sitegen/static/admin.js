@@ -36,6 +36,7 @@
     if (tab === "log") loadOverrides().then(renderLog);
     if (tab === "options") loadOptions();
     if (tab === "parking") loadParking();
+    if (tab === "links") loadLinks();
   }
   document.querySelectorAll("[role=tab]").forEach(function (b) {
     b.addEventListener("click", function () { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
@@ -264,7 +265,7 @@
   $("#days").addEventListener("change", loadStats);
 
   /* ---------- edit log ---------- */
-  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項", parking_add: "新增停車場", parking_delete: "刪除停車場" };
+  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項", parking_add: "新增停車場", parking_delete: "刪除停車場", link_add: "新增短連結", link_delete: "刪除短連結" };
   function renderLog(j) {
     $("#logOut").innerHTML = j.log.length ? '<table class="adm-tbl"><thead><tr><th>時間</th><th>誰</th><th>公園</th><th>動作</th><th>內容</th></tr></thead><tbody>' +
       j.log.map(function (l) {
@@ -275,6 +276,10 @@
         }
         if (l.action === "parking_add" || l.action === "parking_delete") {
           return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc(d.name || "") + "</td></tr>";
+        }
+        if (l.action === "link_add" || l.action === "link_delete") {
+          return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>" + esc(p ? p[1] : l.park_id ? l.park_id : "首頁") + "</td><td>" + esc(ACTION[l.action]) +
+            "</td><td>/s/" + esc(d.code || "") + "　" + esc([d.source, d.campaign].filter(Boolean).join("／")) + "</td></tr>";
         }
         var detail = l.action === "set" ? [d.verdict === "yes" ? "確定有" : d.verdict === "no" ? "確定沒有" : "", d.equipment ? "遊具：" + d.equipment.join("、") : "", d.note ? "備註：" + d.note : ""].filter(Boolean).join("；") : "";
         return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + '</td><td><a href="#park=' + esc(l.park_id) + '" data-open="' + esc(l.park_id) + '">' +
@@ -377,6 +382,63 @@
     }).catch(function (er) { msg(er.message, true); }).then(function () { $("#pkAdd").disabled = false; });
   });
 
+  /* ---------- short links for social posts ---------- */
+  var SITE = location.origin;
+  function shortUrl(code) { return SITE + "/s/" + code; }
+  function parkLabel(p) { return p[1] + "（" + p[3] + (p[2] !== p[3] ? p[2] : "") + "）· " + p[0]; }
+  // What was typed in the park field: "", a park picked from the list, a bare code, or a park URL.
+  function pickPark(v) {
+    v = String(v || "").trim();
+    if (!v) return "";
+    var m = v.match(/([a-z]{2,4}-[a-z][0-9a-f]+)\s*\/?\s*(?:[?#].*)?$/) || v.match(/\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)/);
+    if (m && byId[m[1]]) return m[1];
+    var hits = parks.filter(function (p) { return p[1] === v; });
+    return hits.length === 1 ? hits[0][0] : null;
+  }
+  function fillParkList() {
+    if ($("#lkParks").childElementCount) return;
+    $("#lkParks").innerHTML = parks.map(function (p) { return '<option value="' + esc(parkLabel(p)) + '">'; }).join("");
+  }
+  function copyText(t, b) {
+    var done = function () { if (b) { var o = b.textContent; b.textContent = "已複製"; setTimeout(function () { b.textContent = o; }, 1500); } };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { prompt("複製這個網址：", t); });
+    else prompt("複製這個網址：", t);
+  }
+  function loadLinks() {
+    fillParkList();
+    api("links").then(function (j) {
+      $("#lkList").innerHTML = j.links.length ? '<table class="adm-tbl"><thead><tr><th>短網址</th><th>連到</th><th>來源／活動</th><th class="num">點擊</th><th>建立</th><th></th></tr></thead><tbody>' +
+        j.links.map(function (l) {
+          var p = byId[l.park_id], u = shortUrl(l.code);
+          return '<tr><td><a href="' + esc(u) + '" target="_blank" rel="noopener">/s/' + esc(l.code) + '</a> <button type="button" class="btn ghost" data-lkcopy="' + esc(u) + '">複製</button>' +
+            (l.note ? '<div class="small muted">' + esc(l.note) + "</div>" : "") + "</td><td>" +
+            (l.park_id ? '<a href="' + root + "parks/" + esc(l.park_id) + '/?view=detail" target="_blank" rel="noopener">' + esc(p ? p[1] : l.park_id) + "</a>" : "首頁") +
+            "</td><td>" + esc(l.source) + '<span class="muted">／' + esc(l.campaign || "–") + (l.medium && l.medium !== "social" ? "・" + esc(l.medium) : "") + "</span></td>" +
+            '<td class="num">' + l.clicks + "</td><td>" + esc(when(l.created_at)) + "<div class=\"small muted\">" + esc(l.created_by) + "</div></td>" +
+            '<td><button type="button" class="btn warn" data-lkdel="' + esc(l.code) + '">刪除</button></td></tr>';
+        }).join("") + "</tbody></table>" : '<p class="small muted">還沒有。</p>';
+    }).catch(function (e) { msg(e.message, true); });
+  }
+  $("#lkList").addEventListener("click", function (e) {
+    var c = e.target.closest("[data-lkcopy]");
+    if (c) { copyText(c.dataset.lkcopy, c); return; }
+    var b = e.target.closest("[data-lkdel]");
+    if (!b || !confirm("刪除 /s/" + b.dataset.lkdel + "？已經貼出去的這條連結會改成連到首頁。")) return;
+    api("links", "DELETE", { code: b.dataset.lkdel }).then(function () { msg("已刪除。"); loadLinks(); }).catch(function (er) { msg(er.message, true); });
+  });
+  $("#lkOut").addEventListener("click", function (e) { var c = e.target.closest("[data-lkcopy]"); if (c) copyText(c.dataset.lkcopy, c); });
+  $("#lkForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var id = pickPark($("#lkPark").value);
+    if (id === null) { msg("找不到這座公園，請從清單選，或貼公園頁網址。", true); return; }
+    $("#lkAdd").disabled = true; msg("產生中…");
+    api("links", "POST", { park_id: id, source: $("#lkSource").value, campaign: $("#lkCampaign").value, medium: $("#lkMedium").value, note: $("#lkNote").value }).then(function (j) {
+      var u = shortUrl(j.code);
+      $("#lkOut").innerHTML = '短連結：<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(u) + '</b></a> <button type="button" class="btn ghost" data-lkcopy="' + esc(u) + '">複製</button>';
+      msg(""); $("#lkNote").value = ""; loadLinks();
+    }).catch(function (er) { msg(er.message, true); }).then(function () { $("#lkAdd").disabled = false; });
+  });
+
   /* ---------- start ---------- */
   msg("讀取中…");
   Promise.all([
@@ -391,6 +453,6 @@
     msg("");
     var h = location.hash.slice(1);
     if (h.indexOf("park=") === 0) open(h.slice(5));
-    else if (["reports", "options", "parking", "stats", "log"].indexOf(h) >= 0) show(h);
+    else if (["reports", "options", "parking", "links", "stats", "log"].indexOf(h) >= 0) show(h);
   }).catch(function (e) { msg(e.message, true); });
 })();

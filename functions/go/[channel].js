@@ -58,7 +58,7 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function record(env, request, source, campaign) {
+export async function record(env, request, source, campaign) {
   const db = env.ANALYTICS || env.REPORTS;
   if (!db || !env.REPORT_SALT) return;
   await init(db);

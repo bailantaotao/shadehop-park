@@ -4,7 +4,8 @@
     python -m pipeline.manual_parking     # update data/parks/*.json, region maps and CSV in place
 
 The lots come from data/raw/manual_parking.json (kept in git) and data/raw/admin_parking.json
-(the admin page). build_data merges the same lists while building; this step exists because a full
+(the admin page). Lots added on the admin page already show on the site without this step: the map
+and park pages merge GET /api/parking as they load (sitegen/static/lots.js); this bakes them in. build_data merges the same lists while building; this step exists because a full
 build needs the raw OSM extracts and recomputes shade, which is far too slow just to add one lot.
 
 Distances here are straight lines from the park's point to the lot, while build_data measures from

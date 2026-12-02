@@ -143,7 +143,7 @@
 </section>
 
 <section data-panel="parking" hidden>
-  <p class="small muted">補上 OpenStreetMap 還沒標示的停車場。在 Google 地圖長按停車場的位置，會顯示「緯度, 經度」，整串貼進座標欄即可。新增後，要在下一次更新資料時（<code>python -m sitegen.pull_admin</code> 再 <code>python -m pipeline.manual_parking</code>，不必重算遮陰）才會配給附近的公園；OSM 之後補上同一座（30 公尺內）會自動改用 OSM。</p>
+  <p class="small muted">補上 OpenStreetMap 還沒標示的停車場。在 Google 地圖長按停車場的位置，會顯示「緯度, 經度」，整串貼進座標欄即可。新增後幾分鐘內就會自動出現在 800 公尺內的公園（地圖卡片與公園頁），不用重新部署；公園原本就列的停車場 30 公尺內的不會重複顯示。</p>
   <form id="pkForm" class="pcard" autocomplete="off">
     <label class="small">名稱<input type="text" id="pkName" maxlength="60" required placeholder="例：i停佳 CAR HOME 平鎮運動公園停車場"></label>
     <label class="small">座標（緯度, 經度）<input type="text" id="pkCoord" required placeholder="24.9369602, 121.1889212"></label>

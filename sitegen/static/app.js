@@ -734,6 +734,20 @@
     if (!parkCache[id]) parkCache[id] = fetch("api/parks/" + encodeURIComponent(id) + ".json").then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
+    }).then(function (d) {
+      if (!window.ShadeHopLots || !d.location) return d;
+      return window.ShadeHopLots.ready("").then(function (lots) {
+        // Lots added on the admin page since the data was built go in by distance, ahead of nameless ones.
+        var list = (d.parking || []).slice().sort(function (a, b) { return a.display_rank - b.display_rank; });
+        window.ShadeHopLots.near(lots, d.location, list).forEach(function (lot) {
+          var i = 0;
+          while (i < list.length && !window.ShadeHopLots.goesBefore(lot, list[i])) i++;
+          list.splice(i, 0, lot);
+        });
+        list.forEach(function (q, i) { q.display_rank = i; });
+        d.parking = list;
+        return d;
+      });
     }).catch(function (e) { delete parkCache[id]; throw e; });
     return parkCache[id];
   }
@@ -1440,6 +1454,30 @@
   });
 
   // ------------------------------------------------------- regions & view
+  // Car parks added on the admin page (static/lots.js) count as a park's nearest lot when they are
+  // closer than the one the data names, or it has no name - the same order the park's list uses.
+  var adminLots = null;
+  function addLots(features) {
+    if (!adminLots || !adminLots.length) return;
+    features.forEach(function (f) {
+      var p = f.properties, c = f.geometry && f.geometry.coordinates;
+      if (!c || f.geometry.type !== "Point" || p.parking_lot_added) return;
+      var lot = window.ShadeHopLots.near(adminLots, { lat: c[1], lng: c[0] }, [])[0];
+      if (!lot) return;
+      var cur = { distance_m: p.parking_display_m == null ? Infinity : p.parking_display_m, display_name: p.parking_display_name };
+      if (!window.ShadeHopLots.goesBefore(lot, cur)) return;
+      p.parking_display_m = lot.distance_m;
+      p.parking_display_name = lot.name;
+      p.parking_lot_added = true;
+    });
+  }
+  if (window.ShadeHopLots) window.ShadeHopLots.ready("").then(function (lots) {
+    adminLots = lots;
+    if (!lots.length || !state.features.length) return;
+    addLots(state.features);
+    render();
+  });
+
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function regionBounds(r) { return L.latLngBounds([r.bbox[1], r.bbox[0]], [r.bbox[3], r.bbox[2]]); }
@@ -1450,6 +1488,7 @@
       if (state.loaded[r.id] || !map.getBounds().pad(0.2).intersects(regionBounds(r))) return;
       state.loaded[r.id] = true;
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
+        addLots(gj.features);
         state.features = state.features.concat(gj.features);
         render();
         openPending();
@@ -1464,6 +1503,7 @@
       if (state.loaded[r.id]) return;
       state.loaded[r.id] = true;
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
+        addLots(gj.features);
         state.features = state.features.concat(gj.features);
         render();
         openPending();

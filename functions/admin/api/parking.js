@@ -4,10 +4,12 @@
    POST   /admin/api/parking   {"name", "lat", "lng", "address", "capacity", "fee": "yes"|"no"|null, "note"}
    DELETE /admin/api/parking   {"id"}
 
-   They reach park pages at the next data refresh: `python -m sitegen.pull_admin` (also run by the
-   Refresh data workflow) copies them to data/raw/admin_parking.json and pipeline.build_data matches
-   them to the parks nearby. A lot OSM later maps within 30 m is dropped automatically. */
+   They show on the site within minutes: GET /api/parking (functions/api/parking.js) lists them and
+   the map and park pages merge them into the parks within 800 m (static/lots.js). A full data build
+   also bakes them in (`python -m sitegen.pull_admin` copies them to data/raw/admin_parking.json).
+   A lot within 30 m of one a park already lists is not shown twice. */
 import { init } from "../../api/reports.js";
+import { parkingKey } from "../../api/parking.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8" },
@@ -45,6 +47,7 @@ export async function onRequestPost({ request, env, data }) {
   const r = await db.prepare(`INSERT INTO admin_parking (name, lat, lng, address, capacity, fee, note, created_by, created_at)
                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(name, lat, lng, address, cap, fee, note, data.admin, now).run();
   await log(db, data.admin, "parking_add", { name, lat, lng, address, capacity: cap, fee });
+  await caches.default.delete(parkingKey(request));
   return json({ ok: true, id: r.meta.last_row_id });
 }
 
@@ -59,5 +62,6 @@ export async function onRequestDelete({ request, env, data }) {
   if (!row) return json({ error: "找不到這筆停車場" }, 404);
   await db.prepare("DELETE FROM admin_parking WHERE id = ?").bind(id).run();
   await log(db, data.admin, "parking_delete", { id, name: row.name });
+  await caches.default.delete(parkingKey(request));
   return json({ ok: true });
 }

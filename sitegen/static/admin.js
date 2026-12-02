@@ -216,12 +216,19 @@
       "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
   function renderStats(d) {
-    var byDay = {}, bySource = {};
+    var byDay = {}, byUtm = {};
     d.daily_counts.forEach(function (r) {
-      var day = byDay[r.day] || (byDay[r.day] = {});
-      var c = day[r.event] || (day[r.event] = { total: 0, visitors: 0 });
-      c.total += r.total; c.visitors += r.visitors;
-      if (r.event === "landing") { var s = r.source || "（直接／未標記）"; bySource[s] = (bySource[s] || 0) + r.total; }
+      if (r.event !== "go_click") {
+        var day = byDay[r.day] || (byDay[r.day] = {});
+        var c = day[r.event] || (day[r.event] = { total: 0, visitors: 0 });
+        c.total += r.total; c.visitors += r.visitors;
+      }
+      // Everything that arrived with a source (a UTM link, a /go/ link, another site), per source and campaign.
+      if (!r.source || r.source === "direct") return;
+      var k = r.source + "\u0000" + (r.campaign || "");
+      var u = byUtm[k] || (byUtm[k] = { source: r.source, campaign: r.campaign || "", ev: {} });
+      var e = u.ev[r.event] || (u.ev[r.event] = { total: 0, visitors: 0 });
+      e.total += r.total; e.visitors += r.visitors;
     });
     var days = Object.keys(byDay).sort().reverse();
     var html = '<section class="pcard"><h2 class="ptitle">每日事件（次數／不重複訪客）</h2>';
@@ -229,8 +236,17 @@
       return [esc(day)].concat(ORDER.map(function (e) { var c = byDay[day][e]; return c ? c.total + (e === "landing" ? " / " + c.visitors : "") : "–"; }));
     })) : "<p>這段期間沒有資料。</p>";
     html += "</section>";
-    var srcs = Object.keys(bySource).sort(function (a, b) { return bySource[b] - bySource[a]; });
-    if (srcs.length) html += '<section class="pcard"><h2 class="ptitle">進站來源</h2>' + table(["來源", "進站次數"], srcs.map(function (s) { return [esc(s), bySource[s]]; })) + "</section>";
+    var utm = Object.keys(byUtm).map(function (k) { return byUtm[k]; });
+    var weight = function (u) { var l = u.ev.landing, g = u.ev.go_click; return (l ? l.total : 0) + (g ? g.total : 0); };
+    utm.sort(function (a, b) { return weight(b) - weight(a) || a.source.localeCompare(b.source); });
+    var UTM_COLS = ["go_click", "landing", "park_open", "navigate_click", "fav_add", "share_click"];
+    var cell = function (u, e) { var c = u.ev[e]; return c ? c.total + (e === "landing" || e === "go_click" ? " / " + c.visitors : "") : "–"; };
+    html += '<section class="pcard"><h2 class="ptitle">來源與活動（UTM）</h2>' + (utm.length ?
+      table(["來源／活動"].concat(UTM_COLS.map(function (e) { return e === "go_click" ? "連結點擊" : NAMES[e]; })), utm.map(function (u) {
+        return [esc(u.source) + '<span class="muted">／' + esc(u.campaign || "–") + "</span>"].concat(UTM_COLS.map(function (e) { return cell(u, e); }));
+      }))
+      : "<p>這段期間沒有帶來源的造訪。</p>") +
+      '<p class="small muted">「連結點擊」是 /go/ 連結在伺服器記到的點擊；進站與連結點擊顯示「次數 / 不重複訪客」。之後的開公園、導航等，是同一次瀏覽帶著這個來源發生的。站內分享按鈕的連結記為 share／park_share；從其他網站點進來、沒帶 UTM 的，來源是那個網站的網域。</p></section>';
     var tp = d.top_navigate_parks_7d || [];
     html += '<section class="pcard"><h2 class="ptitle">近 7 天最常被導航的公園</h2>' + (tp.length ?
       table(["公園", "點擊"], tp.map(function (p) {

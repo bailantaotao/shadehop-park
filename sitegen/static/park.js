@@ -306,3 +306,42 @@
     });
   });
 })();
+
+/* Car parks added on the admin page since this page was built: put the ones nearby into the list. */
+(function () {
+  "use strict";
+  var list = document.getElementById("parkingList"), box = document.getElementById("report"), L = window.ShadeHopLots;
+  if (!list || !box || !L) return;
+  var here = { lat: +box.dataset.lat, lng: +box.dataset.lng }, area = list.dataset.area || "";
+  var manifest = document.querySelector('link[rel="manifest"]');
+  var root = manifest ? manifest.getAttribute("href").replace("manifest.webmanifest", "") : "/";
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  L.ready(root).then(function (lots) {
+    var rows = [].slice.call(list.querySelectorAll("li[data-lot]"));
+    var have = rows.map(function (li) {
+      return { li: li, distance_m: +li.dataset.m, display_name: li.hasAttribute("data-named") ? "x" : "",
+        location: { lat: +li.dataset.lat, lng: +li.dataset.lng } };
+    });
+    var add = L.near(lots, here, have);
+    if (!add.length) return;
+    var pico = (list.querySelector(".pico") || {}).outerHTML || "";
+    add.forEach(function (lot) {
+      var ll = lot.location.lat + "," + lot.location.lng;
+      var href = "https://maps.google.com/maps?q=" + encodeURIComponent(lot.name + " " + area) + "&ll=" + ll + "&sll=" + ll + "&z=18";
+      var li = document.createElement("li");
+      li.setAttribute("data-lot", ""); li.setAttribute("data-named", "");
+      li.dataset.m = lot.distance_m; li.dataset.lat = lot.location.lat; li.dataset.lng = lot.location.lng;
+      li.innerHTML = pico + '<span><a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(lot.name) + "</a> " +
+        lot.distance_m + "m・手動補充" + (lot.address ? "・" + esc(lot.address) : "") +
+        (lot.fee === "yes" ? "・收費" : lot.fee === "no" ? "・免費" : "") + (lot.capacity ? "・" + lot.capacity + " 格" : "") + "</span>";
+      var at = null;
+      for (var i = 0; i < have.length; i++) if (L.goesBefore(lot, have[i])) { at = have[i]; break; }
+      var item = { li: li, distance_m: lot.distance_m, display_name: lot.name, location: lot.location };
+      if (at) { list.insertBefore(li, at.li); have.splice(have.indexOf(at), 0, item); }
+      else { list.insertBefore(li, have.length ? have[have.length - 1].li.nextSibling : list.querySelector("[data-nolot]") || list.firstChild); have.push(item); }
+    });
+    var none = list.querySelector("[data-nolot]");
+    if (none) none.remove();
+    have.slice(3).forEach(function (q) { q.li.remove(); });  // the page lists three
+  });
+})();

@@ -6,9 +6,16 @@
 {% block og_image %}{{ og_image or site_url ~ "/static/og.png" }}{% endblock %}
 {% block canonical %}{{ site_url }}/parks/{{ p.id }}/{% endblock %}
 {% block head %}
-{# A shared link (?open=map) opens the map with this park's card, which shows the nearby toilet, shop and
-   parking at a glance. The page itself stays what link previews and search engines read. #}
-<script>if (/(^|[?&])open=map(&|$)/.test(location.search)) location.replace("{{ root }}#17/{{ p.location.lat }}/{{ p.location.lng }}/park={{ p.id }}");</script>
+{# A shared link opens the map with this park's card, which shows the nearby toilet, shop and parking at
+   a glance: ?open=map, and also a bare /parks/<id>/ opened from outside with no referrer (links shared
+   before ?open=map existed, from LINE, Messages, a bookmark). Coming from this site (詳情) or from a
+   search result keeps this page, and so do search engines' crawlers, which index it. #}
+<script>(function () {
+  var q = location.search, ua = navigator.userAgent;
+  if (/(^|[?&])view=detail(&|$)/.test(q)) return;
+  var shared = /(^|[?&])open=map(&|$)/.test(q) || (!document.referrer && !/bot|crawl|spider|slurp|lighthouse/i.test(ua));
+  if (shared) location.replace("{{ root }}#17/{{ p.location.lat }}/{{ p.location.lng }}/park={{ p.id }}");
+})();</script>
 <link rel="alternate" type="application/json" href="{{ site_url }}/api/parks/{{ p.id }}.json">
 <script type="application/ld+json">{{ ld | tojson_ld | safe }}</script>
 {% endblock %}

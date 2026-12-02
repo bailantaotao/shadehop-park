@@ -5,11 +5,11 @@
 {% block description %}這個網址沒有頁面。回到 {{ SITE_NAME }} 地圖找遮陽、下雨也能玩的兒童遊戲場。{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 {# A park link with something stuck to its end (the share text pasted along with it, a stray bracket)
-   still names the park: go to that park's page instead of stopping here. #}
+   still names the park: open that park on the map, as the shared link would have. #}
 <script>(function () {
   var p; try { p = decodeURI(location.pathname); } catch (e) { p = location.pathname; }
   var m = /^\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)(?=[^0-9a-z]|$)(.+)/.exec(p);
-  if (m && m[2] !== "/") location.replace("/parks/" + m[1] + "/");
+  if (m && m[2] !== "/") location.replace("/parks/" + m[1] + "/?open=map");
 })();</script>{% endblock %}
 {% block main %}
 <div class="park terms">

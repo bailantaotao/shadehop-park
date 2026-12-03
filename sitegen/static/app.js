@@ -187,13 +187,12 @@
     if (!best) return null;
     var lab = function (k) { var m = 360 + k * 30; return Math.floor(m / 60) + ":" + (m % 60 ? "30" : "00"); };
     var vals = row.slice(best.from, best.from + best.n);
-    return { start: lab(best.from), end: lab(best.from + best.n), start_slot: best.from,
+    return { start: lab(best.from), end: lab(best.from + best.n), start_slot: best.from, end_slot: best.from + best.n,
              mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
   }
 
   // For a 太曬 park: the nearest confirmed playground within 1.5 km that is shaded (or rain-proof) at
   // the selected time, and the first half-hour later today (08-17) when this park itself is shaded.
-  function slotOf(t) { var p = t.split(":"); return (Number(p[0]) * 60 + Number(p[1]) - 360) / 30; }  // "16:00" -> 20
   function sunnyAlternatives(f) {
     var alt = null, altD = 1500;
     state.features.forEach(function (g) {
@@ -208,7 +207,7 @@
     var out = "";
     var best = bestDaytime(row);
     // The answer band already offers the shadiest time; this line only for a different, earlier one.
-    if (later >= 0 && !(best && slotOf(best.start) === later)) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
+    if (later >= 0 && !(best && best.start_slot === later)) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
     if (alt) out += '<div class="pp-alt">' + I("trees") + '附近較陰涼：<button type="button" class="link" data-goto="' + esc(alt.properties.id) + '">' +
       esc(alt.properties.name) + "</button> " + Math.round(altD) + "m</div>";
     return out;
@@ -260,13 +259,23 @@
     var vd = verdict(v);
     var best = bestDaytime((p.timetable || {})[String(month())] || []);
     var places = nearTiles(p);
+    // Once today's shadiest time has really passed (or it is dark), what helps is tomorrow's, as on the park page.
+    var nowSlot = Math.floor((now.min - 360) / 30), dark = v === null || v === undefined, day = today ? "今天" : "這天";
+    if (today && state.slot >= 12 && (best ? nowSlot >= best.end_slot && state.slot >= best.end_slot : dark && nowSlot >= state.slot)) {
+      var tom = new Date(Date.UTC(now.y, now.m - 1, now.d + 1));
+      best = bestDaytime((p.timetable || {})[String(tom.getUTCMonth() + 1)] || []);
+      day = "明天";
+    }
+    var tonight = dark && day === "明天" && best;  // sun is down: say when to go instead
+    var answer = '<div class="pp-answer ' + (tonight ? "hi" : vd.cls) + '"><b>' + (tonight ? "明天 " + best.start + " 後去" : t + " " + vd.word) + "</b><span>" +
+      (tonight ? "現在已日落・" : dark ? "" : "遮陰 " + Math.round(v * 100) + "%・") + (tonight ? "" : day) +
+      (best ? "最陰涼 " + best.start + "–" + best.end +
+        (day !== "明天" && vd.cls === "lo" && best.start_slot > state.slot ? ' <button type="button" class="link" data-jump="' + best.start_slot + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
+      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + "</span></div>";
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
-      '<div class="pp-answer ' + vd.cls + '"><b>' + t + " " + vd.word + "</b><span>" + (v === null || v === undefined ? "" : "遮陰 " + Math.round(v * 100) + "%・") +
-      (today ? "今天" : "這天") + (best ? "最陰涼 " + best.start + "–" + best.end +
-        (vd.cls === "lo" && slotOf(best.start) > state.slot ? ' <button type="button" class="link" data-jump="' + slotOf(best.start) + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
-      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + "</span></div>" +
+      answer +
       rainLine(f) +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
@@ -1616,10 +1625,10 @@
         var cells = row.map(function (x, i) {
           return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
         }).join("");
-        var sub = g[0] === "hi" ? v.text : g[0] === "weak" ? v.text : v.word + "・" + nextGood(p);
-        return '<li class="saved-row">' + starHtml(v.cls, 26) +
-          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + "</b><small>" +
-          esc(p.district || "") + (p.district ? "・" : "") + esc(sub) + (p.rain === true ? "・下雨可玩" : "") +
+        var sub = g[0] === "weak" ? "" : g[0] === "hi" ? "遮陰 " + Math.round(shadeAt(f) * 100) + "%" : nextGood(p);
+        return '<li class="saved-row">' +
+          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small><span class="vword ' + v.cls + '">' + v.word + "</span>" +
+          esc([p.district, sub, p.rain === true ? "下雨可玩" : ""].filter(Boolean).join("・")) +
           '</small><span class="pstrip" role="img" aria-label="' +
           esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
           Favs.button(p.id) + "</li>";

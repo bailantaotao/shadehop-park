@@ -44,6 +44,7 @@
     {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
     {% if q.age %}<p class="wk-when wk-age">{{ q.age }}</p>{% endif %}
     <div data-rain data-city="{{ q.city }}" data-district="{{ q.district }}" hidden></div>
+    <p class="pp-rain org" data-air="{{ '竹苗' if '新竹' in q.city else '北部' }}" hidden></p>
     <ul class="wk-near">
       {% if q.toilet_m is not none %}<li>{{ icon("toilet") }} 廁所 {{ q.toilet_m }}m</li>{% endif %}
       {% if q.parking_m is not none %}<li>{{ icon("parking") }} 停車 {{ q.parking_m }}m</li>{% endif %}
@@ -85,6 +86,19 @@
       }).join("");
       if (!html) return;
       box.innerHTML = '<div class="wk-rain">' + html + '</div><p class="muted">' + box.dataset.district + "白天降雨機率・中央氣象署</p>";
+      box.hidden = false;
+    });
+  });
+  // Only when 環境部 forecasts unhealthy air (101 or more) for that day.
+  window.ShadeHopRain.air("{{ root }}").then(function (a) {
+    var bad = function (area, d) {
+      var date = new Date(t.getTime() + d[1] * 86400000).toISOString().slice(0, 10);
+      return ((a && a.forecast) || []).some(function (x) { return x.area === area && x.date === date && x.aqi > 100; });
+    };
+    document.querySelectorAll("[data-air]").forEach(function (box) {
+      var days = want.filter(function (d) { return bad(box.dataset.air, d); }).map(function (d) { return d[0]; });
+      if (!days.length) return;
+      box.textContent = days.join("、") + "空氣可能變差（" + box.dataset.air + "空品區預報・環境部）";
       box.hidden = false;
     });
   });

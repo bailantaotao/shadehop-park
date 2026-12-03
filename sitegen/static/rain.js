@@ -1,9 +1,12 @@
-/* Rain for the map card, park page and weekend page. 中央氣象署 data via our own /api/weather (one district,
+/* Rain and air quality for the map card, park page and weekend page. 中央氣象署 data via our own /api/weather (one district,
    3-hour chances) and /api/radar (next hour, northern Taiwan; the park's cell is picked here, in the browser).
    window.ShadeHopRain:
      district(root, city, district) -> Promise of the /api/weather answer, or null
      radar(root)                    -> Promise of the /api/radar answer, or null
-     line(weather, radar, at, date, name) -> {kind: "soon"|"may", text} or null: the one thing worth saying */
+     air(root)                      -> Promise of the /api/air answer (環境部), or null
+     airAt(air, at)                 -> the park's nearest station {name, aqi, time, km, word, kind} or null
+     line(weather, radar, at, date, name, air) -> {kind: "soon"|"may"|"org"|"red", text} or null: the one
+       line worth saying; bad air and rain are said together */
 (function () {
   "use strict";
   var MAY = 60, KEEP_MS = 10 * 60000, RADAR_MS = 3 * 60000, RADAR_OLD_MS = 45 * 60000, TZ = 8 * 3600000;
@@ -20,6 +23,7 @@
   function district(root, city, name) {
     return get((root || "") + "api/weather?city=" + encodeURIComponent(city) + "&district=" + encodeURIComponent(name), KEEP_MS);
   }
+  function air(root) { return get((root || "") + "api/air", KEEP_MS); }
   function radar(root) { return get((root || "") + "api/radar", RADAR_MS); }
 
   // The forecast slots of one Taipei date between 06:00 and 18:00: [{from, to, pop, end}].
@@ -42,15 +46,39 @@
     }
     return max;
   }
-  function line(w, r, at, date, name, now) {
+  // AQI bands of 環境部; from 101 the air is unhealthy for sensitive groups, children among them.
+  function airWord(aqi) { return aqi <= 50 ? "良好" : aqi <= 100 ? "普通" : aqi <= 150 ? "對敏感族群不健康" : aqi <= 200 ? "不健康" : aqi <= 300 ? "非常不健康" : "危害"; }
+  function km(a, b) {
+    var rad = Math.PI / 180, dy = (a.lat - b.lat) * 110.95, dx = (a.lng - b.lng) * 111.32 * Math.cos(a.lat * rad);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function airAt(a, at, now) {
     now = now || Date.now();
+    var best = null;
+    ((a && a.stations) || []).forEach(function (s) {
+      var age = now - Date.parse(s.time), d = km(at, s);
+      if (age > 3 * 3600000 || age < -3600000 || d > 15 || (best && d >= best.km)) return;
+      best = { name: s.name, aqi: s.aqi, time: s.time, km: d };
+    });
+    if (best) { best.word = airWord(best.aqi); best.kind = best.aqi > 150 ? "red" : best.aqi > 100 ? "org" : ""; }
+    return best;
+  }
+  function line(w, r, at, date, name, a, now) {
+    now = now || Date.now();
+    var rain = rainSay(w, r, at, date, name, now);
+    var q = date === new Date(now + TZ).toISOString().slice(0, 10) ? airAt(a, at, now) : null;
+    if (!q || !q.kind) return rain;
+    if (rain) return { kind: q.kind, text: "空氣" + (q.kind === "org" ? "差" : q.word) + "（AQI " + q.aqi + "），" + rain.also };
+    return { kind: q.kind, text: "空氣" + (q.kind === "org" ? "差，小孩建議少跑跳" : q.word) + "（AQI " + q.aqi + "）" };
+  }
+  function rainSay(w, r, at, date, name, now) {
     var today = new Date(now + TZ).toISOString().slice(0, 10);
-    if (date === today && radarMm(r, at, now) >= 1) return { kind: "soon", text: "雷達顯示 1 小時內可能下雨" };
+    if (date === today && radarMm(r, at, now) >= 1) return { kind: "soon", text: "雷達顯示 1 小時內可能下雨", also: "1 小時內也可能下雨" };
     var wet = day(w, date).filter(function (s) { return s.pop !== null && s.pop >= MAY && s.end > now; });
     if (!wet.length) return null;
     var first = wet[0], to = first.to, top = first.pop;
     for (var i = 1; i < wet.length && wet[i].from === to; i++) { to = wet[i].to; top = Math.max(top, wet[i].pop); }
-    return { kind: "may", text: first.from + "–" + to + " 點可能下雨（" + name + " " + top + "%）" };
+    return { kind: "may", text: first.from + "–" + to + " 點可能下雨（" + name + " " + top + "%）", also: first.from + "–" + to + " 點也可能下雨" };
   }
-  window.ShadeHopRain = { district: district, radar: radar, day: day, line: line, radarMm: radarMm, MAY: MAY };
+  window.ShadeHopRain = { district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, radarMm: radarMm, MAY: MAY };
 })();

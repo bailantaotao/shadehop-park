@@ -946,3 +946,13 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
   .pstrip { margin-left: 0; height: 9px; margin-top: 2px; }
   .plist-head h2 { font-size: 1.12rem; font-weight: 800; }
 }
+/* 已儲存 in the same voice. */
+.saved-grp { margin: 22px 16px 0; font-size: 1.2rem; font-weight: 800; letter-spacing: 0; color: var(--text); }
+.saved-grp.g-hi { color: var(--text); }
+.saved-grp span { font-size: 1rem; color: var(--muted); }
+.saved-row { padding: 14px 0; }
+.saved-go b { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.saved-go small { margin-top: 5px; font-size: .9rem; }
+.saved-go .pstrip { height: 12px; max-width: none; margin-top: 9px; }
+.saved-go .pstrip i { border-radius: 2px; }
+.saved-sub { font-size: .9rem; }

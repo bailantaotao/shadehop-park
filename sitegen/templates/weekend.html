@@ -8,12 +8,13 @@
 <style>
 .wk { max-width: 640px; margin: 0 auto; }
 .wk-head h1 { font-size: 1.6rem; line-height: 1.25; margin: 10px 0 4px; text-wrap: balance; }
-.wk-head p { margin: 0 0 16px; text-wrap: balance; }
+.wk-head p { margin: 0 0 16px; }
 .wk-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 0 0 18px; }
-.wk-pic { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; text-decoration: none; overflow: hidden;
-  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.wk-pic { position: relative; display: block; aspect-ratio: 16 / 9; text-decoration: none; overflow: hidden; color: #fff; background: var(--chip); }
 .wk-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wk-pic b { font-size: clamp(2rem, 10vw, 3.2rem); line-height: 1.1; padding: 0 16px; text-align: center; }
+.wk-pic::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(10, 30, 25, .82)); }
+.wk-pic b { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 10px; font-size: clamp(1.7rem, 8vw, 2.6rem); line-height: 1.15; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+.wk-pic small { position: absolute; z-index: 1; top: 10px; right: 10px; padding: 1px 8px; border-radius: 999px; font-size: .75rem; background: rgba(10, 30, 25, .6); }
 .wk-body { padding: 14px 16px 16px; }
 .wk-body h2 { font-size: 1.35rem; line-height: 1.3; margin: 0; }
 .wk-place { margin: 2px 0 10px; }
@@ -34,7 +35,7 @@
 </div>
 {% for q in weekend %}
 <article class="wk-card">
-  <a class="wk-pic" href="{{ root }}parks/{{ q.id }}/" aria-label="{{ q.name }}">{% if q.photo %}<img src="{{ root }}{{ asset(q.photo) }}" alt="{{ q.name }}" loading="lazy">{% else %}<b>{{ q.big }}</b>{% endif %}</a>
+  <a class="wk-pic" href="{{ root }}parks/{{ q.id }}/" aria-label="{{ q.name }}"><img src="{{ root }}{{ asset(q.photo or 'static/weekend/' ~ q.scene ~ '.svg') }}" alt="" width="800" height="450"{% if not loop.first %} loading="lazy"{% endif %}>{% if not q.photo %}<small>示意圖</small>{% endif %}<b>{{ q.big }}</b></a>
   <div class="wk-body">
     <h2>{{ q.hook }}</h2>
     <p class="wk-place muted"><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>

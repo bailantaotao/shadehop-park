@@ -349,14 +349,15 @@ def share_summary(p: dict, month: int) -> str:
 
 
 # The weekend page (/weekend/): five hand-picked parks, sold on what there is to do. Times and distances
-# come from the dataset. "big" fills the picture until static/weekend/<park id>.jpg exists.
+# come from the dataset. The picture is static/weekend/<park id>.jpg when there is one,
+# else the drawing static/weekend/<scene>.svg; "big" is written over it.
 WEEKEND_PICKS = [
-    {"id": "tp-w1051271067", "big": "46 公尺溜滑梯", "hook": "衝台北最長的溜滑梯",
+    {"id": "tp-w1051271067", "scene": "slide", "big": "46 公尺溜滑梯", "hook": "衝台北最長的溜滑梯",
      "heads_up": "附近沒有登記公廁和停車場，先上完廁所再出發。"},
-    {"id": "tp-w565106273", "big": "玩沙 + 盪鞦韆", "hook": "沙坑、鞦韆、磨石滑梯一次玩"},
-    {"id": "tp-w606065891", "big": "沙坑 + 攀爬", "hook": "爬上去、滑下來、再去挖沙"},
-    {"id": "tp-w401957180", "big": "磨石滑梯", "hook": "磨石滑梯加攀爬，放電一下午"},
-    {"id": "ty-n6075092238", "big": "橋下遊戲場", "hook": "下雨也不怕，橋下照樣玩"},
+    {"id": "tp-w565106273", "scene": "sand", "big": "玩沙 + 盪鞦韆", "hook": "沙坑、鞦韆、磨石滑梯一次玩"},
+    {"id": "tp-w606065891", "scene": "climb", "big": "沙坑 + 攀爬", "hook": "爬上去、滑下來、再去挖沙"},
+    {"id": "tp-w401957180", "scene": "terrazzo", "big": "磨石滑梯", "hook": "磨石滑梯加攀爬，放電一下午"},
+    {"id": "ty-n6075092238", "scene": "bridge", "big": "橋下遊戲場", "hook": "下雨也不怕，橋下照樣玩"},
 ]
 # Shown only from/until these dates (Taipei), by the page's own script.
 WEEKEND_EVENT = {"from": "2026-12-03", "until": "2026-12-06", "title": f"這週末上看 33 度，帶小孩去這 {len(WEEKEND_PICKS)} 座",

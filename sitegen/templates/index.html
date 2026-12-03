@@ -12,6 +12,7 @@
 <link rel="preload" href="{{ root }}static/vendor/maplibre-gl-5.24.0/maplibre-gl.js" as="script">
 <link rel="preload" href="{{ root }}static/vendor/maplibre-gl-leaflet-0.1.4/leaflet-maplibre-gl.js" as="script">
 <script type="application/ld+json">{{ dataset_ld | tojson_ld | safe }}</script>
+<style>.weekend-banner { margin: 0; border-radius: 0; }</style>
 {% endblock %}
 {% block nav_tabs %}
 <span class="nav-tabs" role="group" aria-label="地圖分頁">
@@ -36,6 +37,7 @@
     </button>
   </div>
 </div>
+<p class="banner weekend-banner"><a href="{{ root }}weekend/">週末精選：這週六日哪座公園最曬不到太陽 →</a></p>
 <div class="map-stage" id="mapStage">
   <div class="map-workspace">
 <div class="controls" aria-label="篩選">

@@ -1462,7 +1462,8 @@
     features.forEach(function (f) {
       var p = f.properties, c = f.geometry && f.geometry.coordinates;
       if (!c || f.geometry.type !== "Point" || p.parking_lot_added) return;
-      var lot = window.ShadeHopLots.near(adminLots, { lat: c[1], lng: c[0] }, [])[0];
+      var lot = window.ShadeHopLots.near(adminLots, { lat: c[1], lng: c[0] },
+        (p.parking_at || []).map(function (q) { return { location: { lat: q[0], lng: q[1] } }; }))[0];
       if (!lot) return;
       var cur = { distance_m: p.parking_display_m == null ? Infinity : p.parking_display_m, display_name: p.parking_display_name };
       if (!window.ShadeHopLots.goesBefore(lot, cur)) return;

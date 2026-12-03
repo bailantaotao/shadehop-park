@@ -257,7 +257,8 @@
 
   // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card and 已儲存). Only
   // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
-  function dayChart(row, bars, date, cur, district) {
+  // `waiting`: the forecast is on its way, so its row is kept free and the card does not grow when it arrives.
+  function dayChart(row, bars, date, cur, district, waiting) {
     var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
     var rain = bars.map(function (x) {
       var from = Math.max(6, x.from), to = Math.min(18, x.to);
@@ -265,7 +266,7 @@
     }).join("");
     return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
       esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
-      (rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
+      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
       '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
   }
   function rainDay(w, date) { return window.ShadeHopRain.day(w, date).filter(function (x) { return x.pop !== null; }); }
@@ -295,10 +296,10 @@
         (day !== "明天" && vd.cls === "lo" && best.start_slot > state.slot ? ' <button type="button" class="link" data-jump="' + best.start_slot + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
       (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + (phone.matches && !tom && airText ? "・" + airText : "") + "</span></div>";
     var date = tom ? tom.toISOString().slice(0, 10) : state.date;
-    var bars = got ? rainDay(got.w, date) : [];
+    var bars = got ? rainDay(got.w, date) : [], waiting = !!got && got.w === undefined;
     var chart = '<div class="pp-day' + (tom ? " tom" : "") + '"><p class="pp-cap"><b>' + (day === "這天" ? Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + " " : day) + "的遮陰" +
-      (bars.length ? "和" + esc(p.district) + "降雨" : "") + "</b>" + (airText && (tom || !phone.matches) ? "<span>" + airText + "</span>" : "") + "</p>" +
-      dayChart((p.timetable || {})[String(Number(date.slice(5, 7)))] || [], bars, date, tom ? -1 : state.slot, p.district) + "</div>";
+      (bars.length || waiting ? "和" + esc(p.district) + "降雨" : "") + "</b>" + (airText && (tom || !phone.matches) ? "<span>" + airText + "</span>" : "") + "</p>" +
+      dayChart((p.timetable || {})[String(Number(date.slice(5, 7)))] || [], bars, date, tom ? -1 : state.slot, p.district, waiting) + "</div>";
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +

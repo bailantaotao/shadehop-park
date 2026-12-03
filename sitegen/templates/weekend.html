@@ -1,58 +1,84 @@
 {% extends "base.html" %}
-{% block title %}週末公園精選｜{{ SITE_NAME }}{% endblock %}
-{% block description %}本週末 2026-12-05（六）–12-06（日）北北桃竹晴到多雲，週日較熱。早場、全日、傍晚場與雨天備案：哪座公園幾點去最曬不到太陽，附廁所、停車與快充距離。{% endblock %}
-{% block og_title %}週末公園精選：這週六日哪座公園最曬不到太陽{% endblock %}
-{% block og_description %}早場、全日、傍晚場、雨天備案四種玩法，18 座公園的 12 月最曬不到太陽時段一次看，點開看每座公園今天的遮陰時間表。{% endblock %}
+{% block title %}這週末帶小孩去這 {{ weekend | length }} 座公園｜{{ SITE_NAME }}{% endblock %}
+{% block description %}46 公尺溜滑梯、沙坑、攀爬、雨天備案：{{ weekend | length }} 座北部親子公園，去玩什麼、幾點去、廁所停車超商多遠，一次看完。{% endblock %}
+{% block og_title %}這週末帶小孩去這 {{ weekend | length }} 座公園{% endblock %}
+{% block og_description %}46 公尺溜滑梯、沙坑、攀爬、雨天備案。去玩什麼、幾點去，一張卡看完。{% endblock %}
 {% block canonical %}{{ site_url }}/weekend/{% endblock %}
 {% block head %}
 <style>
-.park.weekend { max-width: 900px; }
-.wk-grid { display: grid; gap: 12px; }
-@media (min-width: 720px) { .wk-grid { grid-template-columns: 1fr 1fr; } }
-.wk-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
-.wk-card h3 { margin: 0 0 2px; font-size: 1.05rem; }
-.wk-card h3 a { color: inherit; }
-.wk-card p { margin: 6px 0; }
-.wk-best { font-size: .95rem; }
-.wk-facts { margin-top: 8px; }
+.wk { max-width: 640px; margin: 0 auto; }
+.wk-head h1 { font-size: 1.6rem; line-height: 1.25; margin: 10px 0 4px; text-wrap: balance; }
+.wk-head p { margin: 0 0 16px; text-wrap: balance; }
+.wk-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 0 0 18px; }
+.wk-pic { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; text-decoration: none; overflow: hidden;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.wk-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wk-pic b { font-size: clamp(2rem, 10vw, 3.2rem); line-height: 1.1; padding: 0 16px; text-align: center; }
+.wk-body { padding: 14px 16px 16px; }
+.wk-body h2 { font-size: 1.35rem; line-height: 1.3; margin: 0; }
+.wk-place { margin: 2px 0 10px; }
+.wk-place a { color: inherit; }
+.wk-when { display: inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.wk-near { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.wk-heads { margin: 10px 0 0; }
+.wk .pbtns { margin-top: 14px; }
+.wk .pbtn { min-height: 44px; }
 </style>
 {% endblock %}
 {% block main %}
-<div class="park weekend">
-<p class="small"><a href="{{ root }}">← 回地圖</a></p>
-
-<section class="pcard">
-  <h1 class="pname">週末公園精選</h1>
-  <p>本週末 2026-12-05（六）–12-06（日）北北桃竹晴到多雲，週日較熱、台北上看 32°C（中央氣象署預報）。中午出門，先挑最曬不到太陽的時段。</p>
-  <p class="small muted">下面每座公園的時段是它 12 月最長的一段連續遮陰（平均遮陰 ≥60% 的時段），「09–16 時有遮陰的時段」是 12 月這段時間裡有遮陰的比例。遮陰為地圖推算、未實地驗證；點公園名看它今天每半小時的遮陰。</p>
-</section>
-
-{% for sec in weekend %}
-<section class="pcard">
-  <h2 class="ptitle">{{ sec.title }}</h2>
-  <div class="wk-grid">
-  {% for q in sec.picks %}
-  <article class="wk-card">
-    <h3><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a></h3>
-    <p class="muted small m0">{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
-    {% if q.window %}<p class="wk-best">12 月最曬不到太陽：<b>{{ q.window }}</b>・平均遮陰 {{ q.mean_pct }}%</p>{% endif %}
-    <p class="small">12 月 09–16 時有遮陰的時段 {{ q.share_pct }}%{% if q.rain %}・<b>下雨也能玩</b>{% endif %}</p>
-    {% if q.note %}<p>{{ q.note }}</p>{% endif %}
-    {% if q.toilet or q.parking_m is not none or q.fast_m is not none %}
-    <ul class="plist wk-facts">
-      {% if q.toilet %}<li><span class="pico">{{ icon("toilet") }}</span><span>公廁{% if q.toilet_m is not none %} {% if q.toilet_m < 50 %}就在旁邊{% else %}{{ q.toilet_m }}m{% endif %}{% endif %}</span></li>{% endif %}
-      {% if q.parking_m is not none %}<li><span class="pico">{{ icon("parking") }}</span><span>停車場 {% if q.parking_m < 50 %}就在旁邊{% else %}{{ q.parking_m }}m{% endif %}</span></li>{% endif %}
-      {% if q.fast_m is not none %}<li><span class="pico">{{ icon("bolt") }}</span><span>快充 {{ q.fast_m }}m</span></li>{% endif %}
-    </ul>
-    {% endif %}
-  </article>
-  {% endfor %}
-  </div>
-</section>
-{% endfor %}
-
-<section class="pcard">
-  <p class="prov m0">遮陰是依建物、高架與太陽位置推算的估計值，未實地驗證，出門前請以現場為準。距離為直線距離，實際步行會較遠。天氣：中央氣象署預報。</p>
-</section>
+<div class="wk">
+<p class="small m0"><a href="{{ root }}">← 回地圖</a></p>
+<div class="wk-head">
+  <h1 id="wkTitle">這週末，帶小孩去這 {{ weekend | length }} 座</h1>
+  <p class="muted" id="wkSub">去玩什麼、幾點去，一張卡看完。</p>
 </div>
+{% for q in weekend %}
+<article class="wk-card">
+  <a class="wk-pic" href="{{ root }}parks/{{ q.id }}/" aria-label="{{ q.name }}">{% if q.photo %}<img src="{{ root }}{{ asset(q.photo) }}" alt="{{ q.name }}" loading="lazy">{% else %}<b>{{ q.big }}</b>{% endif %}</a>
+  <div class="wk-body">
+    <h2>{{ q.hook }}</h2>
+    <p class="wk-place muted"><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
+    {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
+    <ul class="wk-near">
+      {% if q.toilet_m is not none %}<li>{{ icon("toilet") }} 廁所 {{ q.toilet_m }}m</li>{% endif %}
+      {% if q.parking_m is not none %}<li>{{ icon("parking") }} 停車 {{ q.parking_m }}m</li>{% endif %}
+      {% if q.shop_m is not none %}<li>{{ icon("store") }} 超商 {{ q.shop_m }}m</li>{% endif %}
+    </ul>
+    {% if q.heads_up %}<p class="wk-heads small">{{ q.heads_up }}</p>{% endif %}
+    <div class="pbtns two">
+      <a class="pbtn primary" data-nav="{{ q.id }}" href="{{ q.nav }}" target="_blank" rel="noopener">導航</a>
+      <button type="button" class="pbtn" data-share="{{ q.id }}" data-name="{{ q.name }}" data-url="{{ site_url }}/parks/{{ q.id }}/?open=map&amp;utm_source=share&amp;utm_medium=social&amp;utm_campaign=weekend">傳給隊友</button>
+    </div>
+  </div>
+</article>
+{% endfor %}
+<p class="prov">時間是依 {{ month }} 月太陽位置推算，未實地驗證。距離是直線，實際走路會較遠。</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  // The forecast headline only lives until its weekend is over (Taipei time); then the plain title stays.
+  var w = {{ event | tojson }}, day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  if (day >= w.from && day <= w.until) {
+    document.getElementById("wkTitle").textContent = w.title;
+    document.getElementById("wkSub").textContent = w.sub;
+  }
+  document.querySelectorAll("[data-share]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var url = b.dataset.url;
+      if (window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: b.dataset.share });
+      // Only the link: text beside it gets copied along and breaks the address (see park.js).
+      if (navigator.share) { navigator.share({ title: b.dataset.name, url: url }).catch(function () {}); return; }
+      var ask = function () { window.prompt("複製連結", url); };
+      if (!navigator.clipboard) { ask(); return; }
+      navigator.clipboard.writeText(url).then(function () {
+        b.textContent = "已複製連結";
+        setTimeout(function () { b.textContent = "傳給隊友"; }, 2500);
+      }, ask);
+    });
+  });
+})();
+</script>
 {% endblock %}

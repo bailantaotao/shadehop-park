@@ -17,8 +17,6 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup
 
-from pipeline import config
-
 from .links import directions_url, google_maps_url, place_url
 from .og_cards import build_cards
 
@@ -350,70 +348,40 @@ def share_summary(p: dict, month: int) -> str:
     return head + "。打開看今天每半小時哪裡不曬，一鍵導航。"
 
 
-# The weekend page (/weekend/): a hand-picked list, but every number on it is computed from the
-# dataset at build time - the note is only the angle, never a source of figures.
+# The weekend page (/weekend/): five hand-picked parks, sold on what there is to do. Times and distances
+# come from the dataset. "big" fills the picture until static/weekend/<park id>.jpg exists.
 WEEKEND_PICKS = [
-    ("早場精選", [
-        ("tp-n3811441551", "早場或傍晚場都行，中午別來"),
-        ("nt-w217454606", "07:00–17:00 平均遮陰 97%，幾乎整天不用挑時間"),
-        ("ty-w1557263534", "07:00–17:00 平均遮陰 95%"),
-        ("hcy-w1183380153", "早上 98%，竹北早場首選"),
-        ("hc-w543890546", "07:00–10:00 平均 94%"),
-    ]),
-    # Every daylight half hour (07:00-17:00) of December is at least 60% shaded at each of these.
-    ("整天都曬不到太陽", [
-        ("tp-o3002332768837", ""),
-        ("tp-o3068982771478", ""),
-        ("nt-w217454606", ""),
-        ("ty-w1557263534", ""),
-        ("ty-w109841865", ""),
-    ]),
-    ("傍晚場精選", [
-        ("tp-w1051271067", "整天曬，16:30 翻到 99%，45 公尺大滑梯"),
-        ("tp-w312128080", "13:30–17:00 平均 100%"),
-        ("nt-w239613955", "15:30–17:00 平均 100%"),
-        ("ty-w1009116031", "12:30–17:00 平均 100%"),
-        ("hc-w1531809158", "15:30–17:00 平均 96%"),
-        ("hcy-w1363504028", "整天曬，16:30 翻到 100%"),
-    ]),
-    ("雨天備案", [
-        ("ty-n6075092241", "橋下空間，下雨也能玩"),
-        ("hcy-w1164615504", "橋下公園"),
-        ("tp-w353782065", "09:30–15:00 平均 96%，有遮蔽、下雨也能玩"),
-        ("nt-w893358834", "有遮蔽、下雨也能玩"),
-    ]),
+    {"id": "tp-w1051271067", "big": "46 公尺溜滑梯", "hook": "衝台北最長的溜滑梯",
+     "heads_up": "附近沒有登記公廁和停車場，先上完廁所再出發。"},
+    {"id": "tp-w565106273", "big": "玩沙 + 盪鞦韆", "hook": "沙坑、鞦韆、磨石滑梯一次玩"},
+    {"id": "tp-w606065891", "big": "沙坑 + 攀爬", "hook": "爬上去、滑下來、再去挖沙"},
+    {"id": "tp-w401957180", "big": "磨石滑梯", "hook": "磨石滑梯加攀爬，放電一下午"},
+    {"id": "ty-n6075092238", "big": "橋下遊戲場", "hook": "下雨也不怕，橋下照樣玩"},
 ]
+# Shown only from/until these dates (Taipei), by the page's own script.
+WEEKEND_EVENT = {"from": "2026-12-03", "until": "2026-12-06", "title": f"這週末上看 33 度，帶小孩去這 {len(WEEKEND_PICKS)} 座",
+                 "sub": "12/5（六）–12/6（日），中午很熱，挑對時間再出門。"}
 
 
-def month_share(p: dict, month: int) -> float:
-    """Share of one month's 09:00-16:00 slots that are shaded. p["daytime_shaded_share"] is the
-    all-year average, which must not sit beside a single month's window."""
-    first, last = ((h * 60 - config.TIMETABLE_START_MIN) // config.TIMETABLE_SLOT_MIN for h in (9, 16))
-    vals = [v for v in p["shade_timetable"]["slots"][str(month)][first:last] if v is not None]
-    return sum(v >= config.SHADED_SLOT_RATIO for v in vals) / len(vals) if vals else 0.0
-
-
-def weekend_sections(parks: list[dict]) -> list[dict]:
-    """Display data for /weekend/, computed from the December figures in the dataset."""
+def weekend_cards(parks: list[dict], month: int) -> list[dict]:
     by_id = {p["id"]: p for p in parks}
 
-    def pick(pid: str, note: str) -> dict:
-        p = by_id[pid]
-        w = (p.get("best_shade_windows") or {}).get("12") or {}
-        t = (p.get("amenities") or {}).get("toilet") or {}
+    def card(pick: dict) -> dict:
+        p = by_id[pick["id"]]
+        near = lambda key: (lambda a: a.get("distance_m") if a.get("value") else None)((p.get("amenities") or {}).get(key) or {})
+        # A lot any visitor can use: not customers-only, and one in the official registry when there is one.
+        lots = [q for q in p.get("parking") or [] if q.get("access") != "customers"]
+        lot = next((q for q in lots if q.get("official")), lots[0] if lots else {})
+        photo = f"static/weekend/{p['id']}.jpg"
         return {
-            "id": pid, "name": p["name"], "note": note,
-            "city": p["region"]["city"], "district": p["region"]["district"],
-            "window": f"{w['start']}–{w['end']}" if w else None,
-            "mean_pct": round(w["mean"] * 100) if w else None,
-            "share_pct": round(month_share(p, 12) * 100),
-            "toilet": bool(t.get("value")), "toilet_m": t.get("distance_m"),
-            "parking_m": p["parking"][0]["distance_m"] if p.get("parking") else None,
-            "fast_m": p["charger_summary"]["nearest_fast_m"],
-            "rain": p["rain_cover"]["value"] is True,
+            **pick, "name": p["name"], "city": p["region"]["city"], "district": p["region"]["district"],
+            "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
+            "start": ((p.get("best_shade_windows") or {}).get(str(month)) or {}).get("start"),
+            "rain": p["rain_cover"]["value"] is True, "nav": p["directions_url"],
+            "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"),
         }
 
-    return [{"title": title, "picks": [pick(pid, note) for pid, note in picks]} for title, picks in WEEKEND_PICKS]
+    return [card(pick) for pick in WEEKEND_PICKS]
 
 
 def build(out: Path = OUT) -> None:
@@ -542,7 +510,8 @@ def build(out: Path = OUT) -> None:
     # Admin page (behind Cloudflare Access, docs/ADMIN.md); noindex, not in the sitemap.
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
-    render("weekend.html", "weekend/index.html", weekend=weekend_sections(parks))
+    render("weekend.html", "weekend/index.html", weekend=weekend_cards(parks, date.today().month),
+           event=WEEKEND_EVENT, month=date.today().month)
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:

@@ -36,6 +36,11 @@
 - [地圖]({{ site_url }}/): 時間滑桿可看任一時刻的陰影
 - [資料與方法]({{ site_url }}/about/)
 
+## 各行政區（上午、中午、下午哪座公園不曬，下雨可玩、好停車）
+
+- [各區總覽]({{ site_url }}/areas/)
+{% for a in areas %}- [{{ a.name }}不曬的公園]({{ site_url }}/areas/{{ a.slug }}/): {{ a.answer }}
+{% endfor %}
 ## 授權
 
 Data © OpenStreetMap contributors, ODbL 1.0.

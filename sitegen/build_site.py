@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup
 
+from .areas import MIN_PARKS, PARKING_M, area_jsonld, area_pages
 from .links import directions_url, google_maps_url, place_url
 from .og_cards import build_cards
 
@@ -515,6 +516,12 @@ def build(out: Path = OUT) -> None:
     _write_json(out / "admin" / "parks.json", admin_index(parks))
     render("weekend.html", "weekend/index.html", weekend=weekend_cards(parks, date.today().month),
            event=WEEKEND_EVENT, month=date.today().month)
+    month = date.today().month
+    areas = area_pages(parks, month)
+    area_of = {(a["city"], a["district"]): a for a in areas}
+    render("areas.html", "areas/index.html", areas=areas, cities=list(dict.fromkeys(a["city"] for a in areas)), month=month, min_parks=MIN_PARKS)
+    for a in areas:
+        render("area.html", f"areas/{a['slug']}/index.html", a=a, month=month, parking_m=PARKING_M, lds=area_jsonld(a, SITE_URL, month))
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:
@@ -534,11 +541,11 @@ def build(out: Path = OUT) -> None:
     for p in parks:
         og = og_cards.get(p["id"])
         render("park.html", f"parks/{p['id']}/index.html", p=p, ld=park_jsonld(p, meta), description=describe(p),
-               share=share_summary(p, share_month),
+               share=share_summary(p, share_month), area=area_of.get((p["region"]["city"], p["region"]["district"])),
                og_image=f"{SITE_URL}/og/parks/{p['id']}.png?v={og}" if og else None,
                shadier=shadier.get(p["id"], []))
 
-    (out / "llms.txt").write_text(env.get_template("llms.txt").render(**ctx, parks=parks))
+    (out / "llms.txt").write_text(env.get_template("llms.txt").render(**ctx, parks=parks, areas=areas))
     (out / "llms-full.txt").write_text(env.get_template("llms-full.txt").render(**ctx, parks=parks, describe=describe))
     (out / "openapi.json").write_text(json.dumps(openapi(meta), ensure_ascii=False, indent=1))
     (out / "robots.txt").write_text(
@@ -546,7 +553,7 @@ def build(out: Path = OUT) -> None:
         + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"))
         + f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
-    urls = ["/", "/about/", "/about-us/", "/terms/", "/weekend/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
+    urls = ["/", "/about/", "/about-us/", "/terms/", "/weekend/", "/areas/", "/llms.txt", "/llms-full.txt"] + [f"/areas/{a['slug']}/" for a in areas] + [f"/parks/{p['id']}/" for p in parks]
     lastmod = (meta.get("generated_from_osm_base") or date.today().isoformat())[:10]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

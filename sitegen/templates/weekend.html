@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}這週末帶小孩去這 {{ weekend | length }} 座公園｜{{ SITE_NAME }}{% endblock %}
-{% block description %}46 公尺溜滑梯、沙坑、攀爬、雨天備案：{{ weekend | length }} 座北部親子公園，去玩什麼、幾點去、廁所停車超商多遠，一次看完。{% endblock %}
+{% block description %}沙坑、攀爬、磨石滑梯、雨天備案：{{ weekend | length }} 座北部親子公園，去玩什麼、幾點去、廁所停車超商多遠，一次看完。{% endblock %}
 {% block og_title %}這週末帶小孩去這 {{ weekend | length }} 座公園{% endblock %}
-{% block og_description %}46 公尺溜滑梯、沙坑、攀爬、雨天備案。去玩什麼、幾點去，一張卡看完。{% endblock %}
+{% block og_description %}沙坑、攀爬、磨石滑梯、雨天備案。去玩什麼、幾點去，一張卡看完。{% endblock %}
 {% block canonical %}{{ site_url }}/weekend/{% endblock %}
 {% block head %}
 <style>
@@ -20,6 +20,7 @@
 .wk-place { margin: 2px 0 10px; }
 .wk-place a { color: inherit; }
 .wk-when { display: inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.wk-age { background: var(--chip); color: var(--text); }
 .wk-near { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .wk-heads { margin: 10px 0 0; }
 .wk-credit { margin: 8px 0 0; font-size: .78rem; }
@@ -41,6 +42,7 @@
     <h2>{{ q.hook }}</h2>
     <p class="wk-place muted"><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
     {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
+    {% if q.age %}<p class="wk-when wk-age">{{ q.age }}</p>{% endif %}
     <ul class="wk-near">
       {% if q.toilet_m is not none %}<li>{{ icon("toilet") }} 廁所 {{ q.toilet_m }}m</li>{% endif %}
       {% if q.parking_m is not none %}<li>{{ icon("parking") }} 停車 {{ q.parking_m }}m</li>{% endif %}

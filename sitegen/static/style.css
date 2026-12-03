@@ -955,12 +955,21 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .panel-search .search input, .sheet-search .search input { padding-left: 42px; }
 .panel-search .search-ico, .sheet-search .search-ico { left: 15px; }
 :is(.sheet-park, .panel-body) .pp-btns .pp-btn:not(.primary) { padding-inline: 13px; }
-.saved-chart { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); column-gap: 8px; row-gap: 3px; align-items: center; margin-top: 10px; }
-.saved-chart > em { font-style: normal; font-size: .78rem; color: var(--muted); }
-.saved-go .saved-chart .pstrip { height: 16px; margin: 0; }
-.saved-go .rain-bars { height: 24px; border-radius: 5px; overflow: hidden; }
-.saved-go .rain-bars b { display: grid; font-size: .78rem; font-weight: 700; line-height: 1; }
+.day-chart { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); column-gap: 8px; row-gap: 3px; align-items: center; }
+.day-chart > em { font-style: normal; font-size: .78rem; color: var(--muted); }
+.day-chart .pstrip { display: flex; gap: 1px; height: 16px; max-width: none; margin: 0; }
+.day-chart .pstrip i { flex: 1; border-radius: 2px; background: var(--chip); }
+.day-chart .pstrip i.hi { background: var(--hi); } .day-chart .pstrip i.mid { background: var(--mid); } .day-chart .pstrip i.lo { background: var(--lo); }
+.day-chart .pstrip i.weak { background: var(--weak); } .day-chart .pstrip i.night { background: var(--night); opacity: .4; }
+.day-chart .pstrip i.cur { outline: 1.5px solid var(--text); position: relative; }
+.day-chart .rain-bars { height: 24px; border-radius: 5px; overflow: hidden; }
+.day-chart .rain-bars b { display: grid; font-size: .78rem; font-weight: 700; line-height: 1; }
+.saved-go .day-chart { margin-top: 10px; }
+.saved-go .day-chart .pstrip { height: 16px; margin: 0; }
 .saved-go:hover .rain-bars b { color: inherit; } .saved-go:hover .rain-bars .wet b { color: #fff; }
+.pp-day { margin: 0 0 10px; }
+.pp-cap { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin: 0 0 6px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.pp-cap span { color: var(--muted); }
 .saved-go .pp-rain { display: block; margin: 9px 0 0; }
 .saved-row { align-items: flex-start; }
 .rain-bars > .wet { background: color-mix(in srgb, #256aa8 72%, #fff); }
@@ -969,3 +978,22 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .saved-row { position: relative; }
 .saved-row .fav { position: absolute; top: 14px; right: 0; }
 .saved-go > b { padding-right: 44px; }
+/* Two or three places fill the row too. */
+:is(.sheet-park, .panel-body) .pp-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* Focus lands on the panel by script when it opens; a ring around the whole panel is noise (its controls keep theirs). */
+#panelDetail:focus, .pv-detail:focus { outline: none; }
+/* Map buttons follow the theme. */
+#map .leaflet-bar a, #map .map-ctl .locate, #map .chg-btn:not([aria-pressed="true"]) { background: var(--surface); color: var(--text); border-color: var(--line); }
+#map .leaflet-bar { border-color: var(--line); background: var(--surface); }
+#map .chg-btn .n { background: var(--surface); color: var(--text); }
+@media (max-width: 600px) {
+  .sheet-park .pp { display: flex; flex-direction: column; }
+  .sheet-park .pp-day:not(.tom) .pp-cap { display: none; }
+  .sheet-park .pp-tile { padding: 8px 2px; }
+  .sheet-park .pp-tile span { display: inline-block; margin: 0 2px 0 0; vertical-align: -3px; }
+  .sheet-park .pp-tile span .i { width: 16px; height: 16px; }
+  .sheet-park .pp-tile .pp-lb { display: inline-block; max-width: calc(100% - 24px); padding: 0; vertical-align: bottom; }
+  .sheet-park .pp-day { margin-bottom: 8px; }
+}
+/* Short phones: the buttons come first, the chart after them. */
+@media (max-width: 600px) and (max-height: 720px) { .sheet-park .pp-day { order: 1; margin: 14px 0 0; } }

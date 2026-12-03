@@ -240,10 +240,11 @@
     var key = r.city + p.district, got = rainGot[key];
     if (!got || Date.now() - got.t > RAIN_KEEP_MS) {
       got = rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r, a: got && got.a };
-      Promise.all([window.ShadeHopRain.district("", r.city, p.district), window.ShadeHopRain.radar(""), window.ShadeHopRain.air("")]).then(function (a) {
-        got.w = a[0]; got.r = a[1]; got.a = a[2];
-        if (view === "saved" || state.selected === p.id) render();
-      });
+      // Each is drawn as it arrives: a slow one must not hold back the others.
+      var show = function (k) { return function (x) { got[k] = x; if (view === "saved" || state.selected === p.id) render(); }; };
+      window.ShadeHopRain.district("", r.city, p.district).then(show("w"));
+      window.ShadeHopRain.radar("").then(show("r"));
+      window.ShadeHopRain.air("").then(show("a"));
     }
     return got;
   }

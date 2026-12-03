@@ -37,10 +37,10 @@
 </div>
 {% for q in weekend %}
 <article class="wk-card">
-  <a class="wk-pic" href="{{ root }}parks/{{ q.id }}/" aria-label="{{ q.name }}"><img src="{{ root }}{{ asset(q.photo or 'static/weekend/' ~ q.scene ~ '.svg') }}" alt="" width="800" height="450"{% if not loop.first %} loading="lazy"{% endif %}>{% if not q.photo %}<small>示意圖</small>{% endif %}<b>{{ q.big }}</b></a>
+  <a class="wk-pic" href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}" aria-label="{{ q.name }}"><img src="{{ root }}{{ asset(q.photo or 'static/weekend/' ~ q.scene ~ '.svg') }}" alt="" width="800" height="450"{% if not loop.first %} loading="lazy"{% endif %}>{% if not q.photo %}<small>示意圖</small>{% endif %}<b>{{ q.big }}</b></a>
   <div class="wk-body">
     <h2>{{ q.hook }}</h2>
-    <p class="wk-place muted"><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
+    <p class="wk-place muted"><a href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
     {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
     {% if q.age %}<p class="wk-when wk-age">{{ q.age }}</p>{% endif %}
     <ul class="wk-near">

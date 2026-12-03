@@ -1,14 +1,16 @@
 /* Weather for one district from 中央氣象署 (CWA) open data, for the map and park pages.
 
    GET /api/weather?city=臺北市&district=文山區
-   -> {"pop": 20, "uv": 7, "weather": "多雲短暫陣雨", "feels_like": 31, "issued": "...", "source": "中央氣象署"}
+   -> {"pop": 20, "uv": 7, "weather": "多雲短暫陣雨", "feels_like": 31, "source": "中央氣象署",
+       "slots": [{"start", "end", "pop"}] (3-hourly, about 3 days), "days": [{"date", "pop"}] (06-18, from the
+       weekly forecast; only days it gives a rain chance for)}
 
    A Cloudflare Pages Function, so the CWA key (env CWA_API_KEY, a Pages secret) never reaches
    browsers. Pages only send a district name, not coordinates. Upstream answers are cached for
    30 minutes per district (CWA issues these forecasts 4 times a day).
 
    Data: 鄉鎮天氣預報 F-D0047 (3-day: 3-hourly rain chance, feels-like temperature, weather;
-   weekly: UV index). 政府資料開放授權條款第1版; credit 「中央氣象署」.
+   weekly: UV index, 12-hour rain chance). 政府資料開放授權條款第1版; credit 「中央氣象署」.
 */
 
 // [3-day dataset, weekly dataset] per city.
@@ -63,7 +65,7 @@ function elements(data) {
 const firstNumber = (v) => {
   for (const x of Object.values(v)) {
     const n = Number(x);
-    if (x !== "" && x !== null && Number.isFinite(n)) return n;
+    if (x !== null && String(x).trim() !== "" && Number.isFinite(n)) return n;
   }
   return null;
 };
@@ -78,7 +80,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   try {
     const [short, week] = await Promise.all([
       cwa(ds[0], district, ["3小時降雨機率", "體感溫度", "天氣現象"], env.CWA_API_KEY, ctx),
-      cwa(ds[1], district, ["紫外線指數"], env.CWA_API_KEY, ctx),
+      cwa(ds[1], district, ["紫外線指數", "12小時降雨機率"], env.CWA_API_KEY, ctx),
     ]);
     const now = Date.now(), soon = now + 3 * 3600 * 1000;
     const s = elements(short), w = elements(week);
@@ -89,7 +91,13 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const wx = next(s["天氣現象"])[0];
     // UV is a daytime value in the weekly forecast: today's daytime slot, or the next one.
     const uvRow = (w["紫外線指數"] || []).find((t) => t.end > now);
+    const slots = (s["3小時降雨機率"] || []).map((t) => ({ start: t.start.toISOString(), end: t.end.toISOString(), pop: firstNumber(t.value) }));
+    // Daytime rows end at 18:00 Taipei (10:00 UTC); later today that row starts at 12:00.
+    const days = (w["12小時降雨機率"] || [])
+      .filter((t) => t.end > now && t.end.getUTCHours() === 10 && firstNumber(t.value) !== null)
+      .map((t) => ({ date: t.end.toISOString().slice(0, 10), pop: firstNumber(t.value) }));
     return json({
+      slots, days,
       pop: pops.length ? Math.max(...pops) : null,
       feels_like: feels.length ? Math.max(...feels) : null,
       weather: wx ? (wx.value.Weather || wx.value.weather || null) : null,

@@ -353,7 +353,9 @@ def share_summary(p: dict, month: int) -> str:
 # else the drawing static/weekend/<scene>.svg; "big" is written over it.
 WEEKEND_PICKS = [
     {"id": "tp-w1051271067", "scene": "slide", "big": "46 公尺溜滑梯", "hook": "衝台北最長的溜滑梯",
-     "heads_up": "附近沒有登記公廁和停車場，先上完廁所再出發。"},
+     "heads_up": "滑梯告示（2022 年）建議 12 歲以上使用，12 歲以下要大人陪。附近沒有登記公廁和停車場，先上完廁所再出發。",
+     "credit": {"author": "靖天子", "taken": "2022 年 12 月", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/deed.zh-hant",
+                "source": "https://commons.wikimedia.org/wiki/File:%E6%96%87%E5%B1%B1%E6%A3%AE%E6%9E%97%E5%85%AC%E5%9C%92_-_45.jpg"}},
     {"id": "tp-w565106273", "scene": "sand", "big": "玩沙 + 盪鞦韆", "hook": "沙坑、鞦韆、磨石滑梯一次玩"},
     {"id": "tp-w606065891", "scene": "climb", "big": "沙坑 + 攀爬", "hook": "爬上去、滑下來、再去挖沙"},
     {"id": "tp-w401957180", "scene": "terrazzo", "big": "磨石滑梯", "hook": "磨石滑梯加攀爬，放電一下午"},

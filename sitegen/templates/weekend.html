@@ -22,6 +22,7 @@
 .wk-when { display: inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
 .wk-near { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .wk-heads { margin: 10px 0 0; }
+.wk-credit { margin: 8px 0 0; font-size: .78rem; }
 .wk .pbtns { margin-top: 14px; }
 .wk .pbtn { min-height: 44px; }
 </style>
@@ -46,6 +47,7 @@
       {% if q.shop_m is not none %}<li>{{ icon("store") }} 超商 {{ q.shop_m }}m</li>{% endif %}
     </ul>
     {% if q.heads_up %}<p class="wk-heads small">{{ q.heads_up }}</p>{% endif %}
+    {% if q.photo and q.credit %}<p class="wk-credit muted">照片：<a href="{{ q.credit.source }}" target="_blank" rel="noopener">{{ q.credit.author }}</a>（<a href="{{ q.credit.license_url }}" target="_blank" rel="noopener license">{{ q.credit.license }}</a>），{{ q.credit.taken }}，經裁切縮小</p>{% endif %}
     <div class="pbtns two">
       <a class="pbtn primary" data-nav="{{ q.id }}" href="{{ q.nav }}" target="_blank" rel="noopener">導航</a>
       <button type="button" class="pbtn" data-share="{{ q.id }}" data-name="{{ q.name }}" data-url="{{ site_url }}/parks/{{ q.id }}/?open=map&amp;utm_source=share&amp;utm_medium=social&amp;utm_campaign=weekend">傳給隊友</button>

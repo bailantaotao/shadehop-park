@@ -384,7 +384,7 @@ def weekend_cards(parks: list[dict], month: int) -> list[dict]:
             "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"),
         }
 
-    return [card(pick) for pick in WEEKEND_PICKS]
+    return [card(pick) for pick in WEEKEND_PICKS if pick["id"] in by_id]
 
 
 def build(out: Path = OUT) -> None:
@@ -579,7 +579,7 @@ def build(out: Path = OUT) -> None:
     # Only these paths run Pages Functions (functions/); everything else stays static.
     # /api/track and /go/* are the promotion counters (docs/TRACKING.md) - without them here the
     # routes 404 even though the Function files are deployed.
-    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/equipment", "/api/parking", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*", "/s/*"], "exclude": []})
+    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/radar", "/api/reports", "/api/equipment", "/api/parking", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*", "/s/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.

@@ -129,6 +129,28 @@
     setStat("nowRain", "暫無", ""); setStat("nowUv", "暫無", "");
     document.getElementById("nowNote").textContent += " 暫時查不到天氣，可以稍後再試，或直接看中央氣象署。";
   });
+
+  // The day's 3-hour rain chances, and a line when the radar has rain coming. In the evening: tomorrow's.
+  var Rain = window.ShadeHopRain, siteRoot = park.weather.split("api/weather")[0];
+  if (Rain) Promise.all([Rain.district(siteRoot, park.city, park.district), Rain.radar(siteRoot)]).then(function (a) {
+    var sec = document.getElementById("rainSec"), soon = document.getElementById("rainSoon");
+    var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    var date = evening ? new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10) : today;
+    var rows = Rain.day(a[0], date).filter(function (s) { return s.pop !== null; });
+    var say = Rain.line(a[0], a[1], park.at, today, park.district);
+    if (say && say.kind === "soon") { soon.textContent = say.text; soon.hidden = false; }
+    var bars = document.getElementById("rainBars"), cap = document.getElementById("rainCap");
+    cap.textContent = park.district + (evening ? "明天" : "今天") + "降雨機率（每 3 小時）";
+    bars.innerHTML = rows.map(function (s) {
+      var from = Math.max(6, s.from), to = Math.min(18, s.to);
+      return '<div' + (s.pop >= Rain.MAY ? ' class="wet"' : "") + ' style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + s.pop + '%"></em><b>' + s.pop + "%</b></div>";
+    }).join("");
+    bars.setAttribute("aria-label", rows.map(function (s) { return s.from + " 到 " + s.to + " 點 " + s.pop + "%"; }).join("，"));
+    var none = !rows.length;
+    bars.hidden = cap.hidden = none;
+    sec.querySelector(".tl-axis").hidden = none;
+    sec.hidden = none && soon.hidden;
+  });
 })();
 
 /* "Is there a playground here?" - parents' reports. Saved by our /api/reports (counts show at once)

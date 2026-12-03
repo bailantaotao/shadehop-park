@@ -43,6 +43,7 @@
     <p class="wk-place muted"><a href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
     {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
     {% if q.age %}<p class="wk-when wk-age">{{ q.age }}</p>{% endif %}
+    <div data-rain data-city="{{ q.city }}" data-district="{{ q.district }}" hidden></div>
     <ul class="wk-near">
       {% if q.toilet_m is not none %}<li>{{ icon("toilet") }} 廁所 {{ q.toilet_m }}m</li>{% endif %}
       {% if q.parking_m is not none %}<li>{{ icon("parking") }} 停車 {{ q.parking_m }}m</li>{% endif %}
@@ -61,6 +62,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="{{ root }}{{ asset('static/rain.js') }}"></script>
 <script>
 (function () {
   "use strict";
@@ -70,6 +72,22 @@
     document.getElementById("wkTitle").textContent = w.title;
     document.getElementById("wkSub").textContent = w.sub;
   }
+  // Saturday's and Sunday's daytime rain chance, for the days the forecast reaches.
+  var t = new Date(Date.now() + 8 * 3600000), dow = t.getUTCDay(), want = [];
+  if (dow !== 0) want.push(["週六", 6 - dow]);
+  want.push(["週日", (7 - dow) % 7]);
+  document.querySelectorAll("[data-rain]").forEach(function (box) {
+    window.ShadeHopRain.district("{{ root }}", box.dataset.city, box.dataset.district).then(function (w) {
+      var html = want.map(function (d) {
+        var date = new Date(t.getTime() + d[1] * 86400000).toISOString().slice(0, 10);
+        var hit = ((w && w.days) || []).find(function (x) { return x.date === date; });
+        return hit ? '<div' + (hit.pop >= window.ShadeHopRain.MAY ? ' class="wet"' : "") + "><span>" + d[0] + " " + Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + "</span><b>" + hit.pop + "%</b></div>" : "";
+      }).join("");
+      if (!html) return;
+      box.innerHTML = '<div class="wk-rain">' + html + '</div><p class="muted">' + box.dataset.district + "白天降雨機率・中央氣象署</p>";
+      box.hidden = false;
+    });
+  });
   document.querySelectorAll("[data-share]").forEach(function (b) {
     b.addEventListener("click", function () {
       var url = b.dataset.url;

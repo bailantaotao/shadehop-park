@@ -813,3 +813,20 @@ button.pp-tile.busy { opacity: .6; }
 /* Nothing in view matches: the sort controls have nothing to sort. */
 body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weather) { display: none; }
 .empty .sum-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* Rain: one line on the park card, 3-hour bars on the park page. */
+.pp-rain { margin: 0 0 8px; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; line-height: 1.35;
+  background: color-mix(in srgb, #2f7fc4 18%, var(--surface)); color: var(--text); }
+.pp-rain.soon { background: #1f6aa8; color: #fff; }
+.rain-sec { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rain-bars { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 1px; height: 48px; }
+.rain-bars div { position: relative; overflow: hidden; border-radius: 4px; background: var(--chip); }
+.rain-bars em { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, #2f7fc4 40%, var(--surface)); }
+.rain-bars .wet em { background: #2f7fc4; }
+.rain-bars b { position: absolute; inset: 0; display: grid; place-items: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.rain-bars .wet b { color: #fff; text-shadow: 0 0 3px #12395a; }
+.wk-rain { display: flex; gap: 8px; margin: 0 0 10px; }
+.wk-rain div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 12px; border-radius: 10px; background: var(--chip); }
+.wk-rain b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.wk-rain .wet { background: color-mix(in srgb, #2f7fc4 20%, var(--surface)); }
+.wk-rain + .muted { margin: -4px 0 10px; font-size: .78rem; }

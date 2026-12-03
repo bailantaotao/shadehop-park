@@ -229,6 +229,26 @@
       near(I("toilet"), "廁所", p.toilet_m, "toilet", "廁所") + near(I("store"), "超商", p.shop_m, "shop", "超商") + charge;
   }
 
+  // At most one line about rain on a park's card, and nothing when rain is unlikely. Filled from what
+  // has arrived; the open card is redrawn when the forecast or radar does.
+  var rainGot = {}, RAIN_KEEP_MS = 180000;
+  function rainLine(f) {
+    var p = f.properties, r = state.regions.find(function (x) { return x.id === p.region; });
+    if (!window.ShadeHopRain || p.indoor === true || !r || !p.district) return "";
+    var key = r.city + p.district, got = rainGot[key];
+    if (!got || Date.now() - got.t > RAIN_KEEP_MS) {
+      rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r };
+      Promise.all([window.ShadeHopRain.district("", r.city, p.district), window.ShadeHopRain.radar("")]).then(function (a) {
+        rainGot[key].w = a[0]; rainGot[key].r = a[1];
+        if (state.selected === p.id) render();
+      });
+      got = rainGot[key];
+    }
+    var c = f.geometry.coordinates;
+    var say = window.ShadeHopRain.line(got.w, got.r, { lat: c[1], lng: c[0] }, state.date, p.district);
+    return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
+  }
+
   function popupHtml(f) {
     // What a parent decides on at a glance: is it hot now, can we play in the rain, when is it
     // shadiest, are parking / toilets / chargers close. Everything else is on the park page.
@@ -244,6 +264,7 @@
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
       '<div class="pp-pills">' + shade + rain + '<span class="pp-best">' + (today ? "今天" : "這天") + "最陰涼 " +
       (best ? "<b>" + best.start + "–" + best.end + "</b>" : '<span class="muted">沒有明顯遮陰時段</span>') + "</span></div>" +
+      rainLine(f) +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
@@ -374,7 +395,11 @@
     drawSel();
     if (phone.matches && state.selected && !$("#sheetPark").hidden) {
       var sel = state.features.find(function (x) { return x.properties.id === state.selected; });
-      if (sel && passes(sel)) parkCard(sel);  // the selected time changed
+      if (sel && passes(sel)) {  // the selected time changed, or the rain line arrived
+        var tall = $("#sheetPark").offsetHeight;
+        parkCard(sel);
+        if (sheetState === "half" && $("#sheetPark").offsetHeight !== tall) setSheet("half");  // still shows all of it
+      }
       else { closePark(); setSheet("peek"); }  // a filter just hid it
     }
     if (panelOpen() && state.selected) {

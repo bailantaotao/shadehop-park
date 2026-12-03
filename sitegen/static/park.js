@@ -79,40 +79,48 @@
     return { start: lab(best.from), end: lab(best.from + best.n), mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
   }
 
-  function cls(v) { return v === null || v === undefined ? "night" : v >= 0.6 ? "hi" : v >= 0.3 ? "mid" : "lo"; }
-  function setStat(id, value, kind) {
+  // A fact's value, a word for it, and a coloured dot only when it needs care.
+  function setFact(id, value, word, kind) {
     var el = document.getElementById(id);
-    el.querySelector("b").textContent = value;
-    el.className = "pstat" + (kind ? " " + kind : "");
+    el.className = kind || "";
+    el.textContent = value;
+    if (word) { var w = document.createElement("small"); w.textContent = word; el.appendChild(w); }
   }
+  function pct(x) { return Math.round(x * 100) + "%"; }
 
   var v = idx >= 0 && idx < row.length ? row[idx] : null;
   // Evening: the useful answer is tomorrow's best time, so the hint below switches to tomorrow.
   var evening = idx >= row.length || (v === null && idx >= 12);
-  if (v === null) {
-    setStat("nowShade", idx < 12 ? "日出前" : "已日落", "night");
-    document.getElementById("nowNote").textContent = (evening ? "天黑了，可以看看明天幾點去比較陰涼。" : "太陽還沒出來，可以看看今天幾點去比較陰涼。") +
-      "遮陰是依建物、高架與太陽位置推算的估計值。";
+  // After sunset everything here is about tomorrow (next month's row on the last day of a month).
+  var day = evening ? new Date(now.getTime() + 86400000) : now, when = evening ? "明天" : "今天";
+  var shown = park.slots[String(day.getMonth() + 1)] || row, best = bestDaytime(shown);
+  var answer = document.getElementById("nowAnswer"), big = document.getElementById("nowBig"), sub = document.getElementById("nowSub");
+  var bestText = best ? when + "最陰涼 " + best.start + "–" + best.end + "（平均遮陰 " + pct(best.mean) + "）" : when + " 8–17 點沒有明顯遮陰，建議避開中午、多帶帽子";
+  if (v === null || v === undefined) {  // dark: the answer is when to go
+    big.textContent = best ? when + " " + best.start + " 後去" : when + "沒有明顯遮陰時段";
+    sub.textContent = (evening ? "現在已日落。" : "現在還沒日出。") + (best ? "最陰涼 " + best.start + "–" + best.end + "，平均遮陰 " + pct(best.mean) : "建議避開中午、多帶帽子");
+    answer.className = "now-answer " + (best ? "hi" : "");
   } else {
     // The answer in words first (same wording as the map); the percentage is the evidence.
     var vd = window.ShadeHopVerdict(v, idx);
-    setStat("nowShade", vd.word, vd.cls);
-    document.querySelector("#nowShade span").textContent = "遮陰 " + Math.round(v * 100) + "%";
+    big.textContent = "現在" + vd.word;
+    sub.textContent = "遮陰 " + pct(v) + "。" + bestText;
+    answer.className = "now-answer " + vd.cls;
   }
 
-  document.getElementById("todayBar").setAttribute("aria-label", "今天每半小時的遮陰：" + window.ShadeHopStripText(row));
-  document.getElementById("todayBar").innerHTML = row.map(function (x, i) {
-    var label = (6 + Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00") + " " + (x === null ? "無日照" : Math.round(x * 100) + "%");
+  document.getElementById("nowCap").textContent = when + "的遮陰";
+  document.getElementById("todayBar").setAttribute("aria-label", when + "每半小時的遮陰：" + window.ShadeHopStripText(shown));
+  document.getElementById("todayBar").innerHTML = shown.map(function (x, i) {
+    var label = (6 + Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00") + " " + (x === null ? "無日照" : pct(x));
     var vx = window.ShadeHopVerdict(x, i);  // same colours as the map: 不太曬 before 08:00 / from 17:00
-    return '<span class="' + vx.cls + (i === idx ? " cur" : "") + '" title="' + label + " " + vx.word + '"></span>';
+    return '<span class="' + vx.cls + '" title="' + label + " " + vx.word + '"></span>';
   }).join("");
-
-  // After sunset, plan tomorrow (next month's row on the last day of a month).
-  var day = evening ? new Date(now.getTime() + 86400000) : now;
-  var best = bestDaytime(park.slots[String(day.getMonth() + 1)] || row), when = evening ? "明天" : "今天";
-  document.getElementById("bestToday").innerHTML = best
-    ? when + "最陰涼：<b>" + best.start + "–" + best.end + "</b>（平均遮陰 " + Math.round(best.mean * 100) + "%）"
-    : when + "最陰涼：<span class=\"muted\">8–17 點沒有明顯的遮陰時段，建議避開中午、多帶帽子</span>";
+  var at = (now.getHours() * 60 + now.getMinutes() - SLOT_START) / (SLOT_MIN * 24);
+  if (!evening && at >= 0 && at <= 1) {
+    var mark = document.getElementById("nowLine");
+    mark.style.setProperty("--at", at.toFixed(4));
+    mark.hidden = false;
+  }
 
   // Rain chance (next 3 hours) and today's UV for this park's district, from 中央氣象署.
   var ctl = window.AbortController ? new AbortController() : null;
@@ -121,20 +129,20 @@
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }).then(function (w) {
-    if (w.pop !== null) setStat("nowRain", w.pop + "%", w.pop >= 60 ? "lo" : w.pop >= 30 ? "mid" : "");
-    else setStat("nowRain", "暫無", "");
-    if (w.uv !== null) setStat("nowUv", String(w.uv), w.uv >= 8 ? "lo" : w.uv >= 6 ? "mid" : "");
-    else setStat("nowUv", "暫無", "");
+    if (w.pop !== null) setFact("nowRain", w.pop + "%", "", w.pop >= 60 ? "lo" : w.pop >= 30 ? "mid" : "");
+    else setFact("nowRain", "暫無");
+    if (w.uv !== null) setFact("nowUv", String(w.uv), w.uv <= 2 ? "低" : w.uv <= 5 ? "中" : w.uv <= 7 ? "高" : w.uv <= 10 ? "過量" : "危險", w.uv >= 8 ? "lo" : w.uv >= 6 ? "mid" : "");
+    else setFact("nowUv", "暫無");
   }).catch(function () {
-    setStat("nowRain", "暫無", ""); setStat("nowUv", "暫無", "");
+    setFact("nowRain", "暫無"); setFact("nowUv", "暫無");
     document.getElementById("nowNote").textContent += " 暫時查不到天氣，可以稍後再試，或直接看中央氣象署。";
   });
 
   // AQI now at the nearest 環境部 station.
   if (window.ShadeHopRain) window.ShadeHopRain.air(park.weather.split("api/weather")[0]).then(function (a) {
     var q = window.ShadeHopRain.airAt(a, park.at), note = document.getElementById("airNote");
-    if (!q) { setStat("nowAir", "暫無", ""); return; }
-    setStat("nowAir", String(q.aqi), q.kind);
+    if (!q) { setFact("nowAir", "暫無"); return; }
+    setFact("nowAir", String(q.aqi), q.word === "對敏感族群不健康" ? "敏感族群不健康" : q.word, q.kind === "red" ? "lo" : q.kind === "org" ? "mid" : "");
     note.textContent = "空氣" + q.word + "（AQI " + q.aqi + "）：" + q.name + "測站，離公園 " + q.km.toFixed(1) + "km，" + q.time.slice(11, 16) + " 的數值；來源：環境部。";
     note.hidden = false;
   });
@@ -142,23 +150,25 @@
   // The day's 3-hour rain chances, and a line when the radar has rain coming. In the evening: tomorrow's.
   var Rain = window.ShadeHopRain, siteRoot = park.weather.split("api/weather")[0];
   if (Rain) Promise.all([Rain.district(siteRoot, park.city, park.district), Rain.radar(siteRoot)]).then(function (a) {
-    var sec = document.getElementById("rainSec"), soon = document.getElementById("rainSoon");
+    var soon = document.getElementById("rainSoon");
     var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     var date = evening ? new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10) : today;
     var rows = Rain.day(a[0], date).filter(function (s) { return s.pop !== null; });
     var say = Rain.line(a[0], a[1], park.at, today, park.district);
     if (say && say.kind === "soon") { soon.textContent = say.text; soon.hidden = false; }
-    var bars = document.getElementById("rainBars"), cap = document.getElementById("rainCap");
-    cap.textContent = park.district + (evening ? "明天" : "今天") + "降雨機率（每 3 小時）";
+    var bars = document.getElementById("rainBars");
+    if (!rows.length) return;
     bars.innerHTML = rows.map(function (s) {
       var from = Math.max(6, s.from), to = Math.min(18, s.to);
       return '<div' + (s.pop >= Rain.MAY ? ' class="wet"' : "") + ' style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + s.pop + '%"></em><b>' + s.pop + "%</b></div>";
     }).join("");
     bars.setAttribute("aria-label", rows.map(function (s) { return s.from + " 到 " + s.to + " 點 " + s.pop + "%"; }).join("，"));
-    var none = !rows.length;
-    bars.hidden = cap.hidden = none;
-    sec.querySelector(".tl-axis").hidden = none;
-    sec.hidden = none && soon.hidden;
+    // The shadiest time is no answer if it is likely to rain then: say both.
+    var hour = function (t) { return Number(t.split(":")[0]) + Number(t.split(":")[1]) / 60; };
+    var wet = best ? rows.filter(function (s) { return s.pop >= Rain.MAY && s.end > Date.now() && s.from < hour(best.end) && s.to > hour(best.start); }) : [];
+    if (wet.length) sub.textContent += "。但那時可能下雨（" + Math.max.apply(null, wet.map(function (s) { return s.pop; })) + "%）";
+    document.getElementById("rainTrack").hidden = document.getElementById("rainLab").hidden = false;
+    document.getElementById("nowCap").textContent = when + "的遮陰和" + park.district + "降雨機率";
   });
 })();
 

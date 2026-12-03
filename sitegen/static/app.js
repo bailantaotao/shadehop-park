@@ -193,6 +193,7 @@
 
   // For a 太曬 park: the nearest confirmed playground within 1.5 km that is shaded (or rain-proof) at
   // the selected time, and the first half-hour later today (08-17) when this park itself is shaded.
+  function slotOf(t) { var p = t.split(":"); return (Number(p[0]) * 60 + Number(p[1]) - 360) / 30; }  // "16:00" -> 20
   function sunnyAlternatives(f) {
     var alt = null, altD = 1500;
     state.features.forEach(function (g) {
@@ -205,7 +206,9 @@
     var row = f.properties.timetable[String(month())] || [], later = -1;
     for (var i = Math.max(state.slot + 1, 4); i < 22 && later < 0; i++) if (row[i] !== null && row[i] >= 0.6) later = i;
     var out = "";
-    if (later >= 0) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
+    var best = bestDaytime(row);
+    // The answer band already offers the shadiest time; this line only for a different, earlier one.
+    if (later >= 0 && !(best && slotOf(best.start) === later)) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
     if (alt) out += '<div class="pp-alt">' + I("trees") + '附近較陰涼：<button type="button" class="link" data-goto="' + esc(alt.properties.id) + '">' +
       esc(alt.properties.name) + "</button> " + Math.round(altD) + "m</div>";
     return out;
@@ -254,16 +257,16 @@
     // shadiest, are parking / toilets / chargers close. Everything else is on the park page.
     var p = f.properties, v = shadeAt(f), t = slotLabel(state.slot);
     var now = taipeiNow(), today = state.date === now.y + "-" + String(now.m).padStart(2, "0") + "-" + String(now.d).padStart(2, "0");
-    var vd = verdict(v), shade = '<span class="pp-pill ' + vd.cls + '">' + t + " " + vd.text + "</span>";
-    // Rain only earns a pill when it is good news; "not for rain" is the default and said on the park page.
-    var rain = p.rain === true ? '<span class="pp-pill a">下雨可玩</span>' : p.rain === "partial" ? '<span class="pp-pill">部分可躲雨</span>' : "";
+    var vd = verdict(v);
     var best = bestDaytime((p.timetable || {})[String(month())] || []);
     var places = nearTiles(p);
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
-      '<div class="pp-pills">' + shade + rain + '<span class="pp-best">' + (today ? "今天" : "這天") + "最陰涼 " +
-      (best ? "<b>" + best.start + "–" + best.end + "</b>" : '<span class="muted">沒有明顯遮陰時段</span>') + "</span></div>" +
+      '<div class="pp-answer ' + vd.cls + '"><b>' + t + " " + vd.word + "</b><span>" + (v === null || v === undefined ? "" : "遮陰 " + Math.round(v * 100) + "%・") +
+      (today ? "今天" : "這天") + (best ? "最陰涼 " + best.start + "–" + best.end +
+        (vd.cls === "lo" && slotOf(best.start) > state.slot ? ' <button type="button" class="link" data-jump="' + slotOf(best.start) + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
+      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + "</span></div>" +
       rainLine(f) +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
@@ -541,20 +544,16 @@
       var vx = window.ShadeHopVerdict(x, i);
       return '<span class="' + vx.cls + (i === state.slot ? " cur" : "") + '" title="' + slotLabel(i) + " " + vx.text + '"></span>';
     }).join("");
-    var dist = state.user ? " · 距離你 " + (distM(state.user, f.geometry.coordinates) / 1000).toFixed(1) + " km" : "";
-    // The verdict for the selected time leads; the all-year grade is background, so it is a small note.
-    var year = { B: "部分遮陽/樹蔭", C: "大樓陰影", none: "大多曝曬" }[p.level];
-    var tiles = nearTiles(p);
-    return '<article class="card' + (state.selected === p.id ? " selected" : "") + '" data-park="' + esc(p.id) + '"><h3>' + Favs.button(p.id) + ' <button type="button" class="card-name" data-focus="' + esc(p.id) + '">' + esc(p.name) + "</button>" +
-      (dupName[p.name] > 1 && p.district ? '<span class="h-district">' + esc(p.district) + "</span>" : "") + "</h3>" +
-      '<div class="badges"><span class="badge v-' + verdict(v).cls + '">' + slotLabel(state.slot) + " " + verdict(v).text + "</span>" +
-      (p.level === "A" ? '<span class="badge A">' + I("umbrella") + "下雨可玩</span>" : "") +
-      (reportNote(p) ? '<span class="badge">' + reportNote(p).slice(1) + "</span>" : unsure(p) ? '<span class="badge">遊戲設施待確認</span>' : "") + (p.indoor === true ? '<span class="badge">室內</span>' : p.indoor === "possible" ? '<span class="badge">可能室內/中庭</span>' : "") +
-      (year ? '<span class="year">全年：' + year + "</span>" : "") + "</div>" +
-      '<div class="timeline" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells +
-      '</div><div class="tl-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span></div>' +
-      (dist ? '<div class="facts"><span class="small">' + dist.replace(/^ · /, "") + "</span></div>" : "") +
-      (tiles ? '<div class="pp-grid">' + tiles + "</div>" : "") + "</article>";
+    var vd = verdict(v), note = reportNote(p) ? reportNote(p).slice(1) : unsure(p) ? "遊具待確認" : "";
+    var sub = [state.user ? "距離你 " + kmLabel(distM(state.user, f.geometry.coordinates)) : "", p.district, v === null || v === undefined || vd.cls === "weak" ? "" : "遮陰 " + Math.round(v * 100) + "%",
+      p.level === "A" ? "下雨可玩" : "", p.indoor === true ? "室內" : "", note].filter(Boolean).join("・");
+    var at = [["停車", p.parking_display_m], ["廁所", p.toilet_m], ["超商", p.shop_m]].filter(function (x) { return x[1] !== null && x[1] !== undefined; })
+      .map(function (x) { return "<span>" + x[0] + " <b>" + x[1] + "m</b></span>"; }).join("");
+    return '<article class="card hrow' + (state.selected === p.id ? " selected" : "") + '" data-park="' + esc(p.id) + '">' +
+      '<div class="hrow-top"><h3><button type="button" class="card-name" data-focus="' + esc(p.id) + '">' + esc(p.name) + "</button></h3>" + Favs.button(p.id) + "</div>" +
+      '<p class="hrow-sub"><span class="vword ' + vd.cls + '">' + vd.word + "</span>" + esc(sub) + "</p>" +
+      '<div class="timeline" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</div>" +
+      (at ? '<p class="hrow-near">' + at + "</p>" : "") + "</article>";
   }
 
   // One park in the panel beside the map: shade verdict, name, a one-line answer and the day's shade as a thin strip.
@@ -564,11 +563,11 @@
       return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
     }).join("");
     var note = reportNote(p) ? reportNote(p).slice(1) : unsure(p) ? "遊具待確認" : "";
-    var sub = [p.district, vd.text, p.level === "A" ? "下雨可玩" : "", note,
+    var sub = [p.district, shadeAt(f) === null || shadeAt(f) === undefined || vd.cls === "weak" ? "" : "遮陰 " + Math.round(shadeAt(f) * 100) + "%", p.level === "A" ? "下雨可玩" : "", note,
       state.user ? "距離你 " + kmLabel(distM(state.user, f.geometry.coordinates)) : ""].filter(Boolean).join("・");
     return '<div class="prow' + (state.selected === p.id ? " sel" : "") + '" data-prow="' + esc(p.id) + '">' +
-      '<button type="button" class="prow-go" data-prow-go="' + esc(p.id) + '"><span class="prow-l1"><i class="dot ' + vd.cls + '"></i><b>' + esc(p.name) + "</b></span>" +
-      "<small>" + esc(sub) + '</small><span class="pstrip" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+      '<button type="button" class="prow-go" data-prow-go="' + esc(p.id) + '"><span class="prow-l1"><b>' + esc(p.name) + "</b></span>" +
+      '<small><span class="vword ' + vd.cls + '">' + vd.word + "</span>" + esc(sub) + '</small><span class="pstrip" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
       Favs.button(p.id) + "</div>";
   }
 
@@ -2280,14 +2279,14 @@
       el.innerHTML = noMatch();
       return;
     }
-    if (dark) { el.innerHTML = "<b>" + esc(nightText(map.getCenter())) + "</b>・畫面中 " + fs.length + " 座公園"; return; }
-    if (low) { el.innerHTML = "<b>" + when + "太陽低，哪座都不太曬</b>，挑近的就好・畫面中 " + fs.length + " 座公園"; return; }
+    if (dark) { el.innerHTML = "<b>" + esc(nightText(map.getCenter())) + "</b> 畫面中 " + fs.length + " 座公園"; return; }
+    if (low) { el.innerHTML = "<b>" + when + "太陽低，哪座都不太曬</b> 挑近的就好・畫面中 " + fs.length + " 座公園"; return; }
     var good = fs.filter(function (f) { return verdict(shadeAt(f)).cls === "hi" || f.properties.rain === true && verdict(shadeAt(f)).cls !== "lo"; });
     if (good.length) {
       var ref = state.user || [map.getCenter().lng, map.getCenter().lat];
       good.sort(function (a, b) { return distM(ref, a.geometry.coordinates) - distM(ref, b.geometry.coordinates); });
       var g = good[0], d = distM(ref, g.geometry.coordinates);
-      el.innerHTML = "<b>" + when + "有 " + good.length + " 座適合</b>・" + (state.user ? "離你最近 " : "最近：") +
+      el.innerHTML = "<b>" + when + "有 " + good.length + " 座適合</b> " + (state.user ? "離你最近 " : "最近：") +
         '<button type="button" class="link" data-goto="' + esc(g.properties.id) + '">' + esc(g.properties.name) + "</button>" +
         (state.user ? " " + (d < 1000 ? Math.round(d) + "m" : (d / 1000).toFixed(1) + " km") : "");
       return;
@@ -2300,7 +2299,7 @@
     }
     state.slot = keep;
     el.innerHTML = "<b>" + when + "畫面中沒有適合的公園</b>" +
-      (later >= 0 ? '・<button type="button" class="link" data-jump="' + later + '">' + slotLabel(later) + " 起有 " + n + " 座</button>" : "・往上拉清單，看哪座遮陰最多");
+      (later >= 0 ? ' <button type="button" class="link" data-jump="' + later + '">' + slotLabel(later) + " 起有 " + n + " 座</button>" : " 往上拉清單，看哪座遮陰最多");
   }
   sheetHead.addEventListener("click", function (e) {
     var c = e.target.closest("[data-clear]"), j = e.target.closest("[data-jump]"), go = e.target.closest("[data-goto]");

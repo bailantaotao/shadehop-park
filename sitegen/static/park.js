@@ -372,9 +372,9 @@
       var li = document.createElement("li");
       li.setAttribute("data-lot", ""); li.setAttribute("data-named", "");
       li.dataset.m = lot.distance_m; li.dataset.lat = lot.location.lat; li.dataset.lng = lot.location.lng;
-      li.innerHTML = pico + '<span><a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(lot.name) + "</a> " +
-        lot.distance_m + "m・手動補充" + (lot.address ? "・" + esc(lot.address) : "") +
-        (lot.fee === "yes" ? "・收費" : lot.fee === "no" ? "・免費" : "") + (lot.capacity ? "・" + lot.capacity + " 格" : "") + "</span>";
+      var facts = [lot.fee === "yes" ? "收費" : lot.fee === "no" ? "免費" : "", lot.capacity ? lot.capacity + " 格" : "", lot.address, "手動補充"].filter(Boolean);
+      li.innerHTML = pico + '<span class="row-main"><a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(lot.name) + "</a><small>" +
+        esc(facts.join("・")) + '</small></span><b class="row-m">' + lot.distance_m + "m</b>";
       var at = null;
       for (var i = 0; i < have.length; i++) if (L.goesBefore(lot, have[i])) { at = have[i]; break; }
       var item = { li: li, distance_m: lot.distance_m, display_name: lot.name, location: lot.location };

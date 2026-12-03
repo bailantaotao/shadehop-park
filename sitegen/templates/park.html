@@ -22,15 +22,17 @@
 <script type="application/ld+json">{{ ld | tojson_ld | safe }}</script>
 {% endblock %}
 {% block main %}
+{# One nearby thing: what it is, a line of detail, how far (right-aligned so distances line up). #}
+{% macro near(ic, name, kind, m, href="", tags=[]) %}<li><span class="pico">{{ icon(ic) }}</span><span class="row-main">{% if href %}<a href="{{ href }}" target="_blank" rel="noopener">{{ name }}</a>{% else %}<b>{{ name }}</b>{% endif %}{% if kind != name or tags %}<small>{% if kind != name %}{{ kind }}{% endif %}{% for t in tags %}{% if not loop.first or kind != name %}・{% endif %}{{ t }}{% endfor %}</small>{% endif %}</span><b class="row-m">{{ m }}m</b></li>{% endmacro %}
 {% set addr = (p.official.address if p.official and p.official.address else p.address) %}
 {% set t = p.amenities.toilet %}{% set w = p.amenities.drinking_water %}{% set pg = p.playground %}
+<p class="park-back"><a href="{{ root }}">← 回地圖</a></p>
 <div class="park">
-<p class="small"><a href="{{ root }}">← 回地圖</a></p>
 
 {# 1. Name, where, and what to do next #}
-<section class="pcard">
+<section class="psec psec-top">
   <h1 class="pname">{{ p.name }}</h1>
-  <p class="muted small m0">{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}{% if addr %}・{{ addr }}{% endif %}{% if p.park_name and p.park_name not in p.name %}・位於{{ p.park_name }}{% endif %}</p>
+  <p class="muted m0">{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}{% if addr %}・{{ addr }}{% endif %}{% if p.park_name and p.park_name not in p.name %}・位於{{ p.park_name }}{% endif %}</p>
   <div class="pbtns">
     <a class="pbtn primary" data-nav="{{ p.id }}" href="{{ p.directions_url }}" target="_blank" rel="noopener">導航</a>
     <a class="pbtn" href="{{ p.google_maps_url }}" target="_blank" rel="noopener" title="Google 地圖上的評論">評論{{ icon("external") }}</a>
@@ -45,8 +47,8 @@
 </section>
 
 {# 2. Is now a good time? Filled in for the current time by park.js; this is the no-JS fallback. #}
-<section class="pcard" id="now">
-  <h2 class="ptitle">現在去適合嗎？</h2>
+<section class="psec" id="now">
+  <h2 class="psec-h">現在去適合嗎？</h2>
   <div class="now-answer" id="nowAnswer"><p class="now-big" id="nowBig">—</p><p class="now-sub" id="nowSub">看下面的遮陰時段挑時間</p></div>
   <p class="pp-rain soon" id="rainSoon" hidden></p>
   <h3 class="now-cap" id="nowCap">今天的遮陰</h3>
@@ -71,64 +73,67 @@
   <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
 </section>
 
-{# 2b. A sunny park: point to shadier playgrounds close by (computed at build time) #}
-{% if shadier %}
-<section class="pcard">
-  <h2 class="ptitle">附近比較陰涼的遊戲場</h2>
-  <ul class="plist">
-  {% for q in shadier %}<li><span class="pico">{{ icon("trees") }}</span><span><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a> {{ q.distance_m }}m・{{ q.level_label }}{% if q.best %}・最陰涼 {{ q.best }}{% endif %}</span></li>{% endfor %}
-  </ul>
-  <p class="prov mt-8">依本月的遮陰推估挑選；距離為直線距離。</p>
-</section>
-{% endif %}
-
-{# 3. What is nearby: toilets (環境部 + OSM), convenience store, station #}
-{% set fam = t.family %}{% set cv = p.amenities.convenience_store %}{% set st = p.amenities.station %}
-<section class="pcard">
-  <h2 class="ptitle">附近有什麼</h2>
-  <ul class="plist">
-  {% if t.value %}<li><span class="pico">{{ icon("toilet") }}</span><span>公廁 {{ t.distance_m }}m{% if t.name %}・{% if t.location %}<a href="{{ place_url(t.location, t.name, '公廁', p) }}" target="_blank" rel="noopener">{{ t.name }}</a>{% else %}{{ t.name }}{% endif %}{% elif t.location %}・<a href="{{ place_url(t.location, '', '公廁', p) }}" target="_blank" rel="noopener">地圖</a>{% endif %}{% if t.family_room %} <span class="tag">親子廁所</span>{% endif %}{% if t.changing_table %} <span class="tag">尿布台</span>{% endif %}{% if t.accessible %} <span class="tag">無障礙</span>{% endif %}</span></li>
-  {% else %}<li class="muted"><span class="pico">{{ icon("toilet") }}</span>{{ meta.assumptions.TOILET_RADIUS_M }}m 內沒有登記的公廁</li>{% endif %}
-  {% if fam %}<li><span class="pico">{{ icon("stroller") }}</span><span>{{ "親子廁所" if fam.family_room else "尿布台" }} {{ fam.distance_m }}m・{% if fam.location %}<a href="{{ place_url(fam.location, fam.name, '親子廁所', p) }}" target="_blank" rel="noopener">{{ fam.name }}</a>{% else %}{{ fam.name }}{% endif %}</span></li>{% endif %}
-  {% if cv and cv.value %}<li><span class="pico">{{ icon("store") }}</span><span>{% if cv.location %}<a href="{{ place_url(cv.location, '', '便利商店', p) }}" target="_blank" rel="noopener" title="在 Google 地圖看附近的便利商店">{{ cv.name }}</a>{% else %}{{ cv.name }}{% endif %} {{ cv.distance_m }}m</span></li>{% endif %}
-  {% if st and st.value %}<li><span class="pico">{{ icon("train") }}</span><span>{% if st.location %}<a href="{{ place_url(st.location, st.name, '車站', p) }}" target="_blank" rel="noopener">{{ st.name }}</a>{% else %}{{ st.name }}{% endif %} {{ st.distance_m }}m</span></li>{% endif %}
-  {% if w.value %}<li><span class="pico">{{ icon("droplet") }}</span><span>{% if w.location %}<a href="{{ place_url(w.location, '', '飲水機', p) }}" target="_blank" rel="noopener">飲水機</a>{% else %}飲水機{% endif %} {{ w.distance_m }}m</span></li>{% endif %}
-  </ul>
-  <p class="prov mt-8">公廁：環境部「全國公廁建檔資料」與 OpenStreetMap；便利商店、車站：OpenStreetMap。距離為直線距離。</p>
-</section>
-
 {# 3a. The playground itself: equipment (official list, OSM, or parents' reports filled in by park.js) and who runs it #}
 {% set ages = (pg.min_age or pg.max_age) and not (pg.min_age in ("0", 0, None) and pg.max_age in ("99", "100", 99, 100, None)) %}
 {% set admin_eq = p.admin.equipment if p.admin and p.admin.equipment is not none else none %}
 {% set known = (admin_eq is not none) or (p.official and (p.official.equipment or p.official.facilities)) or pg.equipment or pg.surface or ages %}
-<section class="pcard" id="parkInfo">
-  <h2 class="ptitle">遊戲場資訊</h2>
-  <ul class="plist">
+<section class="psec" id="parkInfo">
+  <h2 class="psec-h">遊戲場資訊</h2>
+  <ul class="rows rows-kit">
   {% if admin_eq is not none %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具（已確認）：{% for e in admin_eq %}<span class="tag">{{ e }}</span>{% else %}沒有{% endfor %}</span></li>
   {% elif p.official and p.official.equipment %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for k, v in p.official.equipment | dictsort %}<span class="tag">{{ k }}{% if v > 1 %} {{ v }}{% endif %}</span>{% endfor %}</span></li>
   {% elif pg.equipment %}<li id="equipList"><span class="pico">{{ icon("kid") }}</span><span>遊具：{% for e in pg.equipment %}<span class="tag">{{ e }}</span>{% endfor %}</span></li>{% endif %}
   <li id="reportedEquip" hidden><span class="pico">{{ icon("users") }}</span><span></span></li>
-  {% if p.official and p.official.facilities %}<li><span class="pico">{{ icon("info") }}</span>設施：{{ p.official.facilities }}</li>{% endif %}
-  {% if pg.surface %}<li><span class="pico">{{ icon("texture") }}</span>地面：{{ SURFACE_LABEL.get(pg.surface, pg.surface) }}{% if pg.surface in ("rubber", "tartan", "artificial_turf") %}（大太陽下可能很燙）{% endif %}</li>{% endif %}
-  {% if ages %}<li><span class="pico">{{ icon("age") }}</span>適合年齡：{% if pg.min_age %}{{ pg.min_age }} 歲{% endif %}–{% if pg.max_age %}{{ pg.max_age }} 歲{% endif %}</li>{% endif %}
+  {% if p.official and p.official.facilities %}<li><span class="pico">{{ icon("info") }}</span><span>設施：{{ p.official.facilities }}</span></li>{% endif %}
+  {% if pg.surface %}<li><span class="pico">{{ icon("texture") }}</span><span>地面：{{ SURFACE_LABEL.get(pg.surface, pg.surface) }}{% if pg.surface in ("rubber", "tartan", "artificial_turf") %}（大太陽下可能很燙）{% endif %}</span></li>{% endif %}
+  {% if ages %}<li><span class="pico">{{ icon("age") }}</span><span>適合年齡：{% if pg.min_age %}{{ pg.min_age }} 歲{% endif %}–{% if pg.max_age %}{{ pg.max_age }} 歲{% endif %}</span></li>{% endif %}
   {% if not known %}<li class="muted" id="infoEmpty"><span class="pico">{{ icon("kid") }}</span><span>還沒有遊具資料。{% if TURNSTILE_SITE_KEY %}去過的話<a href="#report">告訴我們</a>有哪些遊具。{% endif %}</span></li>{% endif %}
   {% if p.official and p.official.management %}<li><span class="pico">{{ icon("bank") }}</span><span>管理單位：{{ p.official.management }}{% if p.official.phone %} <a href="tel:{{ p.official.phone | replace('(', '') | replace(')', '') | replace(' ', '') }}">{{ p.official.phone }}</a>{% endif %}</span></li>{% endif %}
   </ul>
 </section>
 
+{# 2b. A sunny park: point to shadier playgrounds close by (computed at build time) #}
+{% if shadier %}
+<section class="psec">
+  <h2 class="psec-h">附近比較陰涼的遊戲場</h2>
+  <ul class="rows">
+  {% for q in shadier %}<li><span class="pico">{{ icon("trees") }}</span><span class="row-main"><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a><small>{{ q.level_label }}{% if q.best %}・最陰涼 {{ q.best }}{% endif %}</small></span><b class="row-m">{{ q.distance_m }}m</b></li>{% endfor %}
+  </ul>
+  <p class="psec-note">依本月的遮陰推估挑選；距離為直線距離。</p>
+</section>
+{% endif %}
+
+{# 3. What is nearby: toilets (環境部 + OSM), convenience store, station #}
+{% set fam = t.family %}{% set cv = p.amenities.convenience_store %}{% set st = p.amenities.station %}
+<section class="psec">
+  <h2 class="psec-h">附近有什麼</h2>
+  <ul class="rows">
+  {% if t.value %}{% set tt = [] %}{% if t.family_room %}{% set _ = tt.append("親子廁所") %}{% endif %}{% if t.changing_table %}{% set _ = tt.append("尿布台") %}{% endif %}{% if t.accessible %}{% set _ = tt.append("無障礙") %}{% endif %}
+  {{ near("toilet", t.name or "公廁", "公廁", t.distance_m, place_url(t.location, t.name or "", "公廁", p) if t.location else "", tt) }}
+  {% else %}<li class="muted"><span class="pico">{{ icon("toilet") }}</span><span class="row-main">{{ meta.assumptions.TOILET_RADIUS_M }}m 內沒有登記的公廁</span></li>{% endif %}
+  {% if fam %}{{ near("stroller", fam.name or ("親子廁所" if fam.family_room else "尿布台"), "親子廁所" if fam.family_room else "尿布台", fam.distance_m, place_url(fam.location, fam.name, "親子廁所", p) if fam.location else "") }}{% endif %}
+  {% if cv and cv.value %}{{ near("store", cv.name or "便利商店", "便利商店", cv.distance_m, place_url(cv.location, "", "便利商店", p) if cv.location else "") }}{% endif %}
+  {% if st and st.value %}{{ near("train", st.name or "車站", "車站", st.distance_m, place_url(st.location, st.name, "車站", p) if st.location else "") }}{% endif %}
+  {% if w.value %}{{ near("droplet", "飲水機", "飲水機", w.distance_m, place_url(w.location, "", "飲水機", p) if w.location else "") }}{% endif %}
+  </ul>
+  <details class="now-src"><summary>距離是直線，實際走路會較遠</summary><p>公廁：環境部「全國公廁建檔資料」與 OpenStreetMap；便利商店、車站：OpenStreetMap。距離為直線距離。</p></details>
+</section>
+
 {# 4. Getting there #}
-<section class="pcard">
-  <h2 class="ptitle">停車與充電</h2>
-  <ul class="plist" id="parkingList" data-area="{{ p.region.district }}">
-  {% for q in (p.parking | sort(attribute='display_rank'))[:3] %}<li data-lot data-m="{{ q.distance_m }}" data-lat="{{ q.location.lat }}" data-lng="{{ q.location.lng }}"{% if parking_name(q) %} data-named{% endif %}><span class="pico">{{ icon("parking") }}</span><span><a href="{{ place_url(q.location, parking_name(q), '停車場', p, q.google_place_id) }}" target="_blank" rel="noopener">{{ q.display_name if parking_name(q) else ('停車場・在 Google 地圖查看' if q.google_place_id else '未具名停車點・搜尋附近停車場') }}</a> {{ q.distance_m }}m・{{ "政府名冊" if q.official else ("手動補充" if q.method == "manual" else "OpenStreetMap") }}{% if q.official and q.official.address %}・{{ q.official.address }}{% endif %}{% if q.fee in ("yes", "no") %}・{{ {'yes':'收費','no':'免費'}[q.fee] }}{% endif %}{% if q.capacity %}・{{ q.capacity }} 格{% endif %}{% if q.capacity_parent %}{% if q.capacity_parent is string and q.capacity_parent.isdigit() %}（親子 {{ q.capacity_parent }} 格）{% elif q.capacity_parent != "no" %}・有親子車位{% endif %}{% endif %}{% if q.maxheight_m %}・限高 {{ q.maxheight_m }}m{% endif %}{% if q.access == 'customers' %}・限顧客{% endif %}{% if q.official and q.official.fare %}<br><span class="small muted">{{ q.official.fare | truncate(80) }}</span>{% endif %}</span></li>
-  {% else %}<li class="muted" data-nolot><span class="pico">{{ icon("parking") }}</span>{{ meta.assumptions.PARKING_RADIUS_M }}m 內沒有標示停車場</li>{% endfor %}
+<section class="psec">
+  <h2 class="psec-h">停車與充電</h2>
+  <ul class="rows" id="parkingList" data-area="{{ p.region.district }}">
+  {% for q in (p.parking | sort(attribute='display_rank'))[:3] %}<li data-lot data-m="{{ q.distance_m }}" data-lat="{{ q.location.lat }}" data-lng="{{ q.location.lng }}"{% if parking_name(q) %} data-named{% endif %}><span class="pico">{{ icon("parking") }}</span><span class="row-main"><a href="{{ place_url(q.location, parking_name(q), '停車場', p, q.google_place_id) }}" target="_blank" rel="noopener">{{ q.display_name if parking_name(q) else ('停車場・在 Google 地圖查看' if q.google_place_id else '未具名停車點・搜尋附近停車場') }}</a><small>{% if q.fee in ("yes", "no") %}{{ {'yes':'收費','no':'免費'}[q.fee] }}・{% endif %}{% if q.capacity %}{{ q.capacity }} 格{% if q.capacity_parent %}{% if q.capacity_parent is string and q.capacity_parent.isdigit() %}（親子 {{ q.capacity_parent }} 格）{% elif q.capacity_parent != "no" %}，有親子車位{% endif %}{% endif %}・{% elif q.capacity_parent and q.capacity_parent != "no" %}{% if q.capacity_parent is string and q.capacity_parent.isdigit() %}親子 {{ q.capacity_parent }} 格{% else %}有親子車位{% endif %}・{% endif %}{% if q.maxheight_m %}限高 {{ q.maxheight_m }}m・{% endif %}{% if q.access == 'customers' %}限顧客・{% endif %}{% if q.official and q.official.address %}{{ q.official.address }}・{% endif %}{{ "政府名冊" if q.official else ("手動補充" if q.method == "manual" else "OpenStreetMap") }}</small>{% if q.official and q.official.fare %}<details class="row-more"><summary>費率</summary>{{ q.official.fare | truncate(200) }}</details>{% endif %}</span><b class="row-m">{{ q.distance_m }}m</b></li>
+  {% else %}<li class="muted" data-nolot><span class="pico">{{ icon("parking") }}</span><span class="row-main">{{ meta.assumptions.PARKING_RADIUS_M }}m 內沒有標示停車場</span></li>{% endfor %}
   {% set cs = p.charger_summary %}
-  <li><span class="pico">{{ icon("bolt") }}</span>{% if cs.total %}{% if cs.nearest_fast_m is not none %}快充 {{ cs.nearest_fast_m }}m{% else %}{{ cs.radius_m }}m 內沒有快充{% endif %}・{% if cs.nearest_slow_m is not none %}慢充 {{ cs.nearest_slow_m }}m{% else %}沒有慢充{% endif %}{% else %}{{ cs.radius_m }}m 內沒有充電站{% endif %}</li>
+  {% if cs.nearest_fast_m is not none %}<li><span class="pico">{{ icon("bolt") }}</span><span class="row-main"><b>快充</b></span><b class="row-m">{{ cs.nearest_fast_m }}m</b></li>{% endif %}
+  {% if cs.nearest_slow_m is not none %}<li><span class="pico">{{ icon("plug") }}</span><span class="row-main"><b>慢充</b></span><b class="row-m">{{ cs.nearest_slow_m }}m</b></li>{% endif %}
+  {% if not cs.total %}<li class="muted"><span class="pico">{{ icon("bolt") }}</span><span class="row-main">{{ cs.radius_m }}m 內沒有充電站</span></li>{% elif cs.nearest_fast_m is none %}<li class="muted"><span class="pico">{{ icon("bolt") }}</span><span class="row-main">{{ cs.radius_m }}m 內沒有快充</span></li>{% endif %}
   </ul>
   {% if p.chargers %}
-  <details class="pmore"><summary>{{ cs.radius_m }}m 內的 {{ cs.total }} 個充電站</summary>
-  <ul class="plist">
-  {% for c in p.chargers %}<li><span class="chg inline {{ {'fast':'fast','both':'fast','slow':'slow'}.get(c.speed, 'unknown') }}"></span><span><a href="{{ place_url(c.location, c.name, '充電站', p) }}" target="_blank" rel="noopener">{{ c.name }}</a> {{ c.distance_m }}m・{{ c.speed_label }}{% if c.sockets %}・{% for s in c.sockets %}{{ s.label }}{% if s.count > 1 %}×{{ s.count }}{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}{% endif %}{% if c.charging_rate %}<br><span class="small muted">{{ c.charging_rate }}</span>{% endif %}{% if c.access == 'customers' %}・限顧客{% endif %}</span></li>{% endfor %}
+  <details class="now-src"><summary>{{ cs.radius_m }}m 內的 {{ cs.total }} 個充電站</summary>
+  <ul class="rows">
+  {% for c in p.chargers %}<li><span class="chg inline {{ {'fast':'fast','both':'fast','slow':'slow'}.get(c.speed, 'unknown') }}"></span><span class="row-main"><a href="{{ place_url(c.location, c.name, '充電站', p) }}" target="_blank" rel="noopener">{{ c.name }}</a><small>{{ c.speed_label }}{% if c.sockets %}・{% for s in c.sockets %}{{ s.label }}{% if s.count > 1 %}×{{ s.count }}{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}{% endif %}{% if c.access == 'customers' %}・限顧客{% endif %}{% if c.charging_rate %}<br>{{ c.charging_rate }}{% endif %}</small></span><b class="row-m">{{ c.distance_m }}m</b></li>{% endfor %}
   </ul>
   <p class="prov">來源：交通部「充電站之基本資料」（資料介接「交通部TDX平臺」）與 OpenStreetMap；同一地點兩邊都有時以交通部資料為準。距離為直線距離。</p>
   </details>
@@ -136,9 +141,9 @@
 </section>
 
 {# 3b. Parents report whether there is a playground (our D1 store + an optional public OSM note) #}
-<section class="pcard" id="report" data-park="{{ p.id }}" data-lat="{{ p.location.lat }}" data-lng="{{ p.location.lng }}"
+<section class="psec" id="report" data-park="{{ p.id }}" data-lat="{{ p.location.lat }}" data-lng="{{ p.location.lng }}"
          data-name="{{ p.name }}" data-url="{{ site_url }}/parks/{{ p.id }}/" data-sitekey="{{ TURNSTILE_SITE_KEY }}">
-  <h2 class="ptitle">這裡有遊戲場嗎？</h2>
+  <h2 class="psec-h">這裡有遊戲場嗎？</h2>
   <p class="small mb-10" id="reportTally">{% if p.kind == "park" %}地圖上還沒標出這裡的遊具。去過的話，可以回報給其他家長參考。{% else %}遊戲場拆了或找不到？也可以告訴我們。{% endif %}</p>
   {% if TURNSTILE_SITE_KEY %}
   <form id="reportForm" novalidate>
@@ -162,7 +167,7 @@
 </section>
 
 {# 5. Details most people skip #}
-<section class="pcard">
+<section class="psec psec-more">
 <details class="pmore"><summary>全年遮陰表（每月、每半小時）</summary>
 <div class="tablewrap">
 <table class="heat" aria-label="遮陰熱圖：列為月份，欄為時間">

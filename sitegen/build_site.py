@@ -377,7 +377,7 @@ def weekend_cards(parks: list[dict], month: int) -> list[dict]:
         lot = next((q for q in lots if q.get("official")), lots[0] if lots else {})
         photo = f"static/weekend/{p['id']}.jpg"
         return {
-            **pick, "name": p["name"], "city": p["region"]["city"], "district": p["region"]["district"],
+            **pick, "name": p["name"], "lat": p["location"]["lat"], "lng": p["location"]["lng"], "city": p["region"]["city"], "district": p["region"]["district"],
             "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
             "start": ((p.get("best_shade_windows") or {}).get(str(month)) or {}).get("start"),
             "rain": p["rain_cover"]["value"] is True, "nav": p["directions_url"],

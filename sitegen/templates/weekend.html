@@ -24,7 +24,7 @@
 <section class="pcard">
   <h1 class="pname">週末公園精選</h1>
   <p>本週末 2026-12-05（六）–12-06（日）北北桃竹晴到多雲，週日較熱、台北上看 32°C（中央氣象署預報）。中午出門，先挑最曬不到太陽的時段。</p>
-  <p class="small muted">下面每座公園的時段是它 12 月最長的一段連續遮陰（平均遮陰 ≥60% 的時段），全日遮陰占比是 09–16 時有遮陰的時段比例。遮陰為地圖推算、未實地驗證；點公園名看它今天每半小時的遮陰。</p>
+  <p class="small muted">下面每座公園的時段是它 12 月最長的一段連續遮陰（平均遮陰 ≥60% 的時段），「09–16 時有遮陰的時段」是 12 月這段時間裡有遮陰的比例。遮陰為地圖推算、未實地驗證；點公園名看它今天每半小時的遮陰。</p>
 </section>
 
 {% for sec in weekend %}
@@ -36,8 +36,8 @@
     <h3><a href="{{ root }}parks/{{ q.id }}/">{{ q.name }}</a></h3>
     <p class="muted small m0">{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
     {% if q.window %}<p class="wk-best">12 月最曬不到太陽：<b>{{ q.window }}</b>・平均遮陰 {{ q.mean_pct }}%</p>{% endif %}
-    <p class="small">全日遮陰占比 {{ q.share_pct }}%{% if q.rain %}・<b>下雨也能玩</b>{% endif %}</p>
-    <p>{{ q.note }}</p>
+    <p class="small">12 月 09–16 時有遮陰的時段 {{ q.share_pct }}%{% if q.rain %}・<b>下雨也能玩</b>{% endif %}</p>
+    {% if q.note %}<p>{{ q.note }}</p>{% endif %}
     {% if q.toilet or q.parking_m is not none or q.fast_m is not none %}
     <ul class="plist wk-facts">
       {% if q.toilet %}<li><span class="pico">{{ icon("toilet") }}</span><span>公廁{% if q.toilet_m is not none %} {% if q.toilet_m < 50 %}就在旁邊{% else %}{{ q.toilet_m }}m{% endif %}{% endif %}</span></li>{% endif %}

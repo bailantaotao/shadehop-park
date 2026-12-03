@@ -17,6 +17,8 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup
 
+from pipeline import config
+
 from .links import directions_url, google_maps_url, place_url
 from .og_cards import build_cards
 
@@ -359,11 +361,11 @@ WEEKEND_PICKS = [
         ("hc-w543890546", "07:00–10:00 平均 94%"),
     ]),
     ("整天都曬不到太陽", [
-        ("tp-o3002332768837", "全日遮陰占比 97%"),
+        ("tp-o3002332768837", ""),
         ("tp-w353782065", "09:30–15:00 平均 96%，有遮蔽、下雨也能玩"),
-        ("nt-w893358834", "全日遮陰占比 95%，有遮蔽、下雨也能玩"),
-        ("ty-w109841865", "全日遮陰占比 100%"),
-        ("hc-w992973754", "全日遮陰占比 89%，有遮蔽、下雨也能玩"),
+        ("nt-w893358834", "有遮蔽、下雨也能玩"),
+        ("ty-w109841865", ""),
+        ("hc-w992973754", "有遮蔽、下雨也能玩"),
     ]),
     ("傍晚場精選", [
         ("tp-w1051271067", "整天曬，16:30 翻到 99%，45 公尺大滑梯"),
@@ -375,11 +377,19 @@ WEEKEND_PICKS = [
     ]),
     ("雨天備案", [
         ("ty-n6075092241", "橋下空間，下雨也能玩"),
-        ("hcy-w1164615504", "橋下公園，全日遮陰占比 73%"),
+        ("hcy-w1164615504", "橋下公園"),
         ("tp-w353782065", "09:30–15:00 平均 96%，有遮蔽、下雨也能玩"),
-        ("nt-w893358834", "全日遮陰占比 95%，有遮蔽、下雨也能玩"),
+        ("nt-w893358834", "有遮蔽、下雨也能玩"),
     ]),
 ]
+
+
+def month_share(p: dict, month: int) -> float:
+    """Share of one month's 09:00-16:00 slots that are shaded. p["daytime_shaded_share"] is the
+    all-year average, which must not sit beside a single month's window."""
+    first, last = ((h * 60 - config.TIMETABLE_START_MIN) // config.TIMETABLE_SLOT_MIN for h in (9, 16))
+    vals = [v for v in p["shade_timetable"]["slots"][str(month)][first:last] if v is not None]
+    return sum(v >= config.SHADED_SLOT_RATIO for v in vals) / len(vals) if vals else 0.0
 
 
 def weekend_sections(parks: list[dict]) -> list[dict]:
@@ -395,7 +405,7 @@ def weekend_sections(parks: list[dict]) -> list[dict]:
             "city": p["region"]["city"], "district": p["region"]["district"],
             "window": f"{w['start']}–{w['end']}" if w else None,
             "mean_pct": round(w["mean"] * 100) if w else None,
-            "share_pct": round(p["daytime_shaded_share"] * 100),
+            "share_pct": round(month_share(p, 12) * 100),
             "toilet": bool(t.get("value")), "toilet_m": t.get("distance_m"),
             "parking_m": p["parking"][0]["distance_m"] if p.get("parking") else None,
             "fast_m": p["charger_summary"]["nearest_fast_m"],
@@ -435,6 +445,8 @@ def build(out: Path = OUT) -> None:
             # The tiles answer "where is one nearby", so they search the kind of place around the nearest
             # one: every chain (7-Eleven, 全家, OK, 萊爾富) and every lot or charger, nearest first.
             "shop_url": place_url(near(p, "convenience_store").get("location"), "", "便利商店", p),
+            # Where the listed lots are, so the map can tell an admin-added lot from one already listed.
+            "parking_at": [[round(q["location"]["lat"], 6), round(q["location"]["lng"], 6)] for q in lots if q.get("location")],
             "parking_display_name": first.get("display_name"), "parking_display_m": first.get("distance_m"),
             "parking_url": place_url(first.get("location"), parking_name(first), "停車場", p, first.get("google_place_id")),
             "charger_url": place_url(c["location"], "", "電動車充電站", p) if c else None,

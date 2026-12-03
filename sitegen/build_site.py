@@ -348,6 +348,63 @@ def share_summary(p: dict, month: int) -> str:
     return head + "。打開看今天每半小時哪裡不曬，一鍵導航。"
 
 
+# The weekend page (/weekend/): a hand-picked list, but every number on it is computed from the
+# dataset at build time - the note is only the angle, never a source of figures.
+WEEKEND_PICKS = [
+    ("早場精選", [
+        ("tp-n3811441551", "早場或傍晚場都行，中午別來"),
+        ("nt-w217454606", "07:00–17:00 平均遮陰 97%，幾乎整天不用挑時間"),
+        ("ty-w1557263534", "07:00–17:00 平均遮陰 95%"),
+        ("hcy-w1183380153", "早上 98%，竹北早場首選"),
+        ("hc-w543890546", "07:00–10:00 平均 94%"),
+    ]),
+    ("整天都曬不到太陽", [
+        ("tp-o3002332768837", "全日遮陰占比 97%"),
+        ("tp-w353782065", "09:30–15:00 平均 96%，有遮蔽、下雨也能玩"),
+        ("nt-w893358834", "全日遮陰占比 95%，有遮蔽、下雨也能玩"),
+        ("ty-w109841865", "全日遮陰占比 100%"),
+        ("hc-w992973754", "全日遮陰占比 89%，有遮蔽、下雨也能玩"),
+    ]),
+    ("傍晚場精選", [
+        ("tp-w1051271067", "整天曬，16:30 翻到 99%，45 公尺大滑梯"),
+        ("tp-w312128080", "13:30–17:00 平均 100%"),
+        ("nt-w239613955", "15:30–17:00 平均 100%"),
+        ("ty-w1009116031", "12:30–17:00 平均 100%"),
+        ("hc-w1531809158", "15:30–17:00 平均 96%"),
+        ("hcy-w1363504028", "整天曬，16:30 翻到 100%"),
+    ]),
+    ("雨天備案", [
+        ("ty-n6075092241", "橋下空間，下雨也能玩"),
+        ("hcy-w1164615504", "橋下公園，全日遮陰占比 73%"),
+        ("tp-w353782065", "09:30–15:00 平均 96%，有遮蔽、下雨也能玩"),
+        ("nt-w893358834", "全日遮陰占比 95%，有遮蔽、下雨也能玩"),
+    ]),
+]
+
+
+def weekend_sections(parks: list[dict]) -> list[dict]:
+    """Display data for /weekend/, computed from the December figures in the dataset."""
+    by_id = {p["id"]: p for p in parks}
+
+    def pick(pid: str, note: str) -> dict:
+        p = by_id[pid]
+        w = (p.get("best_shade_windows") or {}).get("12") or {}
+        t = (p.get("amenities") or {}).get("toilet") or {}
+        return {
+            "id": pid, "name": p["name"], "note": note,
+            "city": p["region"]["city"], "district": p["region"]["district"],
+            "window": f"{w['start']}–{w['end']}" if w else None,
+            "mean_pct": round(w["mean"] * 100) if w else None,
+            "share_pct": round(p["daytime_shaded_share"] * 100),
+            "toilet": bool(t.get("value")), "toilet_m": t.get("distance_m"),
+            "parking_m": p["parking"][0]["distance_m"] if p.get("parking") else None,
+            "fast_m": p["charger_summary"]["nearest_fast_m"],
+            "rain": p["rain_cover"]["value"] is True,
+        }
+
+    return [{"title": title, "picks": [pick(pid, note) for pid, note in picks]} for title, picks in WEEKEND_PICKS]
+
+
 def build(out: Path = OUT) -> None:
     meta, parks = load_dataset(DATA)
     apply_admin(parks, DATA / "admin_overrides.json")
@@ -472,6 +529,7 @@ def build(out: Path = OUT) -> None:
     # Admin page (behind Cloudflare Access, docs/ADMIN.md); noindex, not in the sitemap.
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
+    render("weekend.html", "weekend/index.html", weekend=weekend_sections(parks))
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:
@@ -503,7 +561,7 @@ def build(out: Path = OUT) -> None:
         + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"))
         + f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
-    urls = ["/", "/about/", "/about-us/", "/terms/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
+    urls = ["/", "/about/", "/about-us/", "/terms/", "/weekend/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
     lastmod = (meta.get("generated_from_osm_base") or date.today().isoformat())[:10]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

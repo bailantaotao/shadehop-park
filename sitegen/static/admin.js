@@ -210,7 +210,7 @@
   });
 
   /* ---------- usage numbers (was /stats/) ---------- */
-  var NAMES = { landing: "進站", park_open: "開公園", filter_use: "用篩選", navigate_click: "點導航", fav_add: "加收藏", share_click: "點分享" };
+  var NAMES = { landing: "進站", park_open: "開公園", filter_use: "用篩選", navigate_click: "點導航", fav_add: "加收藏", share_click: "點分享", detail_click: "點詳情", review_click: "點評論" };
   var ORDER = Object.keys(NAMES);
   function table(head, rows) {
     return '<div class="adm-wrap"><table class="adm-tbl"><thead><tr>' + head.map(function (h, i) { return "<th" + (i ? ' class="num"' : "") + ">" + esc(h) + "</th>"; }).join("") +
@@ -240,7 +240,7 @@
     var utm = Object.keys(byUtm).map(function (k) { return byUtm[k]; });
     var weight = function (u) { var l = u.ev.landing, g = u.ev.go_click; return (l ? l.total : 0) + (g ? g.total : 0); };
     utm.sort(function (a, b) { return weight(b) - weight(a) || a.source.localeCompare(b.source); });
-    var UTM_COLS = ["go_click", "landing", "park_open", "navigate_click", "fav_add", "share_click"];
+    var UTM_COLS = ["go_click", "landing", "park_open", "navigate_click", "fav_add", "share_click", "detail_click", "review_click"];
     var cell = function (u, e) { var c = u.ev[e]; return c ? c.total + (e === "landing" || e === "go_click" ? " / " + c.visitors : "") : "–"; };
     html += '<section class="pcard"><h2 class="ptitle">來源與活動（UTM）</h2>' + (utm.length ?
       table(["來源／活動"].concat(UTM_COLS.map(function (e) { return e === "go_click" ? "連結點擊" : NAMES[e]; })), utm.map(function (u) {

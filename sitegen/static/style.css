@@ -432,16 +432,6 @@ button.pp-tile.busy { opacity: .6; }
 .pp-btn { flex: none; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text) !important; text-decoration: none; text-align: center; cursor: pointer; }
 .pp-btn.primary { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-ink) !important; }
 /* 評論 and 分享 are rarely the reason to open a card: they sit behind ⋯. */
-.pp-more { position: relative; flex: none; }
-.pp-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.pp-more > summary::-webkit-details-marker { display: none; }
-.pp-more > summary .i { width: 20px; height: 20px; }
-.pp-more[open] > summary { border-color: var(--accent); }
-.pp-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 9.5rem; padding: 4px; border: 1px solid var(--line); border-radius: 12px;
-  background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.16); display: grid; }
-.pp-menu a, .pp-menu button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
-  font: inherit; font-size: 14px; color: var(--text); text-decoration: none; text-align: left; cursor: pointer; }
-.pp-menu a:hover, .pp-menu button:hover, .pp-menu a:focus-visible, .pp-menu button:focus-visible { background: var(--chip); }
 
 /* Terms page: tighter list indent on phones */
 .terms ol, .terms ul { padding-left: 1.3em; }
@@ -964,3 +954,4 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .search input, .sheet-search .search input, #date#date { border-radius: 999px; }
 .panel-search .search input, .sheet-search .search input { padding-left: 42px; }
 .panel-search .search-ico, .sheet-search .search-ico { left: 15px; }
+:is(.sheet-park, .panel-body) .pp-btns .pp-btn:not(.primary) { padding-inline: 13px; }

@@ -280,11 +280,10 @@
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
-      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" data-nav="' + esc(p.id) + '" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航到公園</a>' : "") +
-      '<a class="pp-btn' + (p.nav ? "" : " primary") + '" href="' + parkHref(p.id) + '">詳情</a>' +
-      '<details class="pp-more"><summary class="pp-btn" aria-label="更多動作" title="更多">' + I("dots") + "</summary><div class=\"pp-menu\">" +
-      (p.gmaps ? '<a href="' + esc(p.gmaps) + '" target="_blank" rel="noopener">Google 評論</a>' : "") +
-      '<button type="button" data-share="' + esc(p.id) + '">分享</button></div></details>' +
+      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" data-nav="' + esc(p.id) + '" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航</a>' : "") +
+      '<a class="pp-btn' + (p.nav ? "" : " primary") + '" data-count="detail_click" data-count-park="' + esc(p.id) + '" href="' + parkHref(p.id) + '">詳情</a>' +
+      '<button type="button" class="pp-btn" data-share="' + esc(p.id) + '">分享</button>' +
+      (p.gmaps ? '<a class="pp-btn" data-count="review_click" data-count-park="' + esc(p.id) + '" href="' + esc(p.gmaps) + '" target="_blank" rel="noopener" title="Google 地圖上的評論">評論</a>' : "") +
       "</div></div>";
   }
 
@@ -1551,12 +1550,6 @@
   map.on("popupopen", function () { map.getContainer().classList.add("popup-open"); });
   map.on("popupclose", function () { map.getContainer().classList.remove("popup-open"); });
 
-  // The ⋯ menu on a park card closes on any tap outside it, and after one of its items is used.
-  document.addEventListener("click", function (e) {
-    document.querySelectorAll(".pp-more[open]").forEach(function (d) {
-      if (!d.contains(e.target) || e.target.closest(".pp-menu a, .pp-menu button")) d.open = false;
-    });
-  });
   // 分享 on a park card: the system share sheet on phones (LINE, Messages...), else copy the link.
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-share]");
@@ -2242,7 +2235,7 @@
       setTimeout(function () { if (savedParkOrigin === origin) showPark(f); }, 60);
       return;
     }
-    if (window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: f.properties.id });
+    if (window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: f.properties.id, detail: "card" });
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     if (!phoneViewBefore) { phoneViewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false; }

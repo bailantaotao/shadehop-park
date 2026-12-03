@@ -32,7 +32,7 @@
 {# 1. Name, where, and what to do next #}
 <section class="psec psec-top">
   <h1 class="pname">{{ p.name }}</h1>
-  <p class="muted m0">{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}{% if addr %}・{{ addr }}{% endif %}{% if p.park_name and p.park_name not in p.name %}・位於{{ p.park_name }}{% endif %}</p>
+  <p class="muted m0">{% if area %}<a href="{{ root }}areas/{{ area.slug }}/">{{ p.region.city }}{{ p.region.district }}</a>{% else %}{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}{% endif %}{% if addr %}・{{ addr }}{% endif %}{% if p.park_name and p.park_name not in p.name %}・位於{{ p.park_name }}{% endif %}</p>
   <div class="pbtns">
     <a class="pbtn primary" data-nav="{{ p.id }}" href="{{ p.directions_url }}" target="_blank" rel="noopener">導航</a>
     <a class="pbtn" data-count="review_click" data-count-park="{{ p.id }}" href="{{ p.google_maps_url }}" target="_blank" rel="noopener" title="Google 地圖上的評論">評論{{ icon("external") }}</a>

@@ -998,3 +998,14 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 /* Short phones: the buttons come first, the chart after them. */
 @media (max-width: 600px) and (max-height: 720px) { .sheet-park .pp-day { order: 1; margin: 14px 0 0; } }
 .day-chart .rain-bars.wait { background: var(--chip); }
+/* District pages. */
+.area-answer { margin-top: 16px; }
+.area .area-answer + .pbtns { margin-top: 0; }
+.area-m { flex: none; text-align: right; }
+.area-m .row-m { display: block; }
+.area-m small { color: var(--muted); font-size: .8rem; }
+.row-main small a { white-space: nowrap; }
+.area td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.area-now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.nowrap { white-space: nowrap; }
+.area-when { margin: -4px 0 4px; }

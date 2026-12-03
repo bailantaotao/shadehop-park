@@ -956,3 +956,11 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .saved-go .pstrip { height: 12px; max-width: none; margin-top: 9px; }
 .saved-go .pstrip i { border-radius: 2px; }
 .saved-sub { font-size: .9rem; }
+/* Anything to tap is a pill or a circle; panels, notices and the map key keep rounded corners. */
+#map .leaflet-bar, #map .map-ctl.leaflet-bar { border-radius: 999px; overflow: hidden; }
+#map .map-ctl .locate { border-radius: 50%; }
+#map .leaflet-control-zoom a { border-radius: 0; }
+@media (min-width: 601px) { #date#date { padding-inline: 12px; } }
+.search input, .sheet-search .search input, #date#date { border-radius: 999px; }
+.panel-search .search input, .sheet-search .search input { padding-left: 42px; }
+.panel-search .search-ico, .sheet-search .search-ico { left: 15px; }

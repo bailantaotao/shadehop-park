@@ -289,14 +289,17 @@
     // Said in the notice already when it is bad; otherwise phones put it in the answer band, wider screens above the chart.
     var got = p.indoor === true ? null : conditions(f), air = got && today ? window.ShadeHopRain.airAt(got.a, spot(f)) : null;
     var airText = air && !air.kind ? (phone.matches && !tom ? "空氣 " : "現在空氣 ") + air.aqi + " " + esc(air.word) : "";
+    var date = tom ? tom.toISOString().slice(0, 10) : state.date;
+    var bars = got ? rainDay(got.w, date) : [], waiting = !!got && got.w === undefined;
+    // Short screens: the chart is below the fold, so the band says the rain chance at the shadiest time.
+    var then = best ? bars.filter(function (x) { return x.from * 2 - 12 < best.end_slot && x.to * 2 - 12 > best.start_slot; }).map(function (x) { return x.pop; }) : [];
+    var rainThen = phone.matches && window.innerHeight <= 720 && then.length ? "・降雨 " + Math.max.apply(null, then) + "%" : "";
     var tonight = dark && day === "明天" && best;  // sun is down: say when to go instead
     var answer = '<div class="pp-answer ' + (tonight ? "hi" : vd.cls) + '"><b>' + (tonight ? "明天 " + best.start + " 後去" : t + " " + vd.word) + "</b><span>" +
       (tonight ? "現在已日落・" : dark ? "" : "遮陰 " + Math.round(v * 100) + "%・") + (tonight ? "" : day) +
-      (best ? "最陰涼 " + best.start + "–" + best.end +
+      (best ? "最陰涼 " + best.start + "–" + best.end + rainThen +
         (day !== "明天" && vd.cls === "lo" && best.start_slot > state.slot ? ' <button type="button" class="link" data-jump="' + best.start_slot + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
       (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + (phone.matches && !tom && airText ? "・" + airText : "") + "</span></div>";
-    var date = tom ? tom.toISOString().slice(0, 10) : state.date;
-    var bars = got ? rainDay(got.w, date) : [], waiting = !!got && got.w === undefined;
     var chart = '<div class="pp-day' + (tom ? " tom" : "") + '"><p class="pp-cap"><b>' + (day === "這天" ? Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + " " : day) + "的遮陰" +
       (bars.length || waiting ? "和" + esc(p.district) + "降雨" : "") + "</b>" + (airText && (tom || !phone.matches) ? "<span>" + airText + "</span>" : "") + "</p>" +
       dayChart((p.timetable || {})[String(Number(date.slice(5, 7)))] || [], bars, date, tom ? -1 : state.slot, p.district, waiting) + "</div>";
@@ -2190,7 +2193,12 @@
   function sheetMetrics() {
     var full = sheet.offsetHeight, peek = sheetHead.offsetHeight, half = Math.round(window.innerHeight * 0.48);
     // With a park open, "half" is just tall enough to show all of it (actions included).
-    if (!sheetPark.hidden) half = peek + sheetPark.offsetHeight + 4;
+    // On a short screen the chart is last and only peeks out, so the map keeps room for the nearby places;
+    // dragging the card up shows the rest.
+    if (!sheetPark.hidden) {
+      var chart = window.innerHeight <= 720 && sheetPark.querySelector(".pp-day");
+      half = peek + sheetPark.offsetHeight + 4 - (chart ? Math.max(0, chart.offsetHeight - 22) : 0);
+    }
     return { full: full, peek: peek, half: Math.min(full, Math.max(peek + 160, half)) };
   }
   function sheetOffset(st) {

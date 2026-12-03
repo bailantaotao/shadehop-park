@@ -997,3 +997,4 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 }
 /* Short phones: the buttons come first, the chart after them. */
 @media (max-width: 600px) and (max-height: 720px) { .sheet-park .pp-day { order: 1; margin: 14px 0 0; } }
+.day-chart .rain-bars.wait { background: var(--chip); }

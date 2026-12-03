@@ -255,6 +255,21 @@
     return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
   }
 
+  // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card and 已儲存). Only
+  // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
+  function dayChart(row, bars, date, cur, district) {
+    var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
+    var rain = bars.map(function (x) {
+      var from = Math.max(6, x.from), to = Math.min(18, x.to);
+      return '<span class="' + (x.pop >= window.ShadeHopRain.MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
+    }).join("");
+    return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
+      esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
+      (rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
+      '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
+  }
+  function rainDay(w, date) { return window.ShadeHopRain.day(w, date).filter(function (x) { return x.pop !== null; }); }
+
   function popupHtml(f) {
     // What a parent decides on at a glance: is it hot now, can we play in the rain, when is it
     // shadiest, are parking / toilets / chargers close. Everything else is on the park page.
@@ -264,23 +279,31 @@
     var best = bestDaytime((p.timetable || {})[String(month())] || []);
     var places = nearTiles(p);
     // Once today's shadiest time has really passed (or it is dark), what helps is tomorrow's, as on the park page.
-    var nowSlot = Math.floor((now.min - 360) / 30), dark = v === null || v === undefined, day = today ? "今天" : "這天";
+    var nowSlot = Math.floor((now.min - 360) / 30), dark = v === null || v === undefined, day = today ? "今天" : "這天", tom = null;
     if (today && state.slot >= 12 && (best ? nowSlot >= best.end_slot && state.slot >= best.end_slot : dark && nowSlot >= state.slot)) {
-      var tom = new Date(Date.UTC(now.y, now.m - 1, now.d + 1));
+      tom = new Date(Date.UTC(now.y, now.m - 1, now.d + 1));
       best = bestDaytime((p.timetable || {})[String(tom.getUTCMonth() + 1)] || []);
       day = "明天";
     }
+    // Said in the notice already when it is bad; otherwise phones put it in the answer band, wider screens above the chart.
+    var got = p.indoor === true ? null : conditions(f), air = got && today ? window.ShadeHopRain.airAt(got.a, spot(f)) : null;
+    var airText = air && !air.kind ? (phone.matches && !tom ? "空氣 " : "現在空氣 ") + air.aqi + " " + esc(air.word) : "";
     var tonight = dark && day === "明天" && best;  // sun is down: say when to go instead
     var answer = '<div class="pp-answer ' + (tonight ? "hi" : vd.cls) + '"><b>' + (tonight ? "明天 " + best.start + " 後去" : t + " " + vd.word) + "</b><span>" +
       (tonight ? "現在已日落・" : dark ? "" : "遮陰 " + Math.round(v * 100) + "%・") + (tonight ? "" : day) +
       (best ? "最陰涼 " + best.start + "–" + best.end +
         (day !== "明天" && vd.cls === "lo" && best.start_slot > state.slot ? ' <button type="button" class="link" data-jump="' + best.start_slot + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
-      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + "</span></div>";
+      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + (phone.matches && !tom && airText ? "・" + airText : "") + "</span></div>";
+    var date = tom ? tom.toISOString().slice(0, 10) : state.date;
+    var bars = got ? rainDay(got.w, date) : [];
+    var chart = '<div class="pp-day' + (tom ? " tom" : "") + '"><p class="pp-cap"><b>' + (day === "這天" ? Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + " " : day) + "的遮陰" +
+      (bars.length ? "和" + esc(p.district) + "降雨" : "") + "</b>" + (airText && (tom || !phone.matches) ? "<span>" + airText + "</span>" : "") + "</p>" +
+      dayChart((p.timetable || {})[String(Number(date.slice(5, 7)))] || [], bars, date, tom ? -1 : state.slot, p.district) + "</div>";
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
       answer +
-      rainLine(f) +
+      rainLine(f) + chart +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
@@ -1622,7 +1645,7 @@
     fs.forEach(function (f) {
       var p = f.properties, got = conditions(f), out = { bars: [], air: null, say: null };
       if (got && p.indoor !== true) {
-        out.bars = Rain.day(got.w, date).filter(function (x) { return x.pop !== null; });
+        out.bars = rainDay(got.w, date);
         // The bars already show likely rain; the notice is for radar and bad air, the same words as the park card.
         if (isToday && !tomorrow) { out.say = Rain.line(null, got.r, spot(f), state.date, p.district, got.a); out.air = Rain.airAt(got.a, spot(f)); }
       }
@@ -1635,22 +1658,12 @@
       if (!list.length) return;
       html += '<h3 class="saved-grp g-' + g[0] + '">' + (tomorrow ? "現在天黑了，看明天" : g[1]) + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
         var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(Number(date.slice(5, 7)))] || [], c = info[p.id];
-        var cells = row.map(function (x, i) {
-          return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot && !tomorrow ? " cur" : "") + '"></i>';
-        }).join("");
-        var bars = c.bars.map(function (x) {
-          var from = Math.max(6, x.from), to = Math.min(18, x.to);
-          return '<span class="' + (x.pop >= Rain.MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
-        }).join("");
         var best = tomorrow ? bestDaytime(row) : null;
         var sub = tomorrow ? (best ? "明天 " + best.start + " 後適合" : "明天沒有明顯遮陰時段") : g[0] === "weak" ? "" : g[0] === "hi" ? "遮陰 " + Math.round(shadeAt(f) * 100) + "%" : nextGood(p);
         return '<li class="saved-row">' +
           '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + (tomorrow ? "" : '<span class="vword ' + v.cls + '">' + v.word + "</span>") +
           esc([p.district, sub, p.rain === true ? "下雨可玩" : ""].filter(Boolean).join("・")) +
-          '</small><span class="saved-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
-          esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
-          (bars ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(p.district + "降雨機率：" + c.bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + bars + "</span>" : "") +
-          '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>' +
+          "</small>" + dayChart(row, c.bars, date, tomorrow ? -1 : state.slot, p.district) +
           (c.say ? '<span class="pp-rain ' + c.say.kind + '">' + esc(c.say.text) + "</span>" : c.air ? '<small class="saved-air">空氣 ' + c.air.aqi + " " + esc(c.air.word) + "</small>" : "") + "</button>" +
           Favs.button(p.id) + "</li>";
       }).join("") + "</ul>";

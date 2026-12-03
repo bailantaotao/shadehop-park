@@ -47,27 +47,27 @@
 {# 2. Is now a good time? Filled in for the current time by park.js; this is the no-JS fallback. #}
 <section class="pcard" id="now">
   <h2 class="ptitle">現在去適合嗎？</h2>
-  <div class="pstats">
-    <div class="pstat" id="nowShade"><b>—</b><span>現在去</span></div>
-    <div class="pstat" id="nowRain"><b>—</b><span>降雨機率</span></div>
-    <div class="pstat" id="nowUv"><b>—</b><span>今天紫外線</span></div>
-    <div class="pstat" id="nowAir"><b>—</b><span>空氣品質</span></div>
+  <div class="now-answer" id="nowAnswer"><p class="now-big" id="nowBig">—</p><p class="now-sub" id="nowSub">看下面的遮陰時段挑時間</p></div>
+  <p class="pp-rain soon" id="rainSoon" hidden></p>
+  <h3 class="now-cap" id="nowCap">今天的遮陰</h3>
+  <div class="now-chart" id="nowChart">
+    <span class="now-lab">遮陰</span><div class="now-track"><div class="timeline" id="todayBar" role="img" aria-label="今天每半小時的遮陰"></div></div>
+    <span class="now-lab" id="rainLab" hidden>降雨</span><div class="now-track" id="rainTrack" hidden><div class="rain-bars" id="rainBars" role="img"></div></div>
+    <span></span><div class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></div>
+    <div class="now-line" id="nowLine" aria-hidden="true" hidden></div>
   </div>
-  <p class="small muted mt-8" id="airNote" hidden></p>
-  <p class="small muted tl-cap">今天的遮陰（06:00–18:00，每半小時）</p>
-  <div class="timeline" id="todayBar" role="img" aria-label="今天每半小時的遮陰"></div>
-  <div class="tl-axis"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span></div>
-  <p class="legend mt-4" aria-hidden="true"><span><span class="dot hi"></span>適合</span><span><span class="dot mid"></span>部分遮陰</span><span><span class="dot lo"></span>太曬</span><span><span class="dot weak"></span>不太曬（8 點前、17 點後）</span></p>
-  <p class="mt-10" id="bestToday">最陰涼：<span class="muted">—</span></p>
-  <div class="rain-sec" id="rainSec" hidden>
-    <p class="pp-rain soon" id="rainSoon" hidden></p>
-    <p class="small muted tl-cap" id="rainCap"></p>
-    <div class="rain-bars" id="rainBars" role="img"></div>
-    <div class="tl-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span></div>
-    <p class="small muted mt-4">整個行政區的預報，不是這座公園的；來源：中央氣象署。</p>
-  </div>
-  <p class="mt-4">下雨：<b>{{ {True: "有遮蔽，下雨可玩", "partial": "部分區域可躲雨", False: "沒有遮蔽處"}[p.rain_cover.value] }}</b></p>
-  <p class="small muted mt-8" id="nowNote">遮陰是依建物、高架與太陽位置推算的估計值。</p>
+  <p class="now-legend" aria-hidden="true"><span><i class="hi"></i>適合</span><span><i class="mid"></i>部分遮陰</span><span><i class="lo"></i>太曬</span><span title="8 點前、17 點後"><i class="weak"></i>不太曬（早晚）</span></p>
+  <dl class="now-facts">
+    <div><dt>3 小時內降雨</dt><dd id="nowRain">—</dd></div>
+    <div><dt>今天紫外線</dt><dd id="nowUv">—</dd></div>
+    <div><dt>空氣品質</dt><dd id="nowAir">—</dd></div>
+    <div><dt>下雨時</dt><dd>{{ {True: "有遮蔽，可玩", "partial": "部分可躲雨", False: "沒有遮蔽處"}[p.rain_cover.value] }}</dd></div>
+  </dl>
+  <details class="now-src"><summary>遮陰是推估值，降雨是{{ p.region.district }}預報</summary>
+    <p id="nowNote">遮陰是依建物、高架與太陽位置推算的估計值，以現場為準。</p>
+    <p>降雨機率是整個行政區的預報，不是這座公園的；來源：中央氣象署。</p>
+    <p id="airNote" hidden></p>
+  </details>
   <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
 </section>
 

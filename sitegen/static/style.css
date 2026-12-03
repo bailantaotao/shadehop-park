@@ -299,8 +299,46 @@ footer p { margin: 0 0 4px; }
 .map-loading[hidden] { display: none; }
 
 /* Park page: cards ordered by what parents need first */
-.park { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
-.park > p.small { margin: 0; }
+.park-back { max-width: 640px; margin: 0 auto 8px; font-size: .9rem; }
+.park-back a { display: inline-flex; align-items: center; min-height: 32px; }
+/* One sheet, sections divided by a line; the answer band is the only solid colour. */
+.park { max-width: 640px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.park > .psec { margin: 0; } .psec { padding: 24px 16px 14px; border-top: 1px solid var(--line); }
+.psec-top { padding-top: 20px; border-top: 0; }
+.psec-top #copyStatus:empty { display: none; }
+#now { padding-bottom: 8px; }
+.psec-h { font-size: 1.3rem; font-weight: 800; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
+#now .psec-h { margin-bottom: 14px; }
+.psec-note { margin: 12px 0 0; font-size: .85rem; color: var(--muted); }
+.psec-top .pname { font-size: clamp(1.75rem, 7.5vw, 2.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 6px; text-wrap: balance; }
+.psec-top .pbtns { margin-top: 18px; }
+.park .pbtn { min-height: 44px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); }
+.rows li:first-child, .rows li[hidden]:first-child + li { border-top: 0; }
+.rows li[hidden] { display: none; }
+.rows .pico .i { width: 1.35em; height: 1.35em; }
+.rows .chg.inline { margin: 3px 0 0; }
+.row-main { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.row-main > a, .row-main > b { font-weight: 600; }
+.row-main > a { display: block; padding: 2px 0; margin: -2px 0; }
+.row-main small { display: block; text-wrap: pretty; margin-top: 2px; font-size: .85rem; color: var(--muted); }
+.row-m { flex: none; min-width: 3.6em; text-align: right; font-size: 1.1rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.row-more { margin-top: 2px; font-size: .85rem; color: var(--muted); }
+.row-more summary { display: inline-block; padding: 5px 10px 5px 0; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
+.rows li.muted .pico { color: var(--muted); }
+.rows-kit .tag { font-size: 1rem; font-weight: 600; padding: 4px 13px; margin: 3px 5px 3px 0; }
+.rows-kit #equipList .pico, .rows-kit #reportedEquip .pico { padding-top: .5em; }
+.rows-kit li > span:last-child { flex: 1; min-width: 0; padding-top: 1px; }
+.psec-more { padding-block: 6px; }
+.psec-more .pmore { margin: 0; padding: 0; }
+.psec-more .pmore + .pmore { padding: 0; }
+.psec-more .pmore summary { min-height: 52px; display: flex; align-items: center; font-size: 1rem; font-weight: 600; color: var(--text); list-style: none; }
+.psec-more .pmore summary::-webkit-details-marker { display: none; }
+.psec-more .pmore summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; margin-right: 5px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.psec-more .pmore[open] summary::after { transform: rotate(225deg); }
+/* Nothing to send until a verdict is picked. */
+#reportForm:not(:has([data-verdict][aria-pressed="true"])) #reportSend { display: none; }
 .pcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 0; }
 .pname { font-size: 1.35rem; margin: 0 0 2px; }
 .ptitle { font-size: 1rem; margin: 0 0 10px; }

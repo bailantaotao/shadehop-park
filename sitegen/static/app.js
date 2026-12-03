@@ -234,20 +234,23 @@
   // At most one line about rain and air on a park's card, and nothing when both are fine. Filled from what
   // has arrived; the open card is redrawn when the forecast or radar does.
   var rainGot = {}, RAIN_KEEP_MS = 180000;
-  function rainLine(f) {
+  function conditions(f) {
     var p = f.properties, r = state.regions.find(function (x) { return x.id === p.region; });
-    if (!window.ShadeHopRain || p.indoor === true || !r || !p.district) return "";
+    if (!window.ShadeHopRain || !r || !p.district) return null;
     var key = r.city + p.district, got = rainGot[key];
     if (!got || Date.now() - got.t > RAIN_KEEP_MS) {
-      rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r, a: got && got.a };
+      got = rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r, a: got && got.a };
       Promise.all([window.ShadeHopRain.district("", r.city, p.district), window.ShadeHopRain.radar(""), window.ShadeHopRain.air("")]).then(function (a) {
-        rainGot[key].w = a[0]; rainGot[key].r = a[1]; rainGot[key].a = a[2];
-        if (state.selected === p.id) render();
+        got.w = a[0]; got.r = a[1]; got.a = a[2];
+        if (view === "saved" || state.selected === p.id) render();
       });
-      got = rainGot[key];
     }
-    var c = f.geometry.coordinates;
-    var say = window.ShadeHopRain.line(got.w, got.r, { lat: c[1], lng: c[0] }, state.date, p.district, got.a);
+    return got;
+  }
+  function spot(f) { var c = f.geometry.coordinates; return { lat: c[1], lng: c[0] }; }
+  function rainLine(f) {
+    var p = f.properties, got = p.indoor === true ? null : conditions(f);
+    var say = got && window.ShadeHopRain.line(got.w, got.r, spot(f), state.date, p.district, got.a);
     return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
   }
 
@@ -1609,21 +1612,45 @@
       groups[c === "night" ? "weak" : c].push(f);
     });
     var key = function (f) { var v = shadeAt(f); return v === null || v === undefined ? -1 : v; };
+    // After dark the charts are about tomorrow, as on the park page.
+    var now = taipeiNow(), iso = function (d) { return d.toISOString().slice(0, 10); };
+    var todayIso = iso(new Date(Date.UTC(now.y, now.m - 1, now.d))), isToday = state.date === todayIso;
+    var tomorrow = isToday && state.slot >= 12 && now.min >= 360 + state.slot * 30 && fs.length > 0 && fs.every(function (f) { return key(f) < 0; });
+    var date = tomorrow ? iso(new Date(Date.UTC(now.y, now.m - 1, now.d + 1))) : state.date, Rain = window.ShadeHopRain;
+    var info = {};
+    fs.forEach(function (f) {
+      var p = f.properties, got = conditions(f), out = { bars: [], air: null, say: null };
+      if (got && p.indoor !== true) {
+        out.bars = Rain.day(got.w, date).filter(function (x) { return x.pop !== null; });
+        // The bars already show likely rain; the notice is for radar and bad air, the same words as the park card.
+        if (isToday && !tomorrow) { out.say = Rain.line(null, got.r, spot(f), state.date, p.district, got.a); out.air = Rain.airAt(got.a, spot(f)); }
+      }
+      out.later = !!out.say && !(p.rain === true && out.say.kind === "soon");  // rain does not spoil a covered park
+      info[p.id] = out;
+    });
     var html = "";
     GROUPS.forEach(function (g) {
-      var list = groups[g[0]].sort(function (a, b) { return key(b) - key(a); });
+      var list = groups[g[0]].sort(function (a, b) { return info[a.properties.id].later - info[b.properties.id].later || key(b) - key(a); });
       if (!list.length) return;
-      html += '<h3 class="saved-grp g-' + g[0] + '">' + g[1] + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
-        var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
+      html += '<h3 class="saved-grp g-' + g[0] + '">' + (tomorrow ? "現在天黑了，看明天" : g[1]) + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
+        var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(Number(date.slice(5, 7)))] || [], c = info[p.id];
         var cells = row.map(function (x, i) {
-          return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
+          return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot && !tomorrow ? " cur" : "") + '"></i>';
         }).join("");
-        var sub = g[0] === "weak" ? "" : g[0] === "hi" ? "遮陰 " + Math.round(shadeAt(f) * 100) + "%" : nextGood(p);
+        var bars = c.bars.map(function (x) {
+          var from = Math.max(6, x.from), to = Math.min(18, x.to);
+          return '<span class="' + (x.pop >= Rain.MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
+        }).join("");
+        var best = tomorrow ? bestDaytime(row) : null;
+        var sub = tomorrow ? (best ? "明天 " + best.start + " 後適合" : "明天沒有明顯遮陰時段") : g[0] === "weak" ? "" : g[0] === "hi" ? "遮陰 " + Math.round(shadeAt(f) * 100) + "%" : nextGood(p);
         return '<li class="saved-row">' +
-          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small><span class="vword ' + v.cls + '">' + v.word + "</span>" +
+          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + (tomorrow ? "" : '<span class="vword ' + v.cls + '">' + v.word + "</span>") +
           esc([p.district, sub, p.rain === true ? "下雨可玩" : ""].filter(Boolean).join("・")) +
-          '</small><span class="pstrip" role="img" aria-label="' +
-          esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+          '</small><span class="saved-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
+          esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
+          (bars ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(p.district + "降雨機率：" + c.bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + bars + "</span>" : "") +
+          '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>' +
+          (c.say ? '<span class="pp-rain ' + c.say.kind + '">' + esc(c.say.text) + "</span>" : c.air ? '<small class="saved-air">空氣 ' + c.air.aqi + " " + esc(c.air.word) + "</small>" : "") + "</button>" +
           Favs.button(p.id) + "</li>";
       }).join("") + "</ul>";
     });

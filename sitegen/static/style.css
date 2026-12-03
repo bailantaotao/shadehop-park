@@ -860,7 +860,7 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .now-chart .timeline span { border-radius: 0; }
 .now-chart .timeline .night { background: var(--chip); opacity: 1; }
 .rain-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1px; height: 34px; }
-.rain-bars div { position: relative; overflow: hidden; background: var(--chip); }
+.rain-bars > * { position: relative; overflow: hidden; background: var(--chip); }
 .rain-bars em { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, #2f7fc4 45%, var(--surface)); }
 .rain-bars .wet em { background: #256aa8; }
 .rain-bars b { position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; font-variant-numeric: tabular-nums; }
@@ -955,3 +955,17 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .panel-search .search input, .sheet-search .search input { padding-left: 42px; }
 .panel-search .search-ico, .sheet-search .search-ico { left: 15px; }
 :is(.sheet-park, .panel-body) .pp-btns .pp-btn:not(.primary) { padding-inline: 13px; }
+.saved-chart { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); column-gap: 8px; row-gap: 3px; align-items: center; margin-top: 10px; }
+.saved-chart > em { font-style: normal; font-size: .78rem; color: var(--muted); }
+.saved-go .saved-chart .pstrip { height: 16px; margin: 0; }
+.saved-go .rain-bars { height: 24px; border-radius: 5px; overflow: hidden; }
+.saved-go .rain-bars b { display: grid; font-size: .78rem; font-weight: 700; line-height: 1; }
+.saved-go:hover .rain-bars b { color: inherit; } .saved-go:hover .rain-bars .wet b { color: #fff; }
+.saved-go .pp-rain { display: block; margin: 9px 0 0; }
+.saved-row { align-items: flex-start; }
+.rain-bars > .wet { background: color-mix(in srgb, #256aa8 72%, #fff); }
+:root[data-theme="dark"] .rain-bars > .wet { background: color-mix(in srgb, #256aa8 60%, #000); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rain-bars > .wet { background: color-mix(in srgb, #256aa8 60%, #000); } }
+.saved-row { position: relative; }
+.saved-row .fav { position: absolute; top: 14px; right: 0; }
+.saved-go > b { padding-right: 44px; }

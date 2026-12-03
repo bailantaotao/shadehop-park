@@ -130,6 +130,15 @@
     document.getElementById("nowNote").textContent += " 暫時查不到天氣，可以稍後再試，或直接看中央氣象署。";
   });
 
+  // AQI now at the nearest 環境部 station.
+  if (window.ShadeHopRain) window.ShadeHopRain.air(park.weather.split("api/weather")[0]).then(function (a) {
+    var q = window.ShadeHopRain.airAt(a, park.at), note = document.getElementById("airNote");
+    if (!q) { setStat("nowAir", "暫無", ""); return; }
+    setStat("nowAir", String(q.aqi), q.kind);
+    note.textContent = "空氣" + q.word + "（AQI " + q.aqi + "）：" + q.name + "測站，離公園 " + q.km.toFixed(1) + "km，" + q.time.slice(11, 16) + " 的數值；來源：環境部。";
+    note.hidden = false;
+  });
+
   // The day's 3-hour rain chances, and a line when the radar has rain coming. In the evening: tomorrow's.
   var Rain = window.ShadeHopRain, siteRoot = park.weather.split("api/weather")[0];
   if (Rain) Promise.all([Rain.district(siteRoot, park.city, park.district), Rain.radar(siteRoot)]).then(function (a) {

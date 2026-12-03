@@ -229,7 +229,7 @@
       near(I("toilet"), "廁所", p.toilet_m, "toilet", "廁所") + near(I("store"), "超商", p.shop_m, "shop", "超商") + charge;
   }
 
-  // At most one line about rain on a park's card, and nothing when rain is unlikely. Filled from what
+  // At most one line about rain and air on a park's card, and nothing when both are fine. Filled from what
   // has arrived; the open card is redrawn when the forecast or radar does.
   var rainGot = {}, RAIN_KEEP_MS = 180000;
   function rainLine(f) {
@@ -237,15 +237,15 @@
     if (!window.ShadeHopRain || p.indoor === true || !r || !p.district) return "";
     var key = r.city + p.district, got = rainGot[key];
     if (!got || Date.now() - got.t > RAIN_KEEP_MS) {
-      rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r };
-      Promise.all([window.ShadeHopRain.district("", r.city, p.district), window.ShadeHopRain.radar("")]).then(function (a) {
-        rainGot[key].w = a[0]; rainGot[key].r = a[1];
+      rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r, a: got && got.a };
+      Promise.all([window.ShadeHopRain.district("", r.city, p.district), window.ShadeHopRain.radar(""), window.ShadeHopRain.air("")]).then(function (a) {
+        rainGot[key].w = a[0]; rainGot[key].r = a[1]; rainGot[key].a = a[2];
         if (state.selected === p.id) render();
       });
       got = rainGot[key];
     }
     var c = f.geometry.coordinates;
-    var say = window.ShadeHopRain.line(got.w, got.r, { lat: c[1], lng: c[0] }, state.date, p.district);
+    var say = window.ShadeHopRain.line(got.w, got.r, { lat: c[1], lng: c[0] }, state.date, p.district, got.a);
     return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
   }
 

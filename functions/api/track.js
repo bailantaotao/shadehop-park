@@ -2,7 +2,8 @@
 
    POST /api/track  {"event": "...", "source": "...", "campaign": "...", "park_id": "...", "detail": "..."}
    Events: landing (home page), park_open, filter_use (detail = filter key), navigate_click
-   (the main KPI: the parent decided to go), fav_add, share_click. Sent with
+   (the main KPI: the parent decided to go), fav_add, share_click, detail_click (map card),
+   review_click (Google reviews). Sent with
    navigator.sendBeacon; source/campaign are the UTM values the visit arrived with, kept in
    sessionStorage for the visit only (see sitegen/static/track.js).
 
@@ -19,7 +20,7 @@
    Counting must never break the site: without a database binding or the salt POST answers 204
    and the page simply is not counted. */
 
-const EVENTS = ["landing", "park_open", "filter_use", "navigate_click", "fav_add", "share_click"];
+const EVENTS = ["landing", "park_open", "filter_use", "navigate_click", "fav_add", "share_click", "detail_click", "review_click"];
 const CODE = /^[a-z0-9_-]{1,40}$/;
 const PARK_ID = /^[a-z]{2,4}-[a-z][0-9a-f]{1,20}$/;
 const KEEP_DAYS = 180;

@@ -6,7 +6,7 @@
 
   // Opening a park page is a park_open, same as opening its card on the map.
   var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)\//) || [])[1];
-  if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId });
+  if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId, detail: "page" });
 
   // ------------------------------------------------------------- share
   var status = document.getElementById("copyStatus");

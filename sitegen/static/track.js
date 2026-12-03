@@ -42,6 +42,9 @@
   document.addEventListener("click", function (e) {
     var a = e.target.closest("[data-nav]");
     if (a) window.ShadeHopTrack("navigate_click", { park_id: a.dataset.nav });
+    // 詳情 and 評論 carry data-count="<event>" and the park they belong to.
+    var b = e.target.closest("[data-count]");
+    if (b) window.ShadeHopTrack(b.dataset.count, { park_id: b.dataset.countPark });
   });
 
   // Landing: home page only, and only when the visit came from somewhere - a UTM-tagged link

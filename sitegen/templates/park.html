@@ -35,7 +35,7 @@
   <p class="muted m0">{{ p.region.city }}{% if p.region.district != p.region.city %}{{ p.region.district }}{% endif %}{% if addr %}・{{ addr }}{% endif %}{% if p.park_name and p.park_name not in p.name %}・位於{{ p.park_name }}{% endif %}</p>
   <div class="pbtns">
     <a class="pbtn primary" data-nav="{{ p.id }}" href="{{ p.directions_url }}" target="_blank" rel="noopener">導航</a>
-    <a class="pbtn" href="{{ p.google_maps_url }}" target="_blank" rel="noopener" title="Google 地圖上的評論">評論{{ icon("external") }}</a>
+    <a class="pbtn" data-count="review_click" data-count-park="{{ p.id }}" href="{{ p.google_maps_url }}" target="_blank" rel="noopener" title="Google 地圖上的評論">評論{{ icon("external") }}</a>
     <button type="button" class="pbtn fav" data-fav="{{ p.id }}" data-name="{{ p.name }}" data-on="已儲存" data-off="儲存" aria-pressed="false" title="儲存這座公園">{{ icon("star", "off") }}{{ icon("star-on", "on") }}<span class="fav-label">儲存</span></button>
     <button type="button" class="pbtn" id="shareLink" data-url="{{ site_url }}/parks/{{ p.id }}/?open=map&amp;utm_source=share&amp;utm_medium=social&amp;utm_campaign=park_share">分享</button>
   </div>

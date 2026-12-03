@@ -77,11 +77,13 @@ FROM daily_counts WHERE day = '2026-12-01' GROUP BY source;
 
 | 事件 | 觸發點 | 附加欄位 |
 |---|---|---|
-| `park_open` | 地圖上打開公園卡（app.js showPark）、打開公園頁（park.js） | park_id |
+| `park_open` | 地圖上打開公園卡（app.js showPark）、打開公園頁（park.js） | park_id、detail = card／page（2026-12-03 起） |
 | `filter_use` | 開啟任一篩選 chip（app.js） | detail = 篩選鍵（rain/shade/parking/fast/slow/toilet/confirmed） |
 | `navigate_click` ★主 KPI | 點「導航／導航到公園」（`data-nav` 連結，track.js 統一攔截） | park_id |
 | `fav_add` | 儲存公園（favs.js，取消不計） | park_id |
 | `share_click` | 點分享（地圖卡、公園頁）；分享連結帶 `utm_source=share&utm_campaign=park_share` | park_id |
+| `detail_click` | 點地圖卡的「詳情」（`data-count`，2026-12-03 起） | park_id |
+| `review_click` | 點「評論」到 Google 地圖（地圖卡、公園頁，2026-12-03 起） | park_id |
 
 歸因：進站時的 utm_source/campaign 只存在 sessionStorage（關閉分頁即消失），同一次
 瀏覽內的事件都帶著它，伺服器不另存任何識別資訊。公園／篩選的明細在 `events` 原始列

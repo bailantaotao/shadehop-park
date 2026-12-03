@@ -42,7 +42,7 @@
     var pct = "（遮陰 " + Math.round(v * 100) + "%）";
     if (slot < 4 || slot >= 22) return { cls: "weak", word: "不太曬", text: "太陽低，不太曬" };
     var cls = v >= 0.6 ? "hi" : v >= 0.3 ? "mid" : "lo";
-    var word = { hi: "適合", mid: "部分遮陰", lo: "太曬" }[cls];
+    var word = { hi: "適合", mid: "有點曬", lo: "太曬" }[cls];
     return { cls: cls, word: word, text: word + pct };
   };
 
@@ -61,7 +61,7 @@
     if (spans.hi.length) out.push("適合 " + spans.hi.join("、"));
     if (spans.lo.length) out.push("太曬 " + spans.lo.join("、"));
     if (out.length) return out.join("；");
-    return row.slice(4, 22).some(Number.isFinite) ? "8–17 點部分遮陰" : "8–17 點沒有遮陰資料";
+    return row.slice(4, 22).some(Number.isFinite) ? "8–17 點有點曬" : "8–17 點沒有遮陰資料";
   };
 
   window.ShadeHopFavs = {

@@ -117,7 +117,7 @@ button.link { background: none; border: 0; color: var(--accent); font: inherit; 
 :is(.map-key, .sheet-key, .legend-dialog) .dot.mid { width: 10px; height: 10px; }
 :is(.map-key, .sheet-key, .legend-dialog) .dot.lo { width: 9px; height: 9px; background: var(--surface); border: 1.5px solid var(--lo); }
 /* Park markers that suit the selected time: a larger green disc ringed in white, on top of everything else.
-   Size and the ring (not colour alone) set it apart from the smaller amber 部分遮陰 dot. */
+   Size and the ring (not colour alone) set it apart from the smaller amber 有點曬 dot. */
 .mk-hi { display: block; background: var(--hi); border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .mk-hi.rain { box-shadow: 0 0 0 3px var(--a), 0 2px 6px rgba(0,0,0,.35); }
 /* The tapped park: its own marker, grown and lifted while its card or popup is open. */

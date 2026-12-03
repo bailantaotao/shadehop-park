@@ -349,7 +349,7 @@
     markers = {};
     looks = {};
     // Parks that suit the selected time stand out by size and a white ring, not by colour alone (a larger
-    // disc, drawn last so they sit on top); 部分遮陰 is a smaller amber dot, and 太曬 parks a quiet ring, so a
+    // disc, drawn last so they sit on top); 有點曬 is a smaller amber dot, and 太曬 parks a quiet ring, so a
     // midday map of mostly sunny parks is not a wall of red.
     var discs = discMode = map.getZoom() >= DISC_ZOOM;
     var ordered = state.features.filter(passes).map(function (f) {
@@ -362,7 +362,7 @@
       var f = o.f, p = f.properties, cls = o.cls, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], m;
       var rain = p.rain === true;
       if (Favs.has(p.id)) {
-        // A saved park is a star instead of a dot: same colour (適合 / 部分遮陰 / 太曬), so the answer still reads.
+        // A saved park is a star instead of a dot: same colour (適合 / 有點曬 / 太曬), so the answer still reads.
         var star = starHtml(cls);
         m = L.marker(ll, { title: p.name + "（已儲存）", zIndexOffset: 2000, icon: L.divIcon({
           className: "mk-star-wrap", html: star, iconSize: [STAR_SIZE, STAR_SIZE], iconAnchor: [STAR_SIZE / 2, STAR_SIZE / 2] }) });
@@ -378,7 +378,7 @@
       } else if (cls === "lo") {
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : css("--lo"), weight: rain ? 3 : 1.5, fillColor: css("--surface"), fillOpacity: .9 });
       } else {
-        // 部分遮陰, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
+        // 有點曬, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
         // Smaller than 適合 (radius 7 + white ring): the dark edge reads as part of the dot, so equal radii looked bigger.
         var mid = cls === "mid";
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : mid ? "#6b5000" : css("--surface"),
@@ -1601,7 +1601,7 @@
       return;
     }
     // Grouped by how the park suits the selected time, best shade first: the top of the page is where to go.
-    var GROUPS = [["hi", "現在適合"], ["mid", "現在部分遮陰"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
+    var GROUPS = [["hi", "現在適合"], ["mid", "現在有點曬"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
     var groups = { hi: [], mid: [], lo: [], weak: [] };
     fs.forEach(function (f) {
       var c = verdict(shadeAt(f)).cls;
@@ -1975,7 +1975,7 @@
       box.type = "button";
       box.setAttribute("aria-haspopup", "dialog");
       box.setAttribute("aria-label", "圖例與說明");
-      box.innerHTML = '<span class="mk-dots"><span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>部分遮陰</span><span><i class="dot lo"></i>太曬</span>' +
+      box.innerHTML = '<span class="mk-dots"><span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>有點曬</span><span><i class="dot lo"></i>太曬</span>' +
         '<span><i class="dot a"></i>下雨可玩</span></span><span class="mk-more">圖例說明 ›</span>';
       L.DomEvent.disableClickPropagation(box);
       box.addEventListener("click", openLegend);

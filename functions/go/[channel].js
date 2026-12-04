@@ -14,6 +14,8 @@
    visitor can only be recognised within one day. Raw rows older than KEEP_DAYS are deleted;
    daily_counts keeps the totals (see functions/api/track.js for the shared schema). */
 
+import { capUtm } from "../api/track.js";
+
 const CHANNELS = {
   threads: "threads",
   ig: "instagram",
@@ -58,12 +60,13 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function record(env, request, source, campaign) {
+export async function record(env, request, rawSource, rawCampaign) {
   const db = env.ANALYTICS || env.REPORTS;
   if (!db || !env.REPORT_SALT) return;
   await init(db);
   const now = new Date();
   const day = taipeiDay(now);
+  const [source, campaign] = await capUtm(db, day, rawSource, rawCampaign);
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const visitor = await sha256(`${env.REPORT_SALT}|${day}|${ip}`);
   const seen = await db.prepare(

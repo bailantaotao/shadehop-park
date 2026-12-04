@@ -1,4 +1,6 @@
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -129,6 +131,7 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     assert "官方小公園" in official and "鞦韆 2" in official and "OpenStreetMap 尚未標示" in official
     assert "臺北市" in (out / "llms.txt").read_text() and "新北市" in (out / "llms.txt").read_text()
     assert "Access-Control-Allow-Origin" in (out / "_headers").read_text()
+    assert "/admin/*\n  X-Frame-Options: DENY" in (out / "_headers").read_text()
     assert json.loads((out / "openapi.json").read_text())["openapi"].startswith("3.1")
     assert not (dataset / "parks.json").exists()
     full = json.loads((out / "api" / "regions" / "taipei.json").read_text())
@@ -208,3 +211,12 @@ def test_admin_page_and_overrides(dataset, tmp_path, monkeypatch):
     assert "/admin/api/*" in (out / "_routes.json").read_text()
     assert "/api/equipment" in (out / "_routes.json").read_text()  # the report form's live option list
     assert "/stats/ /admin/#stats 301" in (out / "_redirects").read_text() and not (out / "stats").exists()
+
+
+def test_weather_accepts_every_district_in_the_data():
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "functions" / "api" / "weather.js").read_text()
+    allowed = {c: set(d.split()) for c, d in re.findall(r'"(..[市縣])": "([^"]+)",', js)}
+    for f in (root / "data" / "parks").glob("*.json"):
+        region = json.loads(f.read_text())["region"]
+        assert region["district"] in allowed[region["city"]], f.name

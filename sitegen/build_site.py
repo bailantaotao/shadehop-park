@@ -591,6 +591,8 @@ def build(out: Path = OUT) -> None:
     _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/radar", "/api/air", "/api/reports", "/api/equipment", "/api/parking", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*", "/s/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
+        # The admin page cannot be framed by another site (clickjacking).
+        "/admin/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.
         "/static/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n\n"
         "/openapi.json\n  Access-Control-Allow-Origin: *\n\n"

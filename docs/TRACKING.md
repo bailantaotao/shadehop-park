@@ -101,3 +101,5 @@ GET /api/track/summary?days=14   Header: x-stats-token: <STATS_TOKEN>
 
 人要看的話，到管理頁 `/admin/#stats`（Google 登入，見 [ADMIN.md](ADMIN.md)），不需要 token。
 舊的 `/stats/` 會轉到那裡。
+
+計數只在 `shadehop.nookly.cloud`（和本機）寫入資料庫，Cloudflare 的 rate limiting 規則也設在這個網域。舊網址 `shadehop-park.pages.dev` 的 `/go/`、`/s/` 會轉到新網域再計數；預覽部署不計數。

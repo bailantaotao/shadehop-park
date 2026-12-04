@@ -165,8 +165,8 @@ def svg_charger(fast: bool, x: float, y: float) -> str:
 
 
 def scene(f: dict) -> str:
-    """420x300 sketch. Left: the park's own content. Right: nearby places in order of straight-line distance."""
-    W, H, GY = 740, 300, 236
+    """Sketch of what the park itself has (equipment, trees). Nearby places are shown as numbers, not drawn."""
+    W, H, GY = 400, 240, 196
     out = [f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">',
            f'<rect width="{W}" height="{H}" rx="14" fill="#e9f3ee"/>',
            f'<rect y="{GY}" width="{W}" height="{H - GY}" fill="#c9e3d4"/>',
@@ -188,41 +188,13 @@ def scene(f: dict) -> str:
         for kind, n in drawn:
             for _ in range(n):
                 w = {"combo": 118, "slide": 110, "rocker": 80, "nest": 76, "sand": 100, "climb": 78, "spinner": 74, "trampoline": 100, "minicar": 78}[kind]
-                if x + w > 372:
+                if x + w > W - 10:
                     break
                 out.append(svg_piece(kind, x, GY + 4))
                 x += w + 10
     else:  # no equipment data: an empty, dashed play-area outline. We do not guess what is in it.
         out.append(f'<rect x="{x}" y="{GY - 54}" width="270" height="52" rx="10" fill="none" stroke="#5d6763" stroke-width="3" stroke-dasharray="10 8"/>'
                    f'<text x="{x + 135}" y="{GY - 22}" font-size="24" fill="#5d6763" text-anchor="middle" font-weight="600">遊具待確認</text>')
-    # nearby places, ordered by real distance, evenly spaced on the right ---------
-    near = []
-    pk = f["parking"]
-    if pk:
-        kind = pk.get("kind")
-        if not kind and "地下" in ((pk.get("official") or {}).get("address") or "") + (pk.get("name") or ""):
-            kind = "underground"
-        near.append((pk["distance_m"], "parking", kind))
-    if f["store"].get("distance_m") is not None:
-        near.append((f["store"]["distance_m"], "store", None))
-    if f["toilet"].get("distance_m") is not None:
-        near.append((f["toilet"]["distance_m"], "toilet", None))
-    if f["fast_m"] is not None:
-        near.append((f["fast_m"], "fast", None))
-    elif f["slow_m"] is not None:
-        near.append((f["slow_m"], "slow", None))
-    near.sort(key=lambda t: t[0])
-    start, step = 392, 84
-    for i, (d, kind, sub) in enumerate(near[:4]):
-        nx = start + i * step + (0 if kind in ("fast", "slow") else 0)
-        if kind == "parking":
-            out.append(svg_parking(sub, nx, GY + 4))
-        elif kind == "store":
-            out.append(svg_store(nx, GY + 4))
-        elif kind == "toilet":
-            out.append(svg_toilet(nx, GY + 4))
-        else:
-            out.append(svg_charger(kind == "fast", nx, GY + 4))
     out.append("</svg>")
     return "".join(out)
 
@@ -282,8 +254,8 @@ header .brand{display:flex;align-items:center;gap:14px;color:var(--accent);font-
 header .brand small{font-weight:400;color:var(--muted);font-size:26px}
 h1{font-size:50px;line-height:1.15;margin-top:4px}
 .sub{font-size:26px;color:var(--muted);margin-top:4px}
-.park{overflow:hidden;display:grid;grid-template-columns:640px 1fr;gap:24px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;flex:1;min-height:0;align-items:center}
-.art{position:relative}.art svg{display:block;width:640px;height:auto}
+.park{overflow:hidden;display:grid;grid-template-columns:400px 1fr;gap:24px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;flex:1;min-height:0;align-items:center}
+.art{position:relative}.art svg{display:block;width:400px;height:auto}
 .cap{position:absolute;right:12px;top:10px;font-size:17px;color:var(--muted);background:rgba(255,255,255,.8);padding:1px 10px;border-radius:999px}
 .info{display:flex;flex-direction:column;justify-content:space-between;gap:2px;min-width:0;align-self:stretch}
 .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -327,7 +299,7 @@ def page(cards: list[dict], aqi: dict, pop: dict, month: int, font_dir: Path | N
 <div class="sub">北北桃竹各挑一座，附近設施距離與{month}月的遮陰時段都標出來</div></header>
 {body}
 <footer><div class="legend">{legend}</div>
-<div>遮陰為依 OSM 建物高度與太陽位置的模型推估，以現場為準；距離為直線距離；插圖只畫資料中有的設施，非比例。</div>
+<div>遮陰為依 OSM 建物高度與太陽位置的模型推估，以現場為準；距離為直線距離；插圖只畫資料中有的遊具與樹，非比例。</div>
 <div class="row"><span>資料日期 {esc(dates[0])}・© OpenStreetMap 貢獻者・政府資料開放授權・交通部 TDX</span><span class="url">shadehop.nookly.cloud　免費・不用註冊</span></div></footer>
 </body></html>'''
 

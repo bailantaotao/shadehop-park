@@ -66,6 +66,7 @@
   <button role="tab" data-tab="parks" aria-selected="true">遊具</button>
   <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
   <button role="tab" data-tab="options" aria-selected="false">回報選項</button>
+  <button role="tab" data-tab="newparks" aria-selected="false">新增公園</button>
   <button role="tab" data-tab="parking" aria-selected="false">停車場</button>
   <button role="tab" data-tab="links" aria-selected="false">短連結</button>
   <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
@@ -140,6 +141,22 @@
     <button type="button" class="btn" id="optSave" disabled>儲存</button>
     <button type="button" class="btn ghost" id="optReset" disabled>放棄修改</button>
   </div>
+</section>
+
+<section data-panel="newparks" hidden>
+  <p class="small muted">補上地圖資料和政府名冊都還沒有的公園。在 Google 地圖長按遊戲場的位置，會顯示「緯度, 經度」，整串貼進座標欄。公園要先算遮陰、產生公園頁，所以不會馬上出現：新增後列為「等待上線」，下一次更新資料並部署後才上線。</p>
+  <form id="npForm" class="pcard" autocomplete="off">
+    <label class="small">名稱<input type="text" id="npName" maxlength="60" required placeholder="例：營盤親子公園"></label>
+    <label class="small">遊戲場座標（緯度, 經度）<input type="text" id="npCoord" required placeholder="25.0605946, 121.2957764"></label>
+    <label class="small">地址<input type="text" id="npAddr" maxlength="120" placeholder="選填"></label>
+    <div class="adm-field"><b>遊具</b><div class="adm-chips" id="npChips"></div>
+      <div class="adm-add"><input type="text" id="npEqNew" placeholder="其他遊具（例：滑索）" maxlength="20" aria-label="其他遊具"><button type="button" class="btn ghost" id="npEqAdd">加入</button></div></div>
+    <label class="small">資料來源網址（會公開）<input type="text" id="npSource" maxlength="300" placeholder="選填，例：市府新聞稿"></label>
+    <label class="small">備註（只有管理員看得到）<input type="text" id="npNote" maxlength="500"></label>
+    <div class="adm-actions"><button type="submit" class="btn" id="npAdd">新增公園</button></div>
+  </form>
+  <h2 class="ptitle">手動新增的公園</h2>
+  <div class="adm-wrap" id="npList"></div>
 </section>
 
 <section data-panel="parking" hidden>

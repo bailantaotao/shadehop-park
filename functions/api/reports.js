@@ -19,7 +19,7 @@ export const EQUIPMENT = ["溜滑梯", "鞦韆", "攀爬架", "沙坑", "搖搖�
 const DAILY_MAX = 20;
 const KEEP_DAYS = 180;
 const SUMMARY_CACHE_S = 300;
-const ID = /^[a-z]{2,4}-[nwro][0-9]{1,20}$/;
+const ID = /^[a-z]{2,4}-[nwroam][0-9a-f]{1,20}$/;
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", ...extra },
@@ -44,6 +44,11 @@ export async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS admin_parking (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
       address TEXT NOT NULL DEFAULT '', capacity INTEGER, fee TEXT CHECK (fee IN ('yes', 'no')),
+      note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    // Parks OSM and the registries lack, added on the admin page; pipeline.manual_parks builds them as <region>-m<id>.
+    db.prepare(`CREATE TABLE IF NOT EXISTS admin_parks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
+      address TEXT NOT NULL DEFAULT '', equipment TEXT NOT NULL DEFAULT '[]', source TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created_at TEXT NOT NULL)`),
     // Short links made on the admin page: /s/<code> -> a park (or home) with UTM attached (functions/s/[code].js).
     db.prepare(`CREATE TABLE IF NOT EXISTS short_links (

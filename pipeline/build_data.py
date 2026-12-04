@@ -35,6 +35,8 @@ EXCLUDED_ACCESS = {"private", "no"}
 # Bridges in these states are not (yet / any more) physically there.
 NOT_BUILT = {"proposed", "razed", "abandoned", "disused"}
 FOOT_HIGHWAYS = {"footway", "path", "cycleway", "steps", "pedestrian", "corridor", "bridleway"}
+MANUAL_SOURCE = "https://shadehop.nookly.cloud/about/"  # a park added by hand with no link given
+MANUAL_SAME_M = 25  # an existing playground this close to a hand-added point is that playground
 LEVEL_LABELS = {
     "A": "全天候遮蔽（下雨可玩）",
     "B": "部分遮陽設施 / 樹蔭",
@@ -154,6 +156,7 @@ class Builder:
         self.official_711 = stores711  # 7-ELEVEN's own store list (fetch_711), replaces its OSM points
         self.moenv_toilets = toilets  # 環境部公廁 (fetch_toilets), merged with OSM toilets
         # Shade timetables from the previous build, by fingerprint (see shade_cache); main() fills it.
+        self.manual_parks: list[dict] = []  # parks added by hand (load_manual_parks); main() fills it
         self.tt_cache: dict = {}
         self.tt_used: dict = {}  # the tables this build used, to save as the next cache
         self.city = city
@@ -505,7 +508,9 @@ class Builder:
         else:
             park = self._containing_park(center)
             park_name = park["tags"].get("name") if park else None
-            if entry:
+            if item.get("manual"):
+                name, name_source = item["manual"]["name"], "manual"
+            elif entry:
                 name, name_source = entry["name"], "official"
             elif tags.get("name"):
                 name = with_park(tags["name"], park_name)
@@ -516,7 +521,7 @@ class Builder:
                 street = self._nearest_street(zone)
                 name, name_source = (f"遊戲場（近{street}）", "nearest_street") if street else ("未命名遊戲場", "none")
 
-        src = self.city["source"] if entry else osm_ref(el)["url"]
+        src = self.city["source"] if entry else (item["manual"].get("source") or MANUAL_SOURCE) if item.get("manual") else osm_ref(el)["url"]
         d = self.osm_date
 
         # --- indoor? A point/area inside a building outline is either an indoor venue
@@ -680,7 +685,7 @@ class Builder:
         return {
             "id": f"{self.region['id_prefix']}-{el['type'][0]}{el['id']}",
             "kind": kind,
-            "playground_mapped": kind == "playground" and not entry,
+            "playground_mapped": kind == "playground" and not entry and not item.get("manual"),
             "name": name,
             "name_source": name_source,
             "park_name": park_name,
@@ -688,7 +693,7 @@ class Builder:
                        "district": self._district(center) or (entry or {}).get("district") or self.region["name"]},
             "location": loc,
             "address": tags.get("addr:full") or (" ".join(filter(None, [tags.get("addr:street"), tags.get("addr:housenumber")])) or None),
-            "osm": None if entry else osm_ref(el),
+            "osm": None if entry or item.get("manual") else osm_ref(el),
             "geometry_estimated": estimated,
             "indoor": indoor,
             "area_m2": int(round(zone.area)),
@@ -759,6 +764,7 @@ class Builder:
                 keep += placed
                 names = {p["official"]["name"] for p in keep if (p.get("official") or {}).get("method") == "address_located"}
                 self.city_unmatched = [x for x in self.city_unmatched if x["name"] not in names]
+        keep += self.place_manual(self.manual_parks, keep)
         for r in keep:
             r.pop("_zone", None)
         self._keep_tables(keep)  # official-only points built after matching
@@ -1021,6 +1027,31 @@ class Builder:
                 r["sources"] += self._address_sources(item["official"])
                 new.append(r)
         return new, report
+
+    def place_manual(self, entries: list[dict], records: list[dict]) -> list[dict]:
+        """Parks added on the admin page, as <prefix>-m<id>. One the map or a registry has since gained
+        (same name within PLACED_NAME_NEAR_M, or a playground within MANUAL_SAME_M) is left to them."""
+        new = []
+        for e in entries:
+            pt = Point(e["lng"], e["lat"])
+            xy = self.proj.to_xy(pt)
+            def covers(r):
+                d = self.proj.to_xy(Point(r["location"]["lng"], r["location"]["lat"])).distance(xy)
+                same = park_key(e["name"]) in {park_key(r["name"]), park_key(r.get("park_name"))} - {None}
+                return (same and d <= config.PLACED_NAME_NEAR_M) or (r["kind"] == "playground" and d <= MANUAL_SAME_M)
+            if any(covers(r) for r in records):
+                continue
+            tags = {"leisure": "playground", "name": e["name"]}
+            if e.get("address"):
+                tags["addr:full"] = e["address"]
+            r = self.build_one({"el": {"type": "manual", "id": e["id"]}, "tags": tags, "geom": pt, "xy": xy, "manual": e})
+            if r:
+                r["official"] = None
+                r["manual"] = e
+                r["playground"]["equipment"] = list(e.get("equipment") or [])
+                r["sources"].append({"name": f"{e['name']}：人工補充", "license": None, "url": e.get("source"), "as_of": e["added_at"]})
+                new.append(r)
+        return new
 
     def chargers_geojson(self) -> list[dict]:
         """Every car charger in the region's bbox (OSM + official TDX), for the map's charger layer."""
@@ -1344,6 +1375,11 @@ def load_tdx(region_id: str = config.DEFAULT_REGION, path: Path | None = None) -
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def load_manual_parks(path: Path | None = None) -> list[dict]:
+    path = path or DATA / "raw" / "admin_parks.json"
+    return json.loads(path.read_text())["parks"] if path.exists() else []
+
+
 def main(argv: list[str]) -> None:
     region_ids = argv or list(config.REGIONS)
     parks, metas, casters, chargers = [], [], [], []
@@ -1351,6 +1387,7 @@ def main(argv: list[str]) -> None:
     for rid in region_ids:
         t = time.time()
         b = Builder(load_raw(rid), load_city(rid), config.REGIONS[rid], load_tdx(rid), load_toilets(rid), stores711)
+        b.manual_parks = load_manual_parks()
         b.tt_cache = shade_cache.load(rid)
         mine = b.build()
         om = official_parking.Matcher(official_parking.load(rid))  # names, fees and hours the city registered

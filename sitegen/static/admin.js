@@ -35,6 +35,7 @@
     if (tab === "stats" && !loaded.stats) { loaded.stats = true; loadStats(); }
     if (tab === "log") loadOverrides().then(renderLog);
     if (tab === "options") loadOptions();
+    if (tab === "newparks") loadNewParks();
     if (tab === "parking") loadParking();
     if (tab === "links") loadLinks();
   }
@@ -265,7 +266,7 @@
   $("#days").addEventListener("change", loadStats);
 
   /* ---------- edit log ---------- */
-  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項", parking_add: "新增停車場", parking_delete: "刪除停車場", link_add: "新增短連結", link_delete: "刪除短連結" };
+  var ACTION = { set: "修改", clear: "還原", hide_report: "隱藏回報", show_report: "恢復回報", equipment_options: "改回報選項", parking_add: "新增停車場", parking_delete: "刪除停車場", park_add: "新增公園", park_delete: "刪除公園", link_add: "新增短連結", link_delete: "刪除短連結" };
   function renderLog(j) {
     $("#logOut").innerHTML = j.log.length ? '<table class="adm-tbl"><thead><tr><th>時間</th><th>誰</th><th>公園</th><th>動作</th><th>內容</th></tr></thead><tbody>' +
       j.log.map(function (l) {
@@ -274,7 +275,7 @@
         if (l.action === "equipment_options") {
           return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc((d.after || []).join("、")) + "</td></tr>";
         }
-        if (l.action === "parking_add" || l.action === "parking_delete") {
+        if (/^(parking|park)_(add|delete)$/.test(l.action)) {
           return '<tr><td class="num">' + esc(when(l.at)) + "</td><td>" + esc(l.email) + "</td><td>–</td><td>" + esc(ACTION[l.action]) + "</td><td>" + esc(d.name || "") + "</td></tr>";
         }
         if (l.action === "link_add" || l.action === "link_delete") {
@@ -354,6 +355,66 @@
     }).catch(function (e) { msg(e.message, true); $("#optSave").disabled = false; });
   });
   window.addEventListener("beforeunload", function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- parks OSM and the registries lack ---------- */
+  var npEq = [], npRegions = null;
+  function drawNpChips() {
+    var names = vocab.slice();
+    npEq.forEach(function (e) { if (names.indexOf(e) < 0) names.push(e); });
+    $("#npChips").innerHTML = names.map(function (n) {
+      return '<label><input type="checkbox" value="' + esc(n) + '"' + (npEq.indexOf(n) >= 0 ? " checked" : "") + "> " + esc(n) + "</label>";
+    }).join("");
+  }
+  $("#npChips").addEventListener("change", function (e) {
+    var v = e.target.value;
+    npEq = npEq.filter(function (x) { return x !== v; });
+    if (e.target.checked) npEq.push(v);
+  });
+  function addNpEq() {
+    var v = $("#npEqNew").value.trim();
+    if (v && npEq.indexOf(v) < 0) npEq.push(v);
+    $("#npEqNew").value = "";
+    drawNpChips();
+  }
+  $("#npEqAdd").addEventListener("click", addNpEq);
+  $("#npEqNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addNpEq(); } });
+  function loadNewParks() {
+    drawNpChips();
+    api("parks").then(function (j) {
+      $("#npList").innerHTML = j.parks.length ? '<table class="adm-tbl"><thead><tr><th>名稱</th><th>座標</th><th>遊具</th><th>狀態</th><th>新增</th><th></th></tr></thead><tbody>' +
+        j.parks.map(function (k) {
+          // Once built, the park is in the site's list as <region prefix>-m<id>.
+          var live = parks.filter(function (p) { return p[0].split("-")[1] === "m" + k.id; })[0];
+          return "<tr><td>" + (live ? '<a href="' + root + "parks/" + esc(live[0]) + '/?view=detail" target="_blank" rel="noopener">' + esc(k.name) + "</a>" : esc(k.name)) +
+            '<div class="small muted">' + esc(k.address) + '</div></td><td class="num">' + k.lat + ", " + k.lng + "</td><td>" + esc(k.equipment.join("、") || "–") +
+            "</td><td>" + (live ? '<span class="adm-badge yes">已上線</span>' : '<span class="adm-badge">等待上線</span>') + "</td><td>" + esc(when(k.created_at)) +
+            '</td><td><button type="button" class="btn warn" data-npdel="' + k.id + '" data-name="' + esc(k.name) + '">刪除</button></td></tr>';
+        }).join("") + "</tbody></table>" : '<p class="small muted">還沒有。</p>';
+    }).catch(function (e) { msg(e.message, true); });
+  }
+  $("#npList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-npdel]");
+    if (!b || !confirm("刪除「" + b.dataset.name + "」？已上線的公園頁會在下一次更新資料後移除。")) return;
+    api("parks", "DELETE", { id: +b.dataset.npdel }).then(function () { msg("已刪除。"); loadNewParks(); }).catch(function (er) { msg(er.message, true); });
+  });
+  $("#npForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var m = $("#npCoord").value.match(/(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)/), name = $("#npName").value.trim();
+    if (!m) { msg("座標格式不對，請貼「緯度, 經度」，例如 25.0605946, 121.2957764", true); return; }
+    var lat = +m[1], lng = +m[2];
+    var same = parks.filter(function (p) { return norm(p[1]) === norm(name); });
+    if (same.length && !confirm("已經有同名的公園：" + same.map(function (p) { return p[3] + p[2] + " " + p[1]; }).join("、") + "。還是要新增？")) return;
+    $("#npAdd").disabled = true; msg("儲存中…");
+    (npRegions ? Promise.resolve(npRegions) : fetch(root + "api/regions/index.json").then(function (r) { return r.json(); })).then(function (rs) {
+      npRegions = rs;
+      var inside = rs.some(function (r) { return lng >= r.bbox[0] && lat >= r.bbox[1] && lng <= r.bbox[2] && lat <= r.bbox[3]; });
+      if (!inside) throw new Error("座標不在目前收錄的縣市：" + rs.map(function (r) { return r.city; }).join("、"));
+      return api("parks", "POST", { name: name, lat: lat, lng: lng, address: $("#npAddr").value, equipment: npEq,
+        source: $("#npSource").value, note: $("#npNote").value });
+    }).then(function () {
+      $("#npForm").reset(); npEq = []; msg("已新增，等待上線。"); loadNewParks();
+    }).catch(function (er) { msg(er.message, true); }).then(function () { $("#npAdd").disabled = false; });
+  });
 
   /* ---------- parking lots OSM lacks ---------- */
   function loadParking() {
@@ -453,6 +514,6 @@
     msg("");
     var h = location.hash.slice(1);
     if (h.indexOf("park=") === 0) open(h.slice(5));
-    else if (["reports", "options", "parking", "links", "stats", "log"].indexOf(h) >= 0) show(h);
+    else if (["reports", "options", "newparks", "parking", "links", "stats", "log"].indexOf(h) >= 0) show(h);
   }).catch(function (e) { msg(e.message, true); });
 })();

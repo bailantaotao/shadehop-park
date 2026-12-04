@@ -174,22 +174,7 @@
   }
 
   // Longest run of >= 60% shade between 08:00 and 17:00 (early-morning shade is not worth planning around).
-  function bestDaytime(row) {
-    var best = null, start = null, FIRST = 4, LAST = 22;  // slot 4 = 08:00, slot 22 = 17:00
-    for (var i = FIRST; i <= LAST; i++) {
-      var ok = i < LAST && row[i] !== null && row[i] !== undefined && row[i] >= 0.6;
-      if (ok && start === null) start = i;
-      if (!ok && start !== null) {
-        if (!best || i - start > best.n) best = { from: start, n: i - start };
-        start = null;
-      }
-    }
-    if (!best) return null;
-    var lab = function (k) { var m = 360 + k * 30; return Math.floor(m / 60) + ":" + (m % 60 ? "30" : "00"); };
-    var vals = row.slice(best.from, best.from + best.n);
-    return { start: lab(best.from), end: lab(best.from + best.n), start_slot: best.from, end_slot: best.from + best.n,
-             mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
-  }
+  var bestDaytime = window.ShadeHopBest;  // favs.js: the same rule on every page
 
   // For a 太曬 park: the nearest confirmed playground within 1.5 km that is shaded (or rain-proof) at
   // the selected time, and the first half-hour later today (08-17) when this park itself is shaded.
@@ -255,20 +240,7 @@
     return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
   }
 
-  // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card and 已儲存). Only
-  // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
-  // `waiting`: the forecast is on its way, so its row is kept free and the card does not grow when it arrives.
-  function dayChart(row, bars, date, cur, district, waiting) {
-    var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
-    var rain = bars.map(function (x) {
-      var from = Math.max(6, x.from), to = Math.min(18, x.to);
-      return '<span class="' + (x.pop >= window.ShadeHopRain.MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
-    }).join("");
-    return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
-      esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
-      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
-      '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
-  }
+  var dayChart = window.ShadeHopRain.chart;  // rain.js: the same chart on every page
   function rainDay(w, date) { return window.ShadeHopRain.day(w, date).filter(function (x) { return x.pop !== null; }); }
 
   function popupHtml(f) {
@@ -2407,6 +2379,20 @@
 
   // ------------------------------------------------------------------ init
   setNow();
+  // ?on=2026-12-05&t=16:00 (the weekend page): start on that day and time, if it is today or within a week.
+  (function () {
+    var q = new URLSearchParams(location.search), on = q.get("on"), m = /^(\d{2}):(00|30)$/.exec(q.get("t") || "");
+    if (!on) return;
+    var t = taipeiNow(), days = (Date.parse(on + "T00:00:00Z") - Date.UTC(t.y, t.m - 1, t.d)) / 86400000;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(on) && days >= 0 && days <= 7) {
+      state.date = on; $("#date").value = on; atNow = false;
+      var slot = m ? (Number(m[1]) * 60 + Number(m[2]) - 360) / 30 : -1;
+      if (slot >= 0 && slot < 24) { state.slot = slot; $("#slot").value = slot; }
+    }
+    q.delete("on"); q.delete("t");
+    var rest = q.toString();
+    history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+  })();
   layoutForWidth();
   fetch("api/regions/index.json").then(function (r) { return r.json(); }).then(function (regions) {
     state.regions = regions;

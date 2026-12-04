@@ -24,6 +24,10 @@
 .wk-near { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .wk-heads { margin: 10px 0 0; }
 .wk-credit { margin: 8px 0 0; font-size: .78rem; }
+.wk-days { display: flex; gap: 8px; margin: 0 0 16px; }
+.wk-days .pbtn { flex: 1; min-height: 44px; font-weight: 700; }
+.wk-days .pbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.wk-day { margin: 2px 0 14px; }
 .wk .pbtns { margin-top: 14px; }
 .wk .pbtn { min-height: 44px; }
 </style>
@@ -35,16 +39,18 @@
   <h1 id="wkTitle">這週末，帶小孩去這 {{ weekend | length }} 座</h1>
   <p class="muted" id="wkSub">去玩什麼、幾點去，一張卡看完。</p>
 </div>
+<div class="wk-days" id="wkDays" role="group" aria-label="看哪一天" hidden></div>
 {% for q in weekend %}
-<article class="wk-card">
-  <a class="wk-pic" href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}" aria-label="{{ q.name }}"><img src="{{ root }}{{ asset(q.photo or 'static/weekend/' ~ q.scene ~ '.svg') }}" alt="" width="800" height="450"{% if not loop.first %} loading="lazy"{% endif %}>{% if not q.photo %}<small>示意圖</small>{% endif %}<b>{{ q.big }}</b></a>
+<article class="wk-card" data-id="{{ q.id }}" data-lat="{{ q.lat }}" data-lng="{{ q.lng }}">
+  <a class="wk-pic" data-map href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}" aria-label="{{ q.name }}"><img src="{{ root }}{{ asset(q.photo or 'static/weekend/' ~ q.scene ~ '.svg') }}" alt="" width="800" height="450"{% if not loop.first %} loading="lazy"{% endif %}>{% if not q.photo %}<small>示意圖</small>{% endif %}<b>{{ q.big }}</b></a>
   <div class="wk-body">
     <h2>{{ q.hook }}</h2>
-    <p class="wk-place muted"><a href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
-    {% if q.rain %}<p class="wk-when">下雨也能玩</p>{% elif q.start %}<p class="wk-when">{{ q.start }} 後去，比較不曬</p>{% endif %}
+    <p class="wk-place muted"><a data-map href="{{ root }}#17/{{ q.lat }}/{{ q.lng }}/park={{ q.id }}">{{ q.name }}</a>・{{ q.city }}{% if q.district != q.city %}{{ q.district }}{% endif %}</p>
+    <p class="wk-when" data-when{% if not q.start %} hidden{% endif %}>{{ q.start }} 後去，比較不曬</p>
+    {% if q.rain %}<p class="wk-when wk-age">下雨也能玩</p>{% endif %}
     {% if q.age %}<p class="wk-when wk-age">{{ q.age }}</p>{% endif %}
-    <div data-rain data-city="{{ q.city }}" data-district="{{ q.district }}" hidden></div>
-    <p class="pp-rain org" data-air="{{ '竹苗' if '新竹' in q.city else '北部' }}" hidden></p>
+    <div class="wk-day" data-day data-city="{{ q.city }}" data-district="{{ q.district }}" data-air-area="{{ '竹苗' if '新竹' in q.city else '北部' }}"></div>
+    <p class="pp-rain org" data-air hidden></p>
     <ul class="wk-near">
       {% if q.toilet_m is not none %}<li>{{ icon("toilet") }} 廁所 {{ q.toilet_m }}m</li>{% endif %}
       {% if q.parking_m is not none %}<li>{{ icon("parking") }} 停車 {{ q.parking_m }}m</li>{% endif %}
@@ -59,10 +65,11 @@
   </div>
 </article>
 {% endfor %}
-<p class="prov">時間是依 {{ month }} 月太陽位置推算，未實地驗證。距離是直線，實際走路會較遠。</p>
+<p class="prov">遮陰是依太陽位置推算，未實地驗證。降雨是整個行政區每 3 小時的機率，來源：中央氣象署。距離是直線，實際走路會較遠。</p>
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="{{ root }}{{ asset('static/favs.js') }}"></script>
 <script src="{{ root }}{{ asset('static/rain.js') }}"></script>
 <script>
 (function () {
@@ -73,35 +80,53 @@
     document.getElementById("wkTitle").textContent = w.title;
     document.getElementById("wkSub").textContent = w.sub;
   }
-  // Saturday's and Sunday's daytime rain chance, for the days the forecast reaches.
-  var t = new Date(Date.now() + 8 * 3600000), dow = t.getUTCDay(), want = [];
-  if (dow !== 0) want.push(["週六", 6 - dow]);
-  want.push(["週日", (7 - dow) % 7]);
-  document.querySelectorAll("[data-rain]").forEach(function (box) {
-    window.ShadeHopRain.district("{{ root }}", box.dataset.city, box.dataset.district).then(function (w) {
-      var html = want.map(function (d) {
-        var date = new Date(t.getTime() + d[1] * 86400000).toISOString().slice(0, 10);
-        var hit = ((w && w.days) || []).find(function (x) { return x.date === date; });
-        return hit ? '<div' + (hit.pop >= window.ShadeHopRain.MAY ? ' class="wet"' : "") + "><span>" + d[0] + " " + Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + "</span><b>" + hit.pop + "%</b></div>" : "";
-      }).join("");
-      if (!html) return;
-      box.innerHTML = '<div class="wk-rain">' + html + '</div><p class="muted">' + box.dataset.district + "白天降雨機率・中央氣象署</p>";
-      box.hidden = false;
+  // One weekend day at a time: the same shade + 3-hour rain chart, shadiest time and forecast as the park
+  // card, and the card opens on that same day.
+  var R = window.ShadeHopRain, slots = {{ slots | tojson }}, t = new Date(Date.now() + 8 * 3600000), dow = t.getUTCDay(), days = [];
+  var add = function (label, n) {
+    var date = new Date(t.getTime() + n * 86400000).toISOString().slice(0, 10);
+    days.push({ label: label + " " + Number(date.slice(5, 7)) + "/" + Number(date.slice(8)), date: date });
+  };
+  if (dow !== 0) add("週六", 6 - dow);
+  add("週日", (7 - dow) % 7);
+  var cards = [].slice.call(document.querySelectorAll(".wk-card")), pick = 0, weather = {}, air = null;
+  function show() {
+    var date = days[pick].date;
+    cards.forEach(function (card) {
+      var box = card.querySelector("[data-day]"), row = (slots[card.dataset.id] || {})[String(Number(date.slice(5, 7)))] || [];
+      var w = weather[box.dataset.city + box.dataset.district], best = window.ShadeHopBest(row), when = card.querySelector("[data-when]");
+      var bars = R.day(w, date).filter(function (x) { return x.pop !== null; });
+      box.innerHTML = R.chart(row, bars, date, -1, box.dataset.district, w === undefined);
+      when.hidden = !best;
+      if (best) when.textContent = best.start + "–" + best.end + " 最陰涼";
+      var href = "{{ root }}?on=" + date + "&t=" + (best ? ("0" + best.start).slice(-5) : "10:00") + "#17/" + card.dataset.lat + "/" + card.dataset.lng + "/park=" + card.dataset.id;
+      card.querySelectorAll("[data-map]").forEach(function (a) { a.href = href; });
+      // Only when 環境部 forecasts unhealthy air (101 or more) for that day.
+      var bad = ((air && air.forecast) || []).some(function (x) { return x.area === box.dataset.airArea && x.date === date && x.aqi > 100; });
+      var note = card.querySelector("[data-air]");
+      note.hidden = !bad;
+      if (bad) note.textContent = days[pick].label + " 空氣可能變差（" + box.dataset.airArea + "空品區預報・環境部）";
     });
-  });
-  // Only when 環境部 forecasts unhealthy air (101 or more) for that day.
-  window.ShadeHopRain.air("{{ root }}").then(function (a) {
-    var bad = function (area, d) {
-      var date = new Date(t.getTime() + d[1] * 86400000).toISOString().slice(0, 10);
-      return ((a && a.forecast) || []).some(function (x) { return x.area === area && x.date === date && x.aqi > 100; });
-    };
-    document.querySelectorAll("[data-air]").forEach(function (box) {
-      var days = want.filter(function (d) { return bad(box.dataset.air, d); }).map(function (d) { return d[0]; });
-      if (!days.length) return;
-      box.textContent = days.join("、") + "空氣可能變差（" + box.dataset.air + "空品區預報・環境部）";
-      box.hidden = false;
+  }
+  var group = document.getElementById("wkDays");
+  days.forEach(function (d, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pbtn"; b.textContent = d.label;
+    b.setAttribute("aria-pressed", String(i === 0));
+    b.addEventListener("click", function () {
+      pick = i;
+      group.querySelectorAll("button").forEach(function (x, k) { x.setAttribute("aria-pressed", String(k === i)); });
+      show();
     });
+    group.appendChild(b);
   });
+  group.hidden = false;
+  show();
+  cards.forEach(function (card) {
+    var box = card.querySelector("[data-day]"), key = box.dataset.city + box.dataset.district;
+    R.district("{{ root }}", box.dataset.city, box.dataset.district).then(function (w) { weather[key] = w; show(); });
+  });
+  R.air("{{ root }}").then(function (a) { air = a; show(); });
   document.querySelectorAll("[data-share]").forEach(function (b) {
     b.addEventListener("click", function () {
       var url = b.dataset.url;

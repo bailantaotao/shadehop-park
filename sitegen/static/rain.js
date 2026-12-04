@@ -80,5 +80,20 @@
     for (var i = 1; i < wet.length && wet[i].from === to; i++) { to = wet[i].to; top = Math.max(top, wet[i].pop); }
     return { kind: "may", text: first.from + "–" + to + " 點可能下雨（" + name + " " + top + "%）", also: first.from + "–" + to + " 點也可能下雨" };
   }
-  window.ShadeHopRain = { district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, radarMm: radarMm, MAY: MAY };
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card, 已儲存 and the weekend page). Only
+  // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
+  // `waiting`: the forecast is on its way, so its row is kept free and the card does not grow when it arrives.
+  function chart(row, bars, date, cur, district, waiting) {
+    var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
+    var rain = bars.map(function (x) {
+      var from = Math.max(6, x.from), to = Math.min(18, x.to);
+      return '<span class="' + (x.pop >= MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
+    }).join("");
+    return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
+      esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
+      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
+      '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
+  }
+  window.ShadeHopRain = { chart: chart, district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, radarMm: radarMm, MAY: MAY };
 })();

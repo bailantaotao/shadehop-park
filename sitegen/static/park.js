@@ -62,22 +62,7 @@
   var row = park.slots[month] || [];
   var idx = Math.floor((now.getHours() * 60 + now.getMinutes() - SLOT_START) / SLOT_MIN);
 
-  // Longest run of >= 60% shade between 08:00 and 17:00 (early-morning shade is not worth planning around).
-  function bestDaytime(row) {
-    var best = null, start = null, FIRST = 4, LAST = 22;  // slot 4 = 08:00, slot 22 = 17:00
-    for (var i = FIRST; i <= LAST; i++) {
-      var ok = i < LAST && row[i] !== null && row[i] !== undefined && row[i] >= 0.6;
-      if (ok && start === null) start = i;
-      if (!ok && start !== null) {
-        if (!best || i - start > best.n) best = { from: start, n: i - start };
-        start = null;
-      }
-    }
-    if (!best) return null;
-    var lab = function (k) { var m = 360 + k * 30; return Math.floor(m / 60) + ":" + (m % 60 ? "30" : "00"); };
-    var vals = row.slice(best.from, best.from + best.n);
-    return { start: lab(best.from), end: lab(best.from + best.n), mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
-  }
+  var bestDaytime = window.ShadeHopBest;  // favs.js: the same rule on every page
 
   // A fact's value, a word for it, and a coloured dot only when it needs care.
   function setFact(id, value, word, kind) {

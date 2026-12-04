@@ -12,7 +12,7 @@
 <link rel="preload" href="{{ root }}static/vendor/maplibre-gl-5.24.0/maplibre-gl.js" as="script">
 <link rel="preload" href="{{ root }}static/vendor/maplibre-gl-leaflet-0.1.4/leaflet-maplibre-gl.js" as="script">
 <script type="application/ld+json">{{ dataset_ld | tojson_ld | safe }}</script>
-<style>.weekend-banner { margin: 0; border-radius: 0; }</style>
+<style>.weekend-banner { margin: 0; border-radius: 0; } @media (max-width: 600px) { .weekend-banner { display: none; } }  /* phones: the 週末去哪 tab */</style>
 {% endblock %}
 {% block nav_tabs %}
 <span class="nav-tabs" role="group" aria-label="地圖分頁">
@@ -111,6 +111,7 @@
 </div>
 <nav class="tabbar" id="tabbar" aria-label="主要分頁">
   <button type="button" class="tab" data-tab="explore" aria-current="page">{{ icon("pin") }}<span>探索</span></button>
+  <a class="tab" href="{{ root }}weekend/">{{ icon("calendar") }}<span>週末去哪</span></a>
   <button type="button" class="tab" data-tab="saved" aria-current="false">{{ icon("star", "off") }}{{ icon("star-on", "on") }}<span>已儲存</span></button>
 </nav>
 

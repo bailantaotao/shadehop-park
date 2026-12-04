@@ -658,3 +658,26 @@ def test_manual_parking_added_unless_osm_has_it(tmp_path, monkeypatch):
     admin = next(x for x in manual if x["name"] == "後台新增")
     assert admin["capacity"] == 40 and admin["fee"] == "yes"
     assert "重複" not in [x["name"] for x in p["parking"]]
+
+
+def test_manual_park_added_unless_already_listed(parks):
+    lng, lat = P.lnglat(1200, -600)
+    e = {"id": 7, "name": "新親子公園", "lat": lat, "lng": lng, "address": "測試路", "equipment": ["鞦韆"],
+         "source": "https://example.org/news", "added_at": "2026-12-04"}
+    b = Builder(raw())
+    b.manual_parks = [e]
+    built = {p["id"]: p for p in b.build()}
+    p = built["nt-m7"]
+    assert (p["name"], p["name_source"], p["osm"], p["playground_mapped"]) == ("新親子公園", "manual", None, False)
+    assert p["playground"]["equipment"] == ["鞦韆"] and p["address"] == "測試路"
+    assert p["rain_cover"]["source"] == "https://example.org/news"
+    jsonschema = pytest.importorskip("jsonschema")
+    from pathlib import Path
+    schema = json.loads((Path(__file__).parent.parent / "schema" / "park.schema.json").read_text())
+    jsonschema.validate(json.loads(json.dumps(p)), schema)
+    # On top of a listed playground, or the same name nearby: not added twice.
+    others = [q for q in built.values() if q["id"] != "nt-m7"]
+    at = next(q for q in others if q["kind"] == "playground")["location"]
+    assert b.place_manual([{**e, "lat": at["lat"], "lng": at["lng"]}], others) == []
+    lng2, lat2 = P.lnglat(1300, -600)
+    assert b.place_manual([{**e, "id": 8, "lat": lat2, "lng": lng2}], [p]) == []

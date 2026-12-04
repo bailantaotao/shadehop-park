@@ -9,7 +9,7 @@
    Saved edits show on the site at once: they ride along in GET /api/reports. */
 import { init, summaryKey } from "../../api/reports.js";
 
-const ID = /^[a-z]{2,4}-[nwro][0-9]{1,20}$/;
+const ID = /^[a-z]{2,4}-[nwroam][0-9a-f]{1,20}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8" },
 });

@@ -12,7 +12,7 @@ def _place_query(p: dict) -> str:
     place (reviews, entrance, parking). For places we named after the nearest street, the
     coordinates instead, so the search does not land on some other "公園"."""
     official = (p.get("official") or {}).get("name")
-    name = official or (p["name"] if p["name_source"] in ("osm_name", "official") else p.get("park_name"))
+    name = official or (p["name"] if p["name_source"] in ("osm_name", "official", "manual") else p.get("park_name"))
     name = re.sub(r"[（(][^）)]*[）)]", "", name or "").strip()  # registry codes like 中興公園(公十二)
     if name:
         district = p["region"]["district"] if p["region"]["district"] != p["region"]["city"] else ""

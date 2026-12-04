@@ -106,7 +106,7 @@ def park_jsonld(p: dict, meta: dict) -> dict:
         "address": {"@type": "PostalAddress", "addressRegion": p["region"]["city"], "addressLocality": p["region"]["district"], "addressCountry": "TW",
                     **({"streetAddress": addr} if (addr := p["address"] or (p.get("official") or {}).get("address")) else {})},
         "amenityFeature": feats,
-        "sameAs": (p["osm"] or {}).get("url") or p["official"]["source"],
+        "sameAs": (p["osm"] or p.get("manual") or p["official"]).get("url" if p["osm"] else "source") or p["google_maps_url"],
         "dateModified": p["updated_at"],
         "isPartOf": {"@type": "Dataset", "name": "涼溜溜 遮陽公園資料集", "url": f"{SITE_URL}/about/"},
     }

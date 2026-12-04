@@ -6,11 +6,11 @@
   "type": "object",
   "required": ["id", "name", "location", "osm", "level", "rain_cover", "shade_types", "shade_timetable", "best_shade_windows", "parking", "chargers", "charger_summary", "amenities", "updated_at"],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z]{2,4}-[nwro][0-9]+$", "description": "Stable ID: region prefix + OSM element type initial + OSM id, e.g. lk-w123456; or region prefix + 'o' + official registry ref for playgrounds known only from government data, e.g. tp-o3041252769501." },
+    "id": { "type": "string", "pattern": "^[a-z]{2,4}-[nwroam][0-9a-f]+$", "description": "Stable ID: region prefix + OSM element type initial + OSM id, e.g. lk-w123456; or region prefix + 'o' + official registry ref for playgrounds known only from government data, e.g. tp-o3041252769501; 'a' = placed by its official address; 'm' = added by hand." },
     "name": { "type": "string" },
     "kind": { "enum": ["playground", "park"], "description": "park = a park with no playground mapped in OSM or the official registry (play equipment unconfirmed)." },
     "playground_mapped": { "type": "boolean", "description": "The playground itself is mapped in OSM (false for parks and for playgrounds known only from official data)." },
-    "name_source": { "enum": ["osm_name", "park_name", "nearest_street", "official", "none"] },
+    "name_source": { "enum": ["osm_name", "park_name", "nearest_street", "official", "manual", "none"] },
     "park_name": { "type": ["string", "null"] },
     "region": { "type": "object", "required": ["id", "city", "district"], "properties": { "id": { "type": "string", "description": "Region id, e.g. linkou, taipei." }, "city": { "type": "string" }, "district": { "type": "string" } } },
     "location": { "$ref": "#/$defs/LatLng" },
@@ -35,6 +35,7 @@
         "source": { "type": "string" }
       }
     },
+    "manual": { "type": "object", "description": "Present when the park was added by hand because neither OSM nor a registry has it yet; osm is null.", "required": ["id", "name", "lat", "lng", "added_at"] },
     "osm": { "oneOf": [{ "$ref": "#/$defs/OsmRef" }, { "type": "null" }], "description": "null for playgrounds known only from official data." },
     "indoor": { "enum": [true, false, "possible"], "description": "true = tagged indoor in OSM (e.g. 親子館); \"possible\" = inside a building outline but not tagged (indoor venue or courtyard, unconfirmed)." },
     "geometry_estimated": { "type": "boolean", "description": "True when the playground is only a point (OSM node or official coordinate); area is approximated by a circle." },
@@ -194,7 +195,8 @@
         },
         "distance_m": { "type": "integer" },
         "location": { "$ref": "#/$defs/LatLng" },
-        "osm": { "oneOf": [{ "$ref": "#/$defs/OsmRef" }, { "type": "null" }], "description": "null for stations known only from official TDX data." },
+        "manual": { "type": "object", "description": "Present when the park was added by hand because neither OSM nor a registry has it yet; osm is null.", "required": ["id", "name", "lat", "lng", "added_at"] },
+    "osm": { "oneOf": [{ "$ref": "#/$defs/OsmRef" }, { "type": "null" }], "description": "null for stations known only from official TDX data." },
         "source": { "enum": ["osm", "tdx"], "description": "osm = OpenStreetMap; tdx = 交通部「充電站之基本資料」via TDX (資料介接「交通部TDX平臺」)." },
         "charging_rate": { "type": ["string", "null"] },
         "parking_rate": { "type": ["string", "null"] },

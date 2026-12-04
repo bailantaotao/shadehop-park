@@ -3,7 +3,7 @@
 {% block description %}{{ share }}{% endblock %}
 {% block og_title %}{{ p.name }}（{{ p.region.district }}）幾點去不曬？{% endblock %}
 {% block og_description %}{{ share }}{% endblock %}
-{% block og_image %}{{ og_image or site_url ~ "/static/og.png" }}{% endblock %}
+{% block og_image %}{{ og_image or site_url ~ "/" ~ asset("static/og.png") }}{% endblock %}
 {% block canonical %}{{ site_url }}/parks/{{ p.id }}/{% endblock %}
 {% block head %}
 {# A shared link opens the map with this park's card, which shows the nearby toilet, shop and parking at

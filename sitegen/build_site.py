@@ -373,16 +373,17 @@ def weekend_cards(parks: list[dict], month: int) -> list[dict]:
     def card(pick: dict) -> dict:
         p = by_id[pick["id"]]
         near = lambda key: (lambda a: a.get("distance_m") if a.get("value") else None)((p.get("amenities") or {}).get(key) or {})
-        # A lot any visitor can use: not customers-only, and one in the official registry when there is one.
-        lots = [q for q in p.get("parking") or [] if q.get("access") != "customers"]
-        lot = next((q for q in lots if q.get("official")), lots[0] if lots else {})
+        # The same lot and charger the map card names.
+        lot = next(iter(display_parking(p.get("parking") or [])), {})
+        cs = p["charger_summary"]
+        charge = ("bolt", "快充", cs["nearest_fast_m"]) if cs["nearest_fast_m"] is not None else ("plug", "慢充", cs["nearest_slow_m"])
         photo = f"static/weekend/{p['id']}.jpg"
         return {
             **pick, "name": p["name"], "lat": p["location"]["lat"], "lng": p["location"]["lng"], "city": p["region"]["city"], "district": p["region"]["district"],
             "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
             "start": (best_daytime(p["shade_timetable"]["slots"][str(month)]) or {}).get("start"), "slots": p["shade_timetable"]["slots"],
-            "rain": p["rain_cover"]["value"] is True, "nav": p["directions_url"],
-            "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"),
+            "rain": p["rain_cover"]["value"], "nav": p["directions_url"],
+            "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"), "charge": charge,
         }
 
     return [card(pick) for pick in WEEKEND_PICKS if pick["id"] in by_id]
@@ -515,7 +516,7 @@ def build(out: Path = OUT) -> None:
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
     weekend = weekend_cards(parks, date.today().month)
-    render("weekend.html", "weekend/index.html", weekend=weekend, slots={q["id"]: q["slots"] for q in weekend},
+    render("weekend.html", "weekend/index.html", weekend=weekend, parks={q["id"]: {"slots": q["slots"], "rain": q["rain"], "at": {"lat": q["lat"], "lng": q["lng"]}} for q in weekend},
            event=WEEKEND_EVENT, month=date.today().month)
     month = date.today().month
     areas = area_pages(parks, month)

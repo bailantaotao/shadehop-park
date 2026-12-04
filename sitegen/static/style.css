@@ -1088,3 +1088,8 @@ label.tag { border-radius: 999px; }
   .sheet-park .pp-tile { min-height: 44px; padding-block: 3px; }
   .sheet-park:not([hidden]) { padding-bottom: 2px; }
 }
+/* The same calm strip colours everywhere a day is drawn: list rows, 已儲存, park page (and its key). */
+.pstrip i.lo.lo, .timeline span.lo.lo, .now-legend i.lo.lo { background: color-mix(in srgb, var(--lo) 30%, var(--surface)); }
+.pstrip i.mid.mid, .timeline span.mid.mid, .now-legend i.mid.mid { background: color-mix(in srgb, var(--mid) 45%, var(--surface)); }
+.pstrip i.weak.weak, .timeline span.weak.weak, .now-legend i.weak.weak { background: color-mix(in srgb, var(--muted) 22%, var(--surface)); }
+.pstrip i.night.night, .timeline span.night.night { background: var(--chip); opacity: 1; }

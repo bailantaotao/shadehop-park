@@ -104,5 +104,42 @@
       (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : failed ? '<em>降雨</em><span class="rain-bars wait">暫時查不到</span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
       '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
   }
-  window.ShadeHopRain = { chart: chart, district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, notice: notice, radarMm: radarMm, MAY: MAY };
+  // A park's one answer for a half hour, on the map card and the weekend page: {cls, head, sub}. Shade decides it, and likely rain (60% or more in the slot it talks
+  // about, or radar rain now) takes the green away: the card must never send a family into the rain.
+  function answer(c) {
+    // c: {rain, indoor, v, vd, t, slot, best, tom, dark, bars, waiting, soon}
+    var best = c.best, cover = c.rain === true || c.indoor === true;
+    var most = function (from, to) {
+      var got = c.bars.filter(function (x) { return x.from * 2 - 12 < to && x.to * 2 - 12 > from; }).map(function (x) { return x.pop; });
+      return got.length ? Math.max.apply(null, got) : null;
+    };
+    var pct = c.dark ? "" : "遮陰 " + Math.round(c.v * 100) + "%";
+    var bestPop = best ? most(best.start_slot, best.end_slot) : null, bestWet = !cover && bestPop !== null && bestPop >= MAY;
+    var nowPop = c.tom ? null : most(c.slot, c.slot + 1), wet = !cover && (c.soon || (nowPop !== null && nowPop >= MAY));
+    var range = best ? best.start + "–" + best.end : "", when = c.tom ? "明天" : "";
+    // Rain may come only part way through the window: then say from when, and the rest of it is still good.
+    var first = bestWet ? c.bars.filter(function (x) { return x.pop >= MAY && x.from * 2 - 12 < best.end_slot && x.to * 2 - 12 > best.start_slot; })[0] : null;
+    var partly = !!first && first.from * 2 - 12 > best.start_slot;
+    var rainSays = bestWet ? (partly ? first.from + " 點起" : "") + "降雨 " + bestPop + "%" : "";
+    var bestText = !best ? when + "沒有明顯遮陰時段" : bestWet ? when + range + " 較陰涼，但" + rainSays : when + "最陰涼 " + range;
+    var extra = c.rain === true ? "・下雨可玩" : c.rain === "partial" ? "・部分可躲雨" : "";
+    var out = function (cls, head, sub) { return { cls: cls, head: head, sub: sub + extra }; };
+    if (c.dark && c.tom) {
+      if (!best) return out("night", "現在已日落", bestText);
+      if (c.waiting) return out("night", "明天 " + range + " 較陰涼", "現在已日落・降雨查詢中");
+      if (partly) return out("mid", "明天 " + range + " 陰涼", rainSays + "，出門前再看一次");
+      return bestWet ? out("mid", "明天 " + range + " 可能下雨", "降雨 " + bestPop + "%・這段最陰涼，出門前再看一次") : out("hi", "明天 " + range + " 陰涼", "現在已日落");
+    }
+    var head = c.t + " " + c.vd.word;
+    if (c.dark) return out("night", head, bestText);
+    if (c.vd.cls === "weak") return out("weak", head, "太陽低・" + (c.tom ? bestText : pct));
+    if (wet && c.vd.cls !== "lo") {
+      return out("mid", c.t + (c.vd.cls === "hi" ? " 陰涼，但可能下雨" : " 有點曬，也可能下雨"),
+        (c.soon ? "雷達顯示快下雨" : "降雨 " + nowPop + "%") + "・" + pct);
+    }
+    if (c.vd.cls === "hi" && bestWet && !c.tom && c.slot >= best.start_slot && c.slot < best.end_slot) return out("hi", head, pct + "・" + rainSays);
+    // 0% says nothing that 太曬 does not, and the warning needs the room.
+    return out(c.vd.cls, head, c.vd.cls === "lo" && bestWet ? bestText : pct + "・" + bestText);
+  }
+  window.ShadeHopRain = { chart: chart, answer: answer, district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, notice: notice, radarMm: radarMm, MAY: MAY };
 })();

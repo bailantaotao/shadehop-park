@@ -3,12 +3,15 @@
    redirects to the park - or the home page - with the UTM attached. A park link with utm_source
    opens the map on that park's card (sitegen/templates/park.html). Unknown codes go home. */
 import { init } from "../api/reports.js";
+import { counts, moved } from "../api/track.js";
 import { record } from "../go/[channel].js";
 
 const CODE = /^[a-z0-9]{3,12}$/;
 
 export async function onRequest(context) {
   const { request, env, params } = context;
+  const away = moved(request);
+  if (away) return away;
   const url = new URL(request.url);
   const home = new URL("/", url.origin);
   const code = String(params.code || "").toLowerCase();
@@ -21,7 +24,7 @@ export async function onRequest(context) {
   to.searchParams.set("utm_source", link.source);
   to.searchParams.set("utm_medium", link.medium || "social");
   if (link.campaign) to.searchParams.set("utm_campaign", link.campaign);
-  context.waitUntil(Promise.all([
+  if (counts(request)) context.waitUntil(Promise.all([
     db.prepare("UPDATE short_links SET clicks = clicks + 1 WHERE code = ?").bind(code).run(),
     record(env, request, link.source, link.campaign || ""),
   ]).catch(() => {}));

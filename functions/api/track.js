@@ -59,6 +59,18 @@ async function init(db) {
   ready = true;
 }
 
+// Counters write only on the site's own domain (and local dev): the Cloudflare rate limit lives on that zone,
+// so *.pages.dev and preview addresses must not be a way around it.
+export const SITE_HOST = "shadehop.nookly.cloud";
+export const OLD_HOST = "shadehop-park.pages.dev";
+export const counts = (request) => [SITE_HOST, "localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
+
+// A /go/ or /s/ link shared with the old address: send it to the same path here, where it is counted.
+export function moved(request) {
+  const url = new URL(request.url);
+  return url.hostname === OLD_HOST ? Response.redirect(`https://${SITE_HOST}${url.pathname}${url.search}`, 302) : null;
+}
+
 export async function capUtm(db, day, source, campaign) {
   const r = await db.prepare(`SELECT COUNT(DISTINCT source || '|' || campaign) AS n,
       MAX(source = ? AND campaign = ?) AS known FROM daily_counts WHERE day = ?`).bind(source, campaign, day).first();
@@ -76,7 +88,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 export async function onRequestPost({ request, env }) {
   const db = env.ANALYTICS || env.REPORTS;
-  if (!db || !env.REPORT_SALT) return new Response(null, { status: 204 });
+  if (!db || !env.REPORT_SALT || !counts(request)) return new Response(null, { status: 204 });
   let body;
   try { body = await request.json(); } catch (e) { return new Response(null, { status: 400 }); }
   const event = clean(body.event);

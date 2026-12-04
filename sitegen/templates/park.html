@@ -50,7 +50,7 @@
 <section class="psec" id="now">
   <h2 class="psec-h">現在去適合嗎？</h2>
   <div class="now-answer" id="nowAnswer"><p class="now-big" id="nowBig">—</p><p class="now-sub" id="nowSub">看下面的遮陰時段挑時間</p></div>
-  <p class="pp-rain soon" id="rainSoon" hidden></p>
+  <p class="pp-rain" id="rainSoon" hidden></p>
   <h3 class="now-cap" id="nowCap">今天的遮陰</h3>
   <div class="now-chart" id="nowChart">
     <span class="now-lab">遮陰</span><div class="now-track"><div class="timeline" id="todayBar" role="img" aria-label="今天每半小時的遮陰"></div></div>
@@ -70,7 +70,7 @@
     <p>降雨機率是整個行政區的預報，不是這座公園的；來源：中央氣象署。</p>
     <p id="airNote" hidden></p>
   </details>
-  <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
+  <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "rain": p.rain_cover.value, "indoor": p.indoor, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
 </section>
 
 {# 3a. The playground itself: equipment (official list, OSM, or parents' reports filled in by park.js) and who runs it #}

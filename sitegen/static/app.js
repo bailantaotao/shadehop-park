@@ -695,6 +695,7 @@
     if (pending) { pending = full ? "full" : "view"; return; }
     pending = full ? "full" : "view";
     requestAnimationFrame(function () {
+      if (!map._loaded) { pending = null; return; }  // data beat the map's first view, which draws everything itself
       if (pending === "full") drawMarkers();
       pending = null;
       drawShadows();

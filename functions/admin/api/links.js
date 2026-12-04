@@ -1,7 +1,7 @@
 /* Short links for social posts (the gate is ./_middleware.js).
 
    GET    /admin/api/links   -> {"links": [{code, park_id, source, medium, campaign, note, clicks, created_by, created_at}]}
-   POST   /admin/api/links   {"park_id" ("" = home page), "source", "medium", "campaign", "note"} -> {"code"}
+   POST   /admin/api/links   {"park_id" ("" = home page, "weekend" = /weekend/), "source", "medium", "campaign", "note"} -> {"code"}
    DELETE /admin/api/links   {"code"}
 
    /s/<code> (functions/s/[code].js) redirects to the park with these UTM values. Values follow the
@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env, data }) {
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: "格式錯誤" }, 400); }
   const parkId = String(body.park_id || "").trim();
-  if (parkId && !PARK_ID.test(parkId)) return json({ error: "找不到這座公園" }, 400);
+  if (parkId && parkId !== "weekend" && !PARK_ID.test(parkId)) return json({ error: "找不到這座公園" }, 400);
   const source = utm(body.source), medium = utm(body.medium) || "social", campaign = utm(body.campaign);
   if (!source) return json({ error: "請填來源（例如 threads、instagram、facebook）" }, 400);
   const note = String(body.note || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);

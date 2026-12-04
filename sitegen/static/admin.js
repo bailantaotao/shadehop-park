@@ -447,10 +447,13 @@
   var SITE = location.origin;
   function shortUrl(code) { return SITE + "/s/" + code; }
   function parkLabel(p) { return p[1] + "（" + p[3] + (p[2] !== p[3] ? p[2] : "") + "）· " + p[0]; }
-  // What was typed in the park field: "", a park picked from the list, a bare code, or a park URL.
+  // What was typed in the park field: "", 週末頁 (or a /weekend/ URL), a park picked from the list,
+  // a bare code, or a park URL.
+  var WEEKEND = "週末頁（/weekend/）";
   function pickPark(v) {
     v = String(v || "").trim();
     if (!v) return "";
+    if (v === WEEKEND || v === "週末頁" || /^(https?:\/\/[^/]+)?\/weekend\/?(?:[?#].*)?$/.test(v)) return "weekend";
     var m = v.match(/([a-z]{2,4}-[a-z][0-9a-f]+)\s*\/?\s*(?:[?#].*)?$/) || v.match(/\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)/);
     if (m && byId[m[1]]) return m[1];
     var hits = parks.filter(function (p) { return p[1] === v; });
@@ -458,7 +461,7 @@
   }
   function fillParkList() {
     if ($("#lkParks").childElementCount) return;
-    $("#lkParks").innerHTML = parks.map(function (p) { return '<option value="' + esc(parkLabel(p)) + '">'; }).join("");
+    $("#lkParks").innerHTML = '<option value="' + esc(WEEKEND) + '">' + parks.map(function (p) { return '<option value="' + esc(parkLabel(p)) + '">'; }).join("");
   }
   function copyText(t, b) {
     var done = function () { if (b) { var o = b.textContent; b.textContent = "已複製"; setTimeout(function () { b.textContent = o; }, 1500); } };
@@ -473,7 +476,8 @@
           var p = byId[l.park_id], u = shortUrl(l.code);
           return '<tr><td><a href="' + esc(u) + '" target="_blank" rel="noopener">/s/' + esc(l.code) + '</a> <button type="button" class="btn ghost" data-lkcopy="' + esc(u) + '">複製</button>' +
             (l.note ? '<div class="small muted">' + esc(l.note) + "</div>" : "") + "</td><td>" +
-            (l.park_id ? '<a href="' + root + "parks/" + esc(l.park_id) + '/?view=detail" target="_blank" rel="noopener">' + esc(p ? p[1] : l.park_id) + "</a>" : "首頁") +
+            (l.park_id === "weekend" ? '<a href="' + root + 'weekend/" target="_blank" rel="noopener">週末頁</a>' :
+             l.park_id ? '<a href="' + root + "parks/" + esc(l.park_id) + '/?view=detail" target="_blank" rel="noopener">' + esc(p ? p[1] : l.park_id) + "</a>" : "首頁") +
             "</td><td>" + esc(l.source) + '<span class="muted">／' + esc(l.campaign || "–") + (l.medium && l.medium !== "social" ? "・" + esc(l.medium) : "") + "</span></td>" +
             '<td class="num">' + l.clicks + "</td><td>" + esc(when(l.created_at)) + "<div class=\"small muted\">" + esc(l.created_by) + "</div></td>" +
             '<td><button type="button" class="btn warn" data-lkdel="' + esc(l.code) + '">刪除</button></td></tr>';
@@ -491,7 +495,7 @@
   $("#lkForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var id = pickPark($("#lkPark").value);
-    if (id === null) { msg("找不到這座公園，請從清單選，或貼公園頁網址。", true); return; }
+    if (id === null) { msg("找不到這座公園，請從清單選，或貼公園頁網址（週末頁就填「週末頁」）。", true); return; }
     $("#lkAdd").disabled = true; msg("產生中…");
     api("links", "POST", { park_id: id, source: $("#lkSource").value, campaign: $("#lkCampaign").value, medium: $("#lkMedium").value, note: $("#lkNote").value }).then(function (j) {
       var u = shortUrl(j.code);

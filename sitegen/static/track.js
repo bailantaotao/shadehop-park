@@ -47,9 +47,9 @@
     if (b) window.ShadeHopTrack(b.dataset.count, { park_id: b.dataset.countPark });
   });
 
-  // Landing: home page only, and only when the visit came from somewhere - a UTM-tagged link
+  // Landing: home page and weekend page only, and only when the visit came from somewhere - a UTM-tagged link
   // or another site (the referrer's host stands in as the source when there is no UTM).
-  if (location.pathname === "/") {
+  if (location.pathname === "/" || /^\/weekend\/(index\.html)?$/.test(location.pathname)) {
     var a = stored(), source = a.source, campaign = a.campaign || "";
     if (!source && document.referrer) {
       try {

@@ -12,7 +12,7 @@
 2. **自建匿名計數**（管道歸因的核心）：
    - `functions/go/[channel].js`：管道專屬連結。先在 D1 記一筆 `go_click`，再 302 到
      帶 UTM 的首頁。社群 App 的內建瀏覽器常吃掉 referrer，伺服器端先記點擊才可靠。
-   - `functions/api/track.js`：首頁載入時用 sendBeacon 回報 `landing`（有 UTM 或外部
+   - `functions/api/track.js`：首頁和週末頁載入時用 sendBeacon 回報 `landing`（有 UTM 或外部
      referrer 才回報），把「點連結」接上「真的進站」。
    - 訪客分辨：`SHA-256(REPORT_SALT + 當天日期 + IP)`，不存 IP；日期在雜湊裡，所以
      只能算當日人數、不能跨日追蹤。原始列 180 天後刪除，每日彙總留在 `daily_counts`。
@@ -51,7 +51,7 @@ https://shadehop.nookly.cloud/parks/ty-w447066447/?utm_source=ig&utm_medium=stor
 
 ## 短連結（管理頁產生）
 
-管理頁「短連結」分頁：選公園（或留空＝首頁）、填來源、活動，產生 `https://shadehop.nookly.cloud/s/<4 碼>`。
+管理頁「短連結」分頁：選公園、週末頁（或留空＝首頁）、填來源、活動，產生 `https://shadehop.nookly.cloud/s/<4 碼>`。
 - `functions/s/[code].js`：查 D1 的 `short_links`，該連結點擊數 +1、記一筆 `go_click`（用它的來源與活動），
   再 302 到 `/parks/<代號>/?utm_source=…&utm_medium=…&utm_campaign=…`，打開地圖上的公園卡片。
 - 找不到的短碼轉到首頁；刪除短連結後，已貼出去的那條也會改連到首頁。

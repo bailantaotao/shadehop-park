@@ -13,6 +13,7 @@
   var meta = document.querySelector('meta[name="shadehop-root"]');
   var root = meta ? meta.getAttribute("content") : "/";
 
+  var arrived = false;  // this page itself was opened with utm_source (not just carried from earlier)
   function stored() {
     try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch (e) { return {}; }
   }
@@ -22,6 +23,7 @@
     // "ig.story" still counts instead of falling back to "direct".
     var norm = function (v) { return String(v || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40); };
     var source = norm(q.get("utm_source"));
+    arrived = !!source;
     if (source) {
       try { sessionStorage.setItem(KEY, JSON.stringify({ source: source, campaign: norm(q.get("utm_campaign")) })); } catch (e) {}
     }
@@ -47,10 +49,12 @@
     if (b) window.ShadeHopTrack(b.dataset.count, { park_id: b.dataset.countPark });
   });
 
-  // Landing: home page and weekend page only, and only when the visit came from somewhere - a UTM-tagged link
-  // or another site (the referrer's host stands in as the source when there is no UTM).
+  // Landing: home page and weekend page only, and only when this page was opened from somewhere - a
+  // UTM-tagged link or another site (the referrer's host stands in as the source when there is no UTM).
+  // Moving on inside the site (weekend page -> map) keeps the source for later events but is not a
+  // second landing.
   if (location.pathname === "/" || /^\/weekend\/(index\.html)?$/.test(location.pathname)) {
-    var a = stored(), source = a.source, campaign = a.campaign || "";
+    var a = arrived ? stored() : {}, source = a.source, campaign = a.campaign || "";
     if (!source && document.referrer) {
       try {
         var h = new URL(document.referrer).hostname;

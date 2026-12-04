@@ -24,6 +24,9 @@ const EVENTS = ["landing", "park_open", "filter_use", "navigate_click", "fav_add
 const CODE = /^[a-z0-9_-]{1,40}$/;
 const PARK_ID = /^[a-z]{2,4}-[a-z][0-9a-f]{1,20}$/;
 const KEEP_DAYS = 180;
+// daily_counts is never pruned and anyone can send any source/campaign, so a day holds at most this many
+// different pairs; later new ones are counted together as "other".
+const DAILY_PAIRS_MAX = 200;
 
 const clean = (v) => {
   const s = String(v || "").toLowerCase();
@@ -56,6 +59,12 @@ async function init(db) {
   ready = true;
 }
 
+export async function capUtm(db, day, source, campaign) {
+  const r = await db.prepare(`SELECT COUNT(DISTINCT source || '|' || campaign) AS n,
+      MAX(source = ? AND campaign = ?) AS known FROM daily_counts WHERE day = ?`).bind(source, campaign, day).first();
+  return r.known || r.n < DAILY_PAIRS_MAX ? [source, campaign] : ["other", ""];
+}
+
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -72,14 +81,15 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch (e) { return new Response(null, { status: 400 }); }
   const event = clean(body.event);
   if (!EVENTS.includes(event)) return new Response(null, { status: 400 });
-  const source = clean(body.source) || "direct";
-  const campaign = clean(body.campaign);
+  const rawSource = clean(body.source) || "direct";
+  const rawCampaign = clean(body.campaign);
   const parkId = PARK_ID.test(String(body.park_id || "")) ? String(body.park_id) : "";
   const detail = clean(body.detail);
 
   await init(db);
   const now = new Date();
   const day = taipeiDay(now);
+  const [source, campaign] = await capUtm(db, day, rawSource, rawCampaign);
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const visitor = await sha256(`${env.REPORT_SALT}|${day}|${ip}`);
   const seen = await db.prepare(

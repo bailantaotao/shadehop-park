@@ -3,6 +3,9 @@
 {% block description %}沙坑、攀爬、磨石滑梯、雨天備案：{{ weekend | length }} 座北部親子公園，去玩什麼、幾點去、廁所停車超商多遠，一次看完。{% endblock %}
 {% block og_title %}這週末帶小孩去這 {{ weekend | length }} 座公園{% endblock %}
 {% block og_description %}沙坑、攀爬、磨石滑梯、雨天備案。去玩什麼、幾點去，一張卡看完。{% endblock %}
+{# Its own link preview (Slack, LINE, Facebook): the picks, not the site-wide map picture. Redraw it when
+   the picks change (1200x630, the illustrations beside the title). #}
+{% block og_image %}{{ site_url }}/{{ asset('static/og-weekend.png') }}{% endblock %}
 {% block canonical %}{{ site_url }}/weekend/{% endblock %}
 {% block head %}
 <style>

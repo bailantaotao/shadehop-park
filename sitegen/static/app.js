@@ -230,43 +230,6 @@
   var dayChart = window.ShadeHopRain.chart;  // rain.js: the same chart on every page
   function rainDay(w, date) { return window.ShadeHopRain.day(w, date).filter(function (x) { return x.pop !== null; }); }
 
-  // The card's one answer: {cls, head, sub}. Shade decides it, and likely rain (60% or more in the slot it talks
-  // about, or radar rain now) takes the green away: the card must never send a family into the rain.
-  function answerFor(c) {
-    var p = c.p, best = c.best, cover = p.rain === true || p.indoor === true;
-    var most = function (from, to) {
-      var got = c.bars.filter(function (x) { return x.from * 2 - 12 < to && x.to * 2 - 12 > from; }).map(function (x) { return x.pop; });
-      return got.length ? Math.max.apply(null, got) : null;
-    };
-    var pct = c.dark ? "" : "遮陰 " + Math.round(c.v * 100) + "%";
-    var bestPop = best ? most(best.start_slot, best.end_slot) : null, bestWet = !cover && bestPop !== null && bestPop >= window.ShadeHopRain.MAY;
-    var nowPop = c.tom ? null : most(state.slot, state.slot + 1), wet = !cover && (c.soon || (nowPop !== null && nowPop >= window.ShadeHopRain.MAY));
-    var range = best ? best.start + "–" + best.end : "", when = c.tom ? "明天" : "";
-    // Rain may come only part way through the window: then say from when, and the rest of it is still good.
-    var first = bestWet ? c.bars.filter(function (x) { return x.pop >= window.ShadeHopRain.MAY && x.from * 2 - 12 < best.end_slot && x.to * 2 - 12 > best.start_slot; })[0] : null;
-    var partly = !!first && first.from * 2 - 12 > best.start_slot;
-    var rainSays = bestWet ? (partly ? first.from + " 點起" : "") + "降雨 " + bestPop + "%" : "";
-    var bestText = !best ? when + "沒有明顯遮陰時段" : bestWet ? when + range + " 較陰涼，但" + rainSays : when + "最陰涼 " + range;
-    var extra = p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "";
-    var out = function (cls, head, sub) { return { cls: cls, head: head, sub: sub + extra }; };
-    if (c.dark && c.tom) {
-      if (!best) return out("night", "現在已日落", bestText);
-      if (c.waiting) return out("night", "明天 " + range + " 較陰涼", "現在已日落・降雨查詢中");
-      if (partly) return out("mid", "明天 " + range + " 陰涼", rainSays + "，出門前再看一次");
-      return bestWet ? out("mid", "明天 " + range + " 可能下雨", "降雨 " + bestPop + "%・這段最陰涼，出門前再看一次") : out("hi", "明天 " + range + " 陰涼", "現在已日落");
-    }
-    var head = c.t + " " + c.vd.word;
-    if (c.dark) return out("night", head, bestText);
-    if (c.vd.cls === "weak") return out("weak", head, "太陽低・" + (c.tom ? bestText : pct));
-    if (wet && c.vd.cls !== "lo") {
-      return out("mid", c.t + (c.vd.cls === "hi" ? " 陰涼，但可能下雨" : " 有點曬，也可能下雨"),
-        (c.soon ? "雷達顯示快下雨" : "降雨 " + nowPop + "%") + "・" + pct);
-    }
-    if (c.vd.cls === "hi" && bestWet && !c.tom && state.slot >= best.start_slot && state.slot < best.end_slot) return out("hi", head, pct + "・" + rainSays);
-    // 0% says nothing that 太曬 does not, and the warning needs the room.
-    return out(c.vd.cls, head, c.vd.cls === "lo" && bestWet ? bestText : pct + "・" + bestText);
-  }
-
   function popupHtml(f) {
     // What a parent decides on at a glance: is it hot now, can we play in the rain, when is it
     // shadiest, are parking / toilets / chargers close. Everything else is on the park page.
@@ -286,7 +249,7 @@
     var airText = air && !air.kind ? "・" + (tom ? "現在" : "") + "空氣" + esc(air.word) + "（AQI " + air.aqi + "）" : "";
     var date = tom ? tom.toISOString().slice(0, 10) : state.date;
     var bars = got ? rainDay(got.w, date) : [], waiting = !!got && got.w === undefined, failed = !!got && got.w === null;
-    var ans = answerFor({ p: p, v: v, vd: vd, t: t, best: best, tom: tom, dark: dark, bars: bars, waiting: waiting,
+    var ans = window.ShadeHopRain.answer({ rain: p.rain, indoor: p.indoor, v: v, vd: vd, t: t, slot: state.slot, best: best, tom: tom, dark: dark, bars: bars, waiting: waiting,
       soon: !tom && today && nowSlot === state.slot && !!got && window.ShadeHopRain.radarMm(got.r, spot(f), Date.now()) >= 1 });
     var answer = '<div class="pp-answer ' + ans.cls + '"><b>' + esc(ans.head) + "</b><span>" + esc(ans.sub) + "</span></div>";
     var note = got && today ? window.ShadeHopRain.notice(tom ? null : got.r, spot(f), got.a, !!tom) : null;

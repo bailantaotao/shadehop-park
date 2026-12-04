@@ -97,8 +97,8 @@ def test_site_build(dataset, tmp_path, monkeypatch):
     if (out / "og" / "parks" / "nt-w10.png").exists():
         assert og.startswith(f"{bs.SITE_URL}/og/parks/nt-w10.png?v=")
     else:
-        assert og == f"{bs.SITE_URL}/static/og.png"
-    assert 'content="' + bs.SITE_URL + '/static/og.png"' in (out / "index.html").read_text()
+        assert og.startswith(f"{bs.SITE_URL}/static/og.png?v=")
+    assert 'content="' + bs.SITE_URL + '/static/og.png?v=' in (out / "index.html").read_text()
     # A real 404 page (Cloudflare Pages otherwise serves the home page with 200), with links that work at any depth.
     us = (out / "about-us" / "index.html").read_text()
     assert "關於我們" in us and '"AboutPage"' in us and "/about-us/" in (out / "sitemap.xml").read_text()

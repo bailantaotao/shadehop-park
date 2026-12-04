@@ -6,7 +6,8 @@
      air(root)                      -> Promise of the /api/air answer (環境部), or null
      airAt(air, at)                 -> the park's nearest station {name, aqi, time, km, word, kind} or null
      line(weather, radar, at, date, name, air) -> {kind: "soon"|"may"|"org"|"red", text} or null: the one
-       line worth saying; bad air and rain are said together */
+       line worth saying; bad air and rain are said together
+     notice(radar, at, air, later)  -> {kind, text} or null: radar rain and bad air only */
 (function () {
   "use strict";
   var MAY = 60, KEEP_MS = 10 * 60000, RADAR_MS = 3 * 60000, RADAR_OLD_MS = 45 * 60000, TZ = 8 * 3600000;
@@ -80,11 +81,19 @@
     for (var i = 1; i < wet.length && wet[i].from === to; i++) { to = wet[i].to; top = Math.max(top, wet[i].pop); }
     return { kind: "may", text: first.from + "–" + to + " 點可能下雨（" + name + " " + top + "%）", also: first.from + "–" + to + " 點也可能下雨" };
   }
+  // What a chart cannot show, for a park's card and 已儲存: rain on the radar within the hour, and bad air now.
+  // `later`: the card is about tomorrow, so say that the air is today's.
+  function notice(r, at, a, later) {
+    var now = Date.now(), q = airAt(a, at, now), soon = radarMm(r, at, now) >= 1 ? "1 小時內可能下雨" : "";
+    if (!q || !q.kind) return soon ? { kind: "soon", text: soon } : null;
+    var said = (later ? "現在空氣" : "空氣") + (q.kind === "org" ? "差" : q.word) + "（AQI " + q.aqi + "）";
+    return { kind: q.kind, text: soon ? soon + "・" + said : said + (later ? "" : q.kind === "org" ? "，小孩少跑跳" : "，小孩避免戶外跑跳") };
+  }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card, 已儲存 and the weekend page). Only
   // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
   // `waiting`: the forecast is on its way, so its row is kept free and the card does not grow when it arrives.
-  function chart(row, bars, date, cur, district, waiting) {
+  function chart(row, bars, date, cur, district, waiting, failed) {
     var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
     var rain = bars.map(function (x) {
       var from = Math.max(6, x.from), to = Math.min(18, x.to);
@@ -92,8 +101,8 @@
     }).join("");
     return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
       esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
-      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
+      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : failed ? '<em>降雨</em><span class="rain-bars wait">暫時查不到</span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
       '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
   }
-  window.ShadeHopRain = { chart: chart, district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, radarMm: radarMm, MAY: MAY };
+  window.ShadeHopRain = { chart: chart, district: district, radar: radar, air: air, airAt: airAt, day: day, line: line, notice: notice, radarMm: radarMm, MAY: MAY };
 })();

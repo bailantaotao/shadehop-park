@@ -1,6 +1,6 @@
 /* Short links made on the admin page (functions/admin/api/links.js): /s/<code> counts one click
    (the link's own counter, plus a go_click under its UTM source and campaign, as /go/ links do) and
-   redirects to the park - or the home page - with the UTM attached. A park link with utm_source
+   redirects to the park, the weekend page (park_id "weekend") or the home page with the UTM attached. A park link with utm_source
    opens the map on that park's card (sitegen/templates/park.html). Unknown codes go home. */
 import { init } from "../api/reports.js";
 import { counts, moved } from "../api/track.js";
@@ -20,7 +20,8 @@ export async function onRequest(context) {
   await init(db);
   const link = await db.prepare("SELECT * FROM short_links WHERE code = ?").bind(code).first();
   if (!link) return Response.redirect(home.toString(), 302);
-  const to = new URL(link.park_id ? `/parks/${link.park_id}/` : "/", url.origin);
+  const path = link.park_id === "weekend" ? "/weekend/" : link.park_id ? `/parks/${link.park_id}/` : "/";
+  const to = new URL(path, url.origin);
   to.searchParams.set("utm_source", link.source);
   to.searchParams.set("utm_medium", link.medium || "social");
   if (link.campaign) to.searchParams.set("utm_campaign", link.campaign);

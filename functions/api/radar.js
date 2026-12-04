@@ -8,7 +8,7 @@
 
 const FILE = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/F-B0046-001";
 const CACHE_S = 180;
-const MIN_MM = 1;
+const MIN_MM = 0.5;  // the map's lightest rain; the notices still need 1 mm (static/rain.js)
 const AREA = { west: 120.8, east: 122.1, south: 24.5, north: 25.4 };  // every park, with a margin
 // TWD67 -> WGS84 in northern Taiwan, as degrees (about 830 m east, 205 m south).
 const SHIFT = { lng: 0.00822, lat: -0.00185 };

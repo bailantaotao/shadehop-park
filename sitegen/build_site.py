@@ -382,7 +382,7 @@ def weekend_cards(parks: list[dict], month: int) -> list[dict]:
             **pick, "name": p["name"], "lat": p["location"]["lat"], "lng": p["location"]["lng"], "city": p["region"]["city"], "district": p["region"]["district"],
             "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
             "start": (best_daytime(p["shade_timetable"]["slots"][str(month)]) or {}).get("start"), "slots": p["shade_timetable"]["slots"],
-            "rain": p["rain_cover"]["value"], "nav": p["directions_url"],
+            "rain": p["rain_cover"]["value"], "covered": p["rain_cover"]["covered_ratio"], "nav": p["directions_url"],
             "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"), "charge": charge,
         }
 
@@ -516,7 +516,7 @@ def build(out: Path = OUT) -> None:
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
     weekend = weekend_cards(parks, date.today().month)
-    render("weekend.html", "weekend/index.html", weekend=weekend, parks={q["id"]: {"slots": q["slots"], "rain": q["rain"], "at": {"lat": q["lat"], "lng": q["lng"]}} for q in weekend},
+    render("weekend.html", "weekend/index.html", weekend=weekend, parks={q["id"]: {"slots": q["slots"], "rain": q["rain"], "covered": q["covered"], "at": {"lat": q["lat"], "lng": q["lng"]}} for q in weekend},
            event=WEEKEND_EVENT, month=date.today().month)
     month = date.today().month
     areas = area_pages(parks, month)

@@ -70,7 +70,7 @@
     <p>降雨機率是整個行政區的預報，不是這座公園的；來源：中央氣象署。</p>
     <p id="airNote" hidden></p>
   </details>
-  <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "rain": p.rain_cover.value, "indoor": p.indoor, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
+  <script type="application/json" id="parkData">{{ {"slots": p.shade_timetable.slots, "at": p.location, "rain": p.rain_cover.value, "covered": p.rain_cover.covered_ratio, "indoor": p.indoor, "district": p.region.district, "city": p.region.city, "weather": root ~ "api/weather?city=" ~ (p.region.city | urlencode) ~ "&district=" ~ (p.region.district | urlencode)} | tojson }}</script>
 </section>
 
 {# 3a. The playground itself: equipment (official list, OSM, or parents' reports filled in by park.js) and who runs it #}

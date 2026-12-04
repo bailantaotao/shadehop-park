@@ -84,13 +84,13 @@
   var date = isoOf(day), got = {};
   function showAnswer() {
     var bars = park.indoor === true ? [] : Rain.day(got.w, date).filter(function (x) { return x.pop !== null; }), m = 360 + slot * 30;
-    var ans = Rain.answer({ rain: park.rain, indoor: park.indoor, v: v, vd: window.ShadeHopVerdict(v, slot), t: ("0" + Math.floor(m / 60)).slice(-2) + ":" + (m % 60 ? "30" : "00"),
+    var ans = Rain.answer({ rain: park.rain, covered: park.covered, indoor: park.indoor, v: v, vd: window.ShadeHopVerdict(v, slot), t: ("0" + Math.floor(m / 60)).slice(-2) + ":" + (m % 60 ? "30" : "00"),
       slot: slot, best: best, tom: tom, dark: dark, bars: bars, waiting: park.indoor !== true && got.w === undefined,
       soon: !tom && idx === slot && park.indoor !== true && Rain.radarMm(got.r, park.at, Date.now()) >= 1 });
     document.getElementById("nowAnswer").className = "now-answer " + ans.cls;
     document.getElementById("nowBig").textContent = ans.head;
     document.getElementById("nowSub").textContent = ans.sub;
-    var note = park.indoor === true ? null : Rain.notice(tom ? null : got.r, park.at, got.a, tom), el = document.getElementById("rainSoon");
+    var note = park.indoor === true ? null : Rain.notice(tom || ans.soon ? null : got.r, park.at, got.a, tom), el = document.getElementById("rainSoon");
     el.hidden = !note;
     if (note) { el.textContent = note.text; el.className = "pp-rain " + note.kind; }
   }

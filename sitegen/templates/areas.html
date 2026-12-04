@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}北北桃竹各區不曬的公園（{{ month }} 月）｜{{ SITE_NAME }}{% endblock %}
+{% block description %}{{ areas | length }} 個行政區的兒童遊戲場：上午、中午、下午哪座不曬，哪座下雨可玩、好停車。{% endblock %}
+{% block og_title %}北北桃竹各區不曬的公園{% endblock %}
+{% block og_description %}選一區，看上午、下午哪座公園不曬，哪座下雨也能玩。{% endblock %}
+{% block canonical %}{{ site_url }}/areas/{% endblock %}
+{% block main %}
+<p class="park-back"><a href="{{ root }}">← 回地圖</a></p>
+<div class="park area">
+<section class="psec psec-top"><h1 class="pname">各區不曬的公園</h1><p class="muted m0">選一區，看上午、下午哪座公園不曬，哪座下雨也能玩。</p></section>
+{% for city in cities %}
+<section class="psec"><h2 class="psec-h">{{ city }}</h2>
+  <ul class="rows">{% for a in areas if a.city == city %}<li><span class="row-main"><a href="{{ root }}areas/{{ a.slug }}/">{{ a.name }}</a><small>{{ month }} 月下午 {{ a.windows[2].total }} 座適合{% if a.rain %}・{{ a.rain | length }} 座下雨可玩{% endif %}</small></span><b class="row-m">{{ a.total }} 座</b></li>{% endfor %}</ul>
+</section>
+{% endfor %}
+<section class="psec"><p class="m0">只列有 {{ min_parks }} 座以上有登記遊戲場的行政區；其他區可以在<a href="{{ root }}">地圖</a>上找。</p></section>
+</div>
+{% endblock %}

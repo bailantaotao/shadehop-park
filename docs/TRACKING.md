@@ -33,6 +33,30 @@
 轉址一律帶 `utm_medium=social`、`utm_campaign=launch`；換主題時加
 `?campaign=<代號>`（如 `/go/threads?campaign=202612_rainy`）。
 
+## 自訂 UTM 連結（社群經營用）
+
+除了上面的 `/go/` 連結，任何首頁或公園連結都可以直接加 UTM，值隨意自訂：
+
+```
+https://shadehop.nookly.cloud/?utm_source=threads&utm_medium=social&utm_campaign=202612_rainy
+https://shadehop.nookly.cloud/parks/ty-w447066447/?utm_source=ig&utm_medium=story&utm_campaign=202612_rainy
+```
+
+- 公園連結帶 `utm_source` 時，打開會直接到地圖上的公園卡片（同分享連結），UTM 會一路保留。
+- 統計只記 `utm_source` 和 `utm_campaign`；`utm_medium`、`utm_content` 可以加，但不會分開統計。
+- 值會自動轉小寫，英數、`_`、`-` 以外的字元換成 `_`，最長 40 字（`IG.Story` → `ig_story`）。
+  同一個管道請固定用同一個寫法，數字才不會被拆成兩行。
+- 站內「分享」按鈕產生的連結固定帶 `utm_source=share`、`utm_campaign=park_share`。
+- 在管理頁 `/admin/#stats` 依來源與活動看「進站」和之後的開公園、導航等事件。
+
+## 短連結（管理頁產生）
+
+管理頁「短連結」分頁：選公園（或留空＝首頁）、填來源、活動，產生 `https://shadehop.nookly.cloud/s/<4 碼>`。
+- `functions/s/[code].js`：查 D1 的 `short_links`，該連結點擊數 +1、記一筆 `go_click`（用它的來源與活動），
+  再 302 到 `/parks/<代號>/?utm_source=…&utm_medium=…&utm_campaign=…`，打開地圖上的公園卡片。
+- 找不到的短碼轉到首頁；刪除短連結後，已貼出去的那條也會改連到首頁。
+- 每條短連結的點擊數顯示在「短連結」分頁；之後的進站、開公園、導航等，在「使用統計」的來源與活動表。
+
 ## 看數字（D1 主控台 SQL）
 
 ```sql
@@ -53,11 +77,13 @@ FROM daily_counts WHERE day = '2026-12-01' GROUP BY source;
 
 | 事件 | 觸發點 | 附加欄位 |
 |---|---|---|
-| `park_open` | 地圖上打開公園卡（app.js showPark）、打開公園頁（park.js） | park_id |
+| `park_open` | 地圖上打開公園卡（app.js showPark）、打開公園頁（park.js） | park_id、detail = card／page（2026-12-03 起） |
 | `filter_use` | 開啟任一篩選 chip（app.js） | detail = 篩選鍵（rain/shade/parking/fast/slow/toilet/confirmed） |
 | `navigate_click` ★主 KPI | 點「導航／導航到公園」（`data-nav` 連結，track.js 統一攔截） | park_id |
 | `fav_add` | 儲存公園（favs.js，取消不計） | park_id |
-| `share_click` | 點分享（地圖卡、公園頁） | park_id |
+| `share_click` | 點分享（地圖卡、公園頁）；分享連結帶 `utm_source=share&utm_campaign=park_share` | park_id |
+| `detail_click` | 點地圖卡的「詳情」（`data-count`，2026-12-03 起） | park_id |
+| `review_click` | 點「評論」到 Google 地圖（地圖卡、公園頁，2026-12-03 起） | park_id |
 
 歸因：進站時的 utm_source/campaign 只存在 sessionStorage（關閉分頁即消失），同一次
 瀏覽內的事件都帶著它，伺服器不另存任何識別資訊。公園／篩選的明細在 `events` 原始列

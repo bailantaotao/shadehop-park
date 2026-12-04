@@ -9,26 +9,26 @@
 .adm{max-width:960px;margin:0 auto;padding:12px 16px 40px}
 .adm-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .adm-top h1{font-size:1.3rem;margin:0;flex:1}
-.adm-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #dfe6e3;margin-bottom:12px}
-.adm-tabs button{font:inherit;padding:8px 12px;border:0;background:none;border-bottom:3px solid transparent;cursor:pointer;color:#45524d}
-.adm-tabs button[aria-selected=true]{border-color:#1f6f5c;color:#1f6f5c;font-weight:600}
-.adm input[type=search],.adm input[type=text],.adm textarea,.adm select{font:inherit;padding:8px 10px;border:1px solid #c9d3cf;border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
+.adm-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
+.adm-tabs button{font:inherit;padding:8px 12px;border:0;background:none;border-bottom:3px solid transparent;cursor:pointer;color:var(--muted)}
+.adm-tabs button[aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.adm input[type=search],.adm input[type=text],.adm input[type=number],.adm textarea,.adm select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box}
 .adm textarea{min-height:64px}
-.adm .btn{font:inherit;padding:8px 14px;border:1px solid #1f6f5c;border-radius:8px;background:#1f6f5c;color:#fff;cursor:pointer}
-.adm .btn.ghost{background:#fff;color:#1f6f5c}
-.adm .btn.warn{background:#fff;color:#a33;border-color:#c99}
+.adm .btn{font:inherit;padding:8px 14px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.adm .btn.ghost{background:var(--surface);color:var(--accent)}
+.adm .btn.warn{background:var(--surface);color:var(--lo);border-color:color-mix(in srgb,var(--lo) 55%,var(--line))}
 .adm .btn:disabled{opacity:.5;cursor:default}
 .adm-list{list-style:none;margin:8px 0;padding:0}
-.adm-list li{padding:8px 10px;border-bottom:1px solid #eef2f0;cursor:pointer;display:flex;gap:8px;align-items:baseline}
-.adm-list li:hover,.adm-list li:focus{background:#f2f7f5;outline:none}
+.adm-list li{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.adm-list li:hover,.adm-list li:focus{background:var(--chip);outline:none}
 .adm-list .nm{flex:1;min-width:0}
-.adm-badge{display:inline-block;font-size:.78rem;padding:1px 7px;border-radius:999px;background:#e7efec;color:#2c5a4e;white-space:nowrap}
-.adm-badge.yes{background:#dff2e6;color:#1d6b3a}.adm-badge.no{background:#f7e3e3;color:#8a2a2a}
+.adm-badge{display:inline-block;font-size:.78rem;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--text);white-space:nowrap}
+.adm-badge.yes{background:color-mix(in srgb,var(--hi) 22%,var(--surface));color:var(--hi)}.adm-badge.no{background:color-mix(in srgb,var(--lo) 22%,var(--surface));color:var(--lo)}
 .adm-row{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}
 .adm-row label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .adm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.adm-chips label{display:flex;gap:4px;align-items:center;padding:4px 10px;border:1px solid #c9d3cf;border-radius:999px;cursor:pointer;background:#fff}
-.adm-chips label:has(input:checked){background:#1f6f5c;border-color:#1f6f5c;color:#fff}
+.adm-chips label{display:flex;gap:4px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;background:var(--surface);color:var(--text)}
+.adm-chips label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .adm-chips input{margin:0}
 .adm-add{display:flex;gap:6px;margin-top:6px}
 .adm-add input{flex:1}
@@ -36,20 +36,24 @@
 .adm-field>b{display:block;margin-bottom:4px}
 .adm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .adm-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
-.adm-tbl th,.adm-tbl td{padding:6px 8px;border-bottom:1px solid #e3e9e6;text-align:left;vertical-align:top}
-.adm-tbl tr.hidden td{color:#999;text-decoration:line-through}
+.adm-tbl th,.adm-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.adm-tbl tr.hidden td{color:var(--muted);text-decoration:line-through}
 .adm-tbl td.num,.adm-tbl th.num{text-align:right;white-space:nowrap}
 .adm-wrap{overflow-x:auto}
 .adm-msg{min-height:1.4em;margin:6px 0}
-.adm-msg.err{color:#a33}
+.adm-msg.err{color:var(--lo)}
 .adm-opts{list-style:none;margin:8px 0;padding:0;max-width:520px}
-.adm-opts li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f0}
+.adm-opts li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .adm-opts li input[type=text]{flex:1;min-width:0}
-.adm-opts li.off input[type=text]{color:#999;text-decoration:line-through}
-.adm-opts .ic{font:inherit;width:36px;height:36px;border:1px solid #c9d3cf;border-radius:8px;background:#fff;cursor:pointer;flex:none}
+.adm-opts li.off input[type=text]{color:var(--muted);text-decoration:line-through}
+.adm-opts .ic{font:inherit;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer;flex:none}
 .adm-opts .ic:disabled{opacity:.35;cursor:default}
 .adm-opts label{display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:.9rem}
+.adm form label.small{display:block;margin:10px 0 0}
+.adm form label.small>input,.adm form label.small>select{margin-top:4px}
 .adm [hidden]{display:none!important}
+.adm ::placeholder{color:var(--muted);opacity:.8}
+.adm input[type=checkbox],.adm input[type=radio]{accent-color:var(--accent)}
 </style>{% endblock %}
 {% block main %}
 <div class="adm">
@@ -62,6 +66,8 @@
   <button role="tab" data-tab="parks" aria-selected="true">遊具</button>
   <button role="tab" data-tab="reports" aria-selected="false">家長回報</button>
   <button role="tab" data-tab="options" aria-selected="false">回報選項</button>
+  <button role="tab" data-tab="parking" aria-selected="false">停車場</button>
+  <button role="tab" data-tab="links" aria-selected="false">短連結</button>
   <button role="tab" data-tab="stats" aria-selected="false">使用統計</button>
   <button role="tab" data-tab="log" aria-selected="false">修改紀錄</button>
 </div>
@@ -134,6 +140,38 @@
     <button type="button" class="btn" id="optSave" disabled>儲存</button>
     <button type="button" class="btn ghost" id="optReset" disabled>放棄修改</button>
   </div>
+</section>
+
+<section data-panel="parking" hidden>
+  <p class="small muted">補上 OpenStreetMap 還沒標示的停車場。在 Google 地圖長按停車場的位置，會顯示「緯度, 經度」，整串貼進座標欄即可。新增後幾分鐘內就會自動出現在 800 公尺內的公園（地圖卡片與公園頁），不用重新部署；公園原本就列的停車場 30 公尺內的不會重複顯示。</p>
+  <form id="pkForm" class="pcard" autocomplete="off">
+    <label class="small">名稱<input type="text" id="pkName" maxlength="60" required placeholder="例：i停佳 CAR HOME 平鎮運動公園停車場"></label>
+    <label class="small">座標（緯度, 經度）<input type="text" id="pkCoord" required placeholder="24.9369602, 121.1889212"></label>
+    <label class="small">地址<input type="text" id="pkAddr" maxlength="120" placeholder="選填"></label>
+    <label class="small">汽車車位數<input type="number" id="pkCap" min="0" max="100000" placeholder="選填"></label>
+    <label class="small">收費<select id="pkFee"><option value="">不確定</option><option value="yes">收費</option><option value="no">免費</option></select></label>
+    <label class="small">備註（只有管理員看得到）<input type="text" id="pkNote" maxlength="500"></label>
+    <div class="adm-actions"><button type="submit" class="btn" id="pkAdd">新增停車場</button></div>
+  </form>
+  <h2 class="ptitle">已新增的停車場</h2>
+  <div class="adm-wrap" id="pkList"></div>
+</section>
+
+<section data-panel="links" hidden>
+  <p class="small muted">社群貼文用的短網址：選一座公園（或留空連到首頁），填來源和活動，就會產生 <code>{{ site_url }}/s/xxxx</code>。打開會直接到地圖上的那座公園，並帶著這組 UTM，算進「使用統計」的來源與活動。英文會轉小寫，英數、_、- 以外的字元換成 _。</p>
+  <form id="lkForm" class="pcard" autocomplete="off">
+    <label class="small">公園（名稱、代碼或公園網址；留空＝首頁）<input type="text" id="lkPark" list="lkParks" placeholder="例：平鎮運動公園"></label>
+    <datalist id="lkParks"></datalist>
+    <label class="small">來源 utm_source<input type="text" id="lkSource" list="lkSources" maxlength="40" required placeholder="例：threads"></label>
+    <datalist id="lkSources"><option value="threads"><option value="instagram"><option value="facebook"><option value="line"></datalist>
+    <label class="small">活動 utm_campaign<input type="text" id="lkCampaign" maxlength="40" placeholder="例：202612_rainy（選填）"></label>
+    <label class="small">媒介 utm_medium<input type="text" id="lkMedium" maxlength="40" placeholder="social（選填，例如 story、post）"></label>
+    <label class="small">備註（只有管理員看得到）<input type="text" id="lkNote" maxlength="200" placeholder="例：12/5 雨天貼文"></label>
+    <div class="adm-actions"><button type="submit" class="btn" id="lkAdd">產生短連結</button></div>
+    <p class="small" id="lkOut" role="status"></p>
+  </form>
+  <h2 class="ptitle">已建立的短連結</h2>
+  <div class="adm-wrap" id="lkList"></div>
 </section>
 
 <section data-panel="log" hidden>

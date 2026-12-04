@@ -639,3 +639,22 @@ def test_hsinchu_style_ref_gives_a_plain_file_id():
     b.city = _city([entry])
     new, _ = b.place_by_address([entry], [])
     assert "/" not in new[0]["id"]
+
+
+def test_manual_parking_added_unless_osm_has_it(tmp_path, monkeypatch):
+    from pipeline import build_data
+    osm_lot = {p["osm"]["id"]: p for p in Builder(raw()).build()}[10]["parking"][0]["location"]
+    lots = [{"id": "m1", "name": "手動停車場", "lat": osm_lot["lat"] + 0.0006, "lng": osm_lot["lng"]},  # ~65 m away
+            {"id": "m2", "name": "重複", "lat": osm_lot["lat"] + 0.0001, "lng": osm_lot["lng"]}]  # ~11 m: OSM wins
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "raw" / "manual_parking.json").write_text(json.dumps({"lots": lots[:1]}))
+    # admin page lots (D1 -> sitegen.pull_admin) have numeric-ish ids, a capacity and a fee
+    (tmp_path / "raw" / "admin_parking.json").write_text(json.dumps({"lots": lots[1:] + [
+        {"id": "admin-3", "name": "後台新增", "lat": osm_lot["lat"] - 0.0006, "lng": osm_lot["lng"], "capacity": 40, "fee": "yes"}]}))
+    monkeypatch.setattr(build_data, "DATA", tmp_path)
+    p = {p["osm"]["id"]: p for p in Builder(raw()).build()}[10]
+    manual = [x for x in p["parking"] if x["method"] == "manual"]
+    assert sorted(x["name"] for x in manual) == ["後台新增", "手動停車場"] and all(x["osm"] is None for x in manual)
+    admin = next(x for x in manual if x["name"] == "後台新增")
+    assert admin["capacity"] == 40 and admin["fee"] == "yes"
+    assert "重複" not in [x["name"] for x in p["parking"]]

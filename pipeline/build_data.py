@@ -269,6 +269,7 @@ class Builder:
         self._merge_tdx_chargers()
         self._merge_official_toilets()
         self._merge_official_711()
+        self._merge_manual_parking()
         self.shade = ShadeModel(self.casters)
         self.cover_tree = STRtree([c["geom"] for c in self.covers]) if self.covers else None
         self.tree_tree = STRtree(self.trees_xy) if self.trees_xy else None
@@ -383,6 +384,28 @@ class Builder:
                           "geom": pt, "xy": self.proj.to_xy(pt), "official": st})
         keep = [t for t in self.toilets if not any(o["xy"].distance(t["xy"]) <= config.TOILET_MERGE_M for o in items)]
         self.toilets = keep + items
+
+    def _merge_manual_parking(self) -> None:
+        """Lots OSM does not have yet: data/raw/manual_parking.json (kept in git) and
+        data/raw/admin_parking.json (added on the /admin/ page, copied by sitegen.pull_admin).
+        One within 30 m of an OSM car park is dropped, since OSM then already covers it."""
+        lots = []
+        for name in ("manual_parking.json", "admin_parking.json"):
+            p = DATA / "raw" / name
+            if p.exists():
+                lots += json.loads(p.read_text())["lots"]
+        for lot in lots:
+            pt = Point(lot["lng"], lot["lat"])
+            xy = self.proj.to_xy(pt)
+            if any(it["xy"].distance(xy) <= 30 for it in self.parking if "manual" not in it):
+                continue
+            tags = {"amenity": "parking", "name": lot["name"]}
+            for k in ("parking", "capacity", "fee"):
+                src = {"parking": lot.get("kind")}.get(k, lot.get(k))
+                if src not in (None, ""):
+                    tags[k] = str(src)
+            self.parking.append({"el": {"type": "manual", "id": str(lot["id"])}, "tags": tags, "geom": pt, "xy": xy,
+                                 "manual": lot})
 
     def _merge_official_711(self) -> None:
         """7-ELEVEN's own list is complete and current, so it replaces every 7-ELEVEN point from OSM
@@ -603,9 +626,9 @@ class Builder:
                 "opening_hours": t.get("opening_hours"),
                 "access": t.get("access"),
                 "location": self._latlng(p["geom"]),
-                "osm": osm_ref(p["el"]),
+                "osm": None if "manual" in p else osm_ref(p["el"]),
                 "verified_at": d,
-                "method": "osm",
+                "method": "manual" if "manual" in p else "osm",
             })
 
         # --- EV chargers

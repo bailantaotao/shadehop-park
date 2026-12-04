@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup
 
+from .areas import MIN_PARKS, PARKING_M, area_jsonld, area_pages
 from .links import directions_url, google_maps_url, place_url
 from .og_cards import build_cards
 
@@ -348,6 +349,45 @@ def share_summary(p: dict, month: int) -> str:
     return head + "。打開看今天每半小時哪裡不曬，一鍵導航。"
 
 
+# The weekend page (/weekend/): five hand-picked parks, sold on what there is to do. Times and distances
+# come from the dataset. The picture is static/weekend/<park id>.jpg when there is one,
+# else the drawing static/weekend/<scene>.svg; "big" is written over it.
+WEEKEND_PICKS = [
+    {"id": "tp-w606065891", "scene": "climb", "big": "沙坑 + 攀爬", "hook": "爬上去、滑下來、再去挖沙"},
+    {"id": "tp-w565106273", "scene": "sand", "big": "玩沙 + 盪鞦韆", "hook": "沙坑、鞦韆、磨石滑梯一次玩"},
+    {"id": "tp-w401957180", "scene": "terrazzo", "big": "磨石滑梯", "hook": "磨石滑梯加攀爬，放電一下午"},
+    {"id": "tp-w1051271067", "scene": "slide", "big": "46 公尺溜滑梯", "hook": "衝台北最長的溜滑梯",
+     "age": "適合大一點的孩子", "heads_up": "滑梯告示（2022 年）建議 12 歲以上使用，12 歲以下要大人陪。附近沒有登記公廁和停車場，先上完廁所再出發。",
+     "credit": {"author": "靖天子", "taken": "2022 年 12 月", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/deed.zh-hant",
+                "source": "https://commons.wikimedia.org/wiki/File:%E6%96%87%E5%B1%B1%E6%A3%AE%E6%9E%97%E5%85%AC%E5%9C%92_-_45.jpg"}},
+    {"id": "ty-n6075092238", "scene": "bridge", "big": "橋下遊戲場", "hook": "下雨也不怕，橋下照樣玩"},
+]
+# Shown only from/until these dates (Taipei), by the page's own script.
+WEEKEND_EVENT = {"from": "2026-12-03", "until": "2026-12-06", "title": f"這週末上看 33 度，帶小孩去這 {len(WEEKEND_PICKS)} 座",
+                 "sub": "12/5（六）–12/6（日），中午很熱，挑對時間再出門。"}
+
+
+def weekend_cards(parks: list[dict], month: int) -> list[dict]:
+    by_id = {p["id"]: p for p in parks}
+
+    def card(pick: dict) -> dict:
+        p = by_id[pick["id"]]
+        near = lambda key: (lambda a: a.get("distance_m") if a.get("value") else None)((p.get("amenities") or {}).get(key) or {})
+        # A lot any visitor can use: not customers-only, and one in the official registry when there is one.
+        lots = [q for q in p.get("parking") or [] if q.get("access") != "customers"]
+        lot = next((q for q in lots if q.get("official")), lots[0] if lots else {})
+        photo = f"static/weekend/{p['id']}.jpg"
+        return {
+            **pick, "name": p["name"], "lat": p["location"]["lat"], "lng": p["location"]["lng"], "city": p["region"]["city"], "district": p["region"]["district"],
+            "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
+            "start": ((p.get("best_shade_windows") or {}).get(str(month)) or {}).get("start"),
+            "rain": p["rain_cover"]["value"] is True, "nav": p["directions_url"],
+            "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"),
+        }
+
+    return [card(pick) for pick in WEEKEND_PICKS if pick["id"] in by_id]
+
+
 def build(out: Path = OUT) -> None:
     meta, parks = load_dataset(DATA)
     apply_admin(parks, DATA / "admin_overrides.json")
@@ -378,6 +418,8 @@ def build(out: Path = OUT) -> None:
             # The tiles answer "where is one nearby", so they search the kind of place around the nearest
             # one: every chain (7-Eleven, 全家, OK, 萊爾富) and every lot or charger, nearest first.
             "shop_url": place_url(near(p, "convenience_store").get("location"), "", "便利商店", p),
+            # Where the listed lots are, so the map can tell an admin-added lot from one already listed.
+            "parking_at": [[round(q["location"]["lat"], 6), round(q["location"]["lng"], 6)] for q in lots if q.get("location")],
             "parking_display_name": first.get("display_name"), "parking_display_m": first.get("distance_m"),
             "parking_url": place_url(first.get("location"), parking_name(first), "停車場", p, first.get("google_place_id")),
             "charger_url": place_url(c["location"], "", "電動車充電站", p) if c else None,
@@ -472,6 +514,14 @@ def build(out: Path = OUT) -> None:
     # Admin page (behind Cloudflare Access, docs/ADMIN.md); noindex, not in the sitemap.
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
+    render("weekend.html", "weekend/index.html", weekend=weekend_cards(parks, date.today().month),
+           event=WEEKEND_EVENT, month=date.today().month)
+    month = date.today().month
+    areas = area_pages(parks, month)
+    area_of = {(a["city"], a["district"]): a for a in areas}
+    render("areas.html", "areas/index.html", areas=areas, cities=list(dict.fromkeys(a["city"] for a in areas)), month=month, min_parks=MIN_PARKS)
+    for a in areas:
+        render("area.html", f"areas/{a['slug']}/index.html", a=a, month=month, parking_m=PARKING_M, lds=area_jsonld(a, SITE_URL, month))
     about_ld = {"@context": "https://schema.org", "@type": "AboutPage", "url": f"{SITE_URL}/about-us/", "inLanguage": "zh-Hant-TW",
                 "about": {"@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/"}}
     if SOCIAL_LINKS:
@@ -491,11 +541,11 @@ def build(out: Path = OUT) -> None:
     for p in parks:
         og = og_cards.get(p["id"])
         render("park.html", f"parks/{p['id']}/index.html", p=p, ld=park_jsonld(p, meta), description=describe(p),
-               share=share_summary(p, share_month),
+               share=share_summary(p, share_month), area=area_of.get((p["region"]["city"], p["region"]["district"])),
                og_image=f"{SITE_URL}/og/parks/{p['id']}.png?v={og}" if og else None,
                shadier=shadier.get(p["id"], []))
 
-    (out / "llms.txt").write_text(env.get_template("llms.txt").render(**ctx, parks=parks))
+    (out / "llms.txt").write_text(env.get_template("llms.txt").render(**ctx, parks=parks, areas=areas))
     (out / "llms-full.txt").write_text(env.get_template("llms-full.txt").render(**ctx, parks=parks, describe=describe))
     (out / "openapi.json").write_text(json.dumps(openapi(meta), ensure_ascii=False, indent=1))
     (out / "robots.txt").write_text(
@@ -503,7 +553,7 @@ def build(out: Path = OUT) -> None:
         + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"))
         + f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
-    urls = ["/", "/about/", "/about-us/", "/terms/", "/llms.txt", "/llms-full.txt"] + [f"/parks/{p['id']}/" for p in parks]
+    urls = ["/", "/about/", "/about-us/", "/terms/", "/weekend/", "/areas/", "/llms.txt", "/llms-full.txt"] + [f"/areas/{a['slug']}/" for a in areas] + [f"/parks/{p['id']}/" for p in parks]
     lastmod = (meta.get("generated_from_osm_base") or date.today().isoformat())[:10]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -536,7 +586,7 @@ def build(out: Path = OUT) -> None:
     # Only these paths run Pages Functions (functions/); everything else stays static.
     # /api/track and /go/* are the promotion counters (docs/TRACKING.md) - without them here the
     # routes 404 even though the Function files are deployed.
-    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/reports", "/api/equipment", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*"], "exclude": []})
+    _write_json(out / "_routes.json", {"version": 1, "include": ["/api/weather", "/api/radar", "/api/air", "/api/reports", "/api/equipment", "/api/parking", "/api/track", "/api/track/summary", "/admin/api/*", "/go/*", "/s/*"], "exclude": []})
     (out / "_headers").write_text(
         "/api/*\n  Access-Control-Allow-Origin: *\n\n"
         # Vendored libraries live in versioned folders, so browsers can keep them for good.

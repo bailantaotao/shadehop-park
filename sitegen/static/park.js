@@ -5,8 +5,8 @@
   document.dispatchEvent(new CustomEvent("shadehop:favs"));  // show the saved star state
 
   // Opening a park page is a park_open, same as opening its card on the map.
-  var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[nwro][0-9]+)\//) || [])[1];
-  if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId });
+  var parkId = (location.pathname.match(/\/parks\/([a-z]{2,4}-[a-z][0-9a-f]+)\//) || [])[1];
+  if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: parkId, detail: "page" });
 
   // ------------------------------------------------------------- share
   var status = document.getElementById("copyStatus");
@@ -39,9 +39,11 @@
     shareBtn.addEventListener("click", function () {
       if (parkId && window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: parkId });
       var url = shareBtn.dataset.url;
-      // Phones: the system share sheet (LINE, Messages...); elsewhere copy the link.
+      // Phones: the system share sheet (LINE, Messages...); elsewhere copy the link. Only the link is
+      // shared: with text as well, the sheet's 複製 copies text and link together, and pasted into an
+      // address bar that is a broken address. The link preview (og: tags) already carries the text.
       if (navigator.share) {
-        navigator.share({ title: document.title, text: shareBtn.dataset.text, url: url }).catch(function () { /* cancelled */ });
+        navigator.share({ title: document.title, url: url }).catch(function () { /* cancelled */ });
       } else {
         copy(url);
       }
@@ -77,40 +79,48 @@
     return { start: lab(best.from), end: lab(best.from + best.n), mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
   }
 
-  function cls(v) { return v === null || v === undefined ? "night" : v >= 0.6 ? "hi" : v >= 0.3 ? "mid" : "lo"; }
-  function setStat(id, value, kind) {
+  // A fact's value, a word for it, and a coloured dot only when it needs care.
+  function setFact(id, value, word, kind) {
     var el = document.getElementById(id);
-    el.querySelector("b").textContent = value;
-    el.className = "pstat" + (kind ? " " + kind : "");
+    el.className = kind || "";
+    el.textContent = value;
+    if (word) { var w = document.createElement("small"); w.textContent = word; el.appendChild(w); }
   }
+  function pct(x) { return Math.round(x * 100) + "%"; }
 
   var v = idx >= 0 && idx < row.length ? row[idx] : null;
   // Evening: the useful answer is tomorrow's best time, so the hint below switches to tomorrow.
   var evening = idx >= row.length || (v === null && idx >= 12);
-  if (v === null) {
-    setStat("nowShade", idx < 12 ? "日出前" : "已日落", "night");
-    document.getElementById("nowNote").textContent = (evening ? "天黑了，可以看看明天幾點去比較陰涼。" : "太陽還沒出來，可以看看今天幾點去比較陰涼。") +
-      "遮陰是依建物、高架與太陽位置推算的估計值。";
+  // After sunset everything here is about tomorrow (next month's row on the last day of a month).
+  var day = evening ? new Date(now.getTime() + 86400000) : now, when = evening ? "明天" : "今天";
+  var shown = park.slots[String(day.getMonth() + 1)] || row, best = bestDaytime(shown);
+  var answer = document.getElementById("nowAnswer"), big = document.getElementById("nowBig"), sub = document.getElementById("nowSub");
+  var bestText = best ? when + "最陰涼 " + best.start + "–" + best.end + "（平均遮陰 " + pct(best.mean) + "）" : when + " 8–17 點沒有明顯遮陰，建議避開中午、多帶帽子";
+  if (v === null || v === undefined) {  // dark: the answer is when to go
+    big.textContent = best ? when + " " + best.start + " 後去" : when + "沒有明顯遮陰時段";
+    sub.textContent = (evening ? "現在已日落。" : "現在還沒日出。") + (best ? "最陰涼 " + best.start + "–" + best.end + "，平均遮陰 " + pct(best.mean) : "建議避開中午、多帶帽子");
+    answer.className = "now-answer " + (best ? "hi" : "");
   } else {
     // The answer in words first (same wording as the map); the percentage is the evidence.
     var vd = window.ShadeHopVerdict(v, idx);
-    setStat("nowShade", vd.word, vd.cls);
-    document.querySelector("#nowShade span").textContent = "遮陰 " + Math.round(v * 100) + "%";
+    big.textContent = "現在" + vd.word;
+    sub.textContent = "遮陰 " + pct(v) + "。" + bestText;
+    answer.className = "now-answer " + vd.cls;
   }
 
-  document.getElementById("todayBar").setAttribute("aria-label", "今天每半小時的遮陰：" + window.ShadeHopStripText(row));
-  document.getElementById("todayBar").innerHTML = row.map(function (x, i) {
-    var label = (6 + Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00") + " " + (x === null ? "無日照" : Math.round(x * 100) + "%");
+  document.getElementById("nowCap").textContent = when + "的遮陰";
+  document.getElementById("todayBar").setAttribute("aria-label", when + "每半小時的遮陰：" + window.ShadeHopStripText(shown));
+  document.getElementById("todayBar").innerHTML = shown.map(function (x, i) {
+    var label = (6 + Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00") + " " + (x === null ? "無日照" : pct(x));
     var vx = window.ShadeHopVerdict(x, i);  // same colours as the map: 不太曬 before 08:00 / from 17:00
-    return '<span class="' + vx.cls + (i === idx ? " cur" : "") + '" title="' + label + " " + vx.word + '"></span>';
+    return '<span class="' + vx.cls + '" title="' + label + " " + vx.word + '"></span>';
   }).join("");
-
-  // After sunset, plan tomorrow (next month's row on the last day of a month).
-  var day = evening ? new Date(now.getTime() + 86400000) : now;
-  var best = bestDaytime(park.slots[String(day.getMonth() + 1)] || row), when = evening ? "明天" : "今天";
-  document.getElementById("bestToday").innerHTML = best
-    ? when + "最陰涼：<b>" + best.start + "–" + best.end + "</b>（平均遮陰 " + Math.round(best.mean * 100) + "%）"
-    : when + "最陰涼：<span class=\"muted\">8–17 點沒有明顯的遮陰時段，建議避開中午、多帶帽子</span>";
+  var at = (now.getHours() * 60 + now.getMinutes() - SLOT_START) / (SLOT_MIN * 24);
+  if (!evening && at >= 0 && at <= 1) {
+    var mark = document.getElementById("nowLine");
+    mark.style.setProperty("--at", at.toFixed(4));
+    mark.hidden = false;
+  }
 
   // Rain chance (next 3 hours) and today's UV for this park's district, from 中央氣象署.
   var ctl = window.AbortController ? new AbortController() : null;
@@ -119,13 +129,46 @@
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }).then(function (w) {
-    if (w.pop !== null) setStat("nowRain", w.pop + "%", w.pop >= 60 ? "lo" : w.pop >= 30 ? "mid" : "");
-    else setStat("nowRain", "暫無", "");
-    if (w.uv !== null) setStat("nowUv", String(w.uv), w.uv >= 8 ? "lo" : w.uv >= 6 ? "mid" : "");
-    else setStat("nowUv", "暫無", "");
+    if (w.pop !== null) setFact("nowRain", w.pop + "%", "", w.pop >= 60 ? "lo" : w.pop >= 30 ? "mid" : "");
+    else setFact("nowRain", "暫無");
+    if (w.uv !== null) setFact("nowUv", String(w.uv), w.uv <= 2 ? "低" : w.uv <= 5 ? "中" : w.uv <= 7 ? "高" : w.uv <= 10 ? "過量" : "危險", w.uv >= 8 ? "lo" : w.uv >= 6 ? "mid" : "");
+    else setFact("nowUv", "暫無");
   }).catch(function () {
-    setStat("nowRain", "暫無", ""); setStat("nowUv", "暫無", "");
+    setFact("nowRain", "暫無"); setFact("nowUv", "暫無");
     document.getElementById("nowNote").textContent += " 暫時查不到天氣，可以稍後再試，或直接看中央氣象署。";
+  });
+
+  // AQI now at the nearest 環境部 station.
+  if (window.ShadeHopRain) window.ShadeHopRain.air(park.weather.split("api/weather")[0]).then(function (a) {
+    var q = window.ShadeHopRain.airAt(a, park.at), note = document.getElementById("airNote");
+    if (!q) { setFact("nowAir", "暫無"); return; }
+    setFact("nowAir", String(q.aqi), q.word === "對敏感族群不健康" ? "敏感族群不健康" : q.word, q.kind === "red" ? "lo" : q.kind === "org" ? "mid" : "");
+    note.textContent = "空氣" + q.word + "（AQI " + q.aqi + "）：" + q.name + "測站，離公園 " + q.km.toFixed(1) + "km，" + q.time.slice(11, 16) + " 的數值；來源：環境部。";
+    note.hidden = false;
+  });
+
+  // The day's 3-hour rain chances, and a line when the radar has rain coming. In the evening: tomorrow's.
+  var Rain = window.ShadeHopRain, siteRoot = park.weather.split("api/weather")[0];
+  if (Rain) Promise.all([Rain.district(siteRoot, park.city, park.district), Rain.radar(siteRoot)]).then(function (a) {
+    var soon = document.getElementById("rainSoon");
+    var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    var date = evening ? new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10) : today;
+    var rows = Rain.day(a[0], date).filter(function (s) { return s.pop !== null; });
+    var say = Rain.line(a[0], a[1], park.at, today, park.district);
+    if (say && say.kind === "soon") { soon.textContent = say.text; soon.hidden = false; }
+    var bars = document.getElementById("rainBars");
+    if (!rows.length) return;
+    bars.innerHTML = rows.map(function (s) {
+      var from = Math.max(6, s.from), to = Math.min(18, s.to);
+      return '<div' + (s.pop >= Rain.MAY ? ' class="wet"' : "") + ' style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + s.pop + '%"></em><b>' + s.pop + "%</b></div>";
+    }).join("");
+    bars.setAttribute("aria-label", rows.map(function (s) { return s.from + " 到 " + s.to + " 點 " + s.pop + "%"; }).join("，"));
+    // The shadiest time is no answer if it is likely to rain then: say both.
+    var hour = function (t) { return Number(t.split(":")[0]) + Number(t.split(":")[1]) / 60; };
+    var wet = best ? rows.filter(function (s) { return s.pop >= Rain.MAY && s.end > Date.now() && s.from < hour(best.end) && s.to > hour(best.start); }) : [];
+    if (wet.length) sub.textContent += "。但那時可能下雨（" + Math.max.apply(null, wet.map(function (s) { return s.pop; })) + "%）";
+    document.getElementById("rainTrack").hidden = document.getElementById("rainLab").hidden = false;
+    document.getElementById("nowCap").textContent = when + "的遮陰和" + park.district + "降雨機率";
   });
 })();
 
@@ -302,5 +345,44 @@
         form.querySelectorAll("button, input").forEach(function (x) { x.disabled = true; });
       }
     });
+  });
+})();
+
+/* Car parks added on the admin page since this page was built: put the ones nearby into the list. */
+(function () {
+  "use strict";
+  var list = document.getElementById("parkingList"), box = document.getElementById("report"), L = window.ShadeHopLots;
+  if (!list || !box || !L) return;
+  var here = { lat: +box.dataset.lat, lng: +box.dataset.lng }, area = list.dataset.area || "";
+  var manifest = document.querySelector('link[rel="manifest"]');
+  var root = manifest ? manifest.getAttribute("href").replace("manifest.webmanifest", "") : "/";
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  L.ready(root).then(function (lots) {
+    var rows = [].slice.call(list.querySelectorAll("li[data-lot]"));
+    var have = rows.map(function (li) {
+      return { li: li, distance_m: +li.dataset.m, display_name: li.hasAttribute("data-named") ? "x" : "",
+        location: { lat: +li.dataset.lat, lng: +li.dataset.lng } };
+    });
+    var add = L.near(lots, here, have);
+    if (!add.length) return;
+    var pico = (list.querySelector(".pico") || {}).outerHTML || "";
+    add.forEach(function (lot) {
+      var ll = lot.location.lat + "," + lot.location.lng;
+      var href = "https://maps.google.com/maps?q=" + encodeURIComponent(lot.name + " " + area) + "&ll=" + ll + "&sll=" + ll + "&z=18";
+      var li = document.createElement("li");
+      li.setAttribute("data-lot", ""); li.setAttribute("data-named", "");
+      li.dataset.m = lot.distance_m; li.dataset.lat = lot.location.lat; li.dataset.lng = lot.location.lng;
+      var facts = [lot.fee === "yes" ? "收費" : lot.fee === "no" ? "免費" : "", lot.capacity ? lot.capacity + " 格" : "", lot.address, "手動補充"].filter(Boolean);
+      li.innerHTML = pico + '<span class="row-main"><a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(lot.name) + "</a><small>" +
+        esc(facts.join("・")) + '</small></span><b class="row-m">' + lot.distance_m + "m</b>";
+      var at = null;
+      for (var i = 0; i < have.length; i++) if (L.goesBefore(lot, have[i])) { at = have[i]; break; }
+      var item = { li: li, distance_m: lot.distance_m, display_name: lot.name, location: lot.location };
+      if (at) { list.insertBefore(li, at.li); have.splice(have.indexOf(at), 0, item); }
+      else { list.insertBefore(li, have.length ? have[have.length - 1].li.nextSibling : list.querySelector("[data-nolot]") || list.firstChild); have.push(item); }
+    });
+    var none = list.querySelector("[data-nolot]");
+    if (none) none.remove();
+    have.slice(3).forEach(function (q) { q.li.remove(); });  // the page lists three
   });
 })();

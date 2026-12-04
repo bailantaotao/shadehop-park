@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ a.name }}不曬的公園：上午、下午去哪座（{{ month }} 月）｜{{ SITE_NAME }}{% endblock %}
+{% block description %}{{ a.answer }}{% endblock %}
+{% block og_title %}{{ a.name }}不曬的公園，{{ month }} 月幾點去哪座{% endblock %}
+{% block og_description %}{{ a.answer }}{% endblock %}
+{% block canonical %}{{ site_url }}/areas/{{ a.slug }}/{% endblock %}
+{% block head %}
+{% for ld in lds %}<script type="application/ld+json">{{ ld | tojson_ld | safe }}</script>
+{% endfor %}
+{% endblock %}
+{% block main %}
+{% macro item(r) %}<li><span class="row-main"><a href="{{ root }}parks/{{ r.id }}/">{{ r.name }}</a><small>{% set bits = [] %}{% if r.spot %}{% set _ = bits.append(r.spot) %}{% endif %}{% if r.rain %}{% set _ = bits.append("下雨可玩") %}{% endif %}{% if r.toilet_m is not none %}{% set _ = bits.append("廁所 " ~ r.toilet_m ~ "m") %}{% endif %}{% if r.parking_m is not none %}{% set _ = bits.append("停車 " ~ r.parking_m ~ "m") %}{% endif %}{{ bits | join("・") }}{% if bits %}・{% endif %}<a href="{{ root }}#17/{{ r.lat }}/{{ r.lng }}/park={{ r.id }}">看地圖</a></small></span>{{ caller() }}</li>{% endmacro %}
+<p class="park-back"><a href="{{ root }}areas/">← 各區公園</a></p>
+<div class="park area">
+<section class="psec psec-top">
+  <h1 class="pname">{{ a.name }}不曬的公園</h1>
+  <p class="muted m0">{{ a.city }}{{ a.district if a.name == a.district else "" }}・{{ month }} 月</p>
+  <div class="now-answer {{ a.head.cls }} area-answer"><p class="now-big">{{ a.head.text }}</p><p class="now-sub">{{ a.answer }}</p></div>
+  <div class="pbtns two"><a class="pbtn primary" href="{{ root }}#14/{{ '%.5f' | format(a.lat) }}/{{ '%.5f' | format(a.lng) }}">看現在哪座適合</a><a class="pbtn" href="#all">全部 {{ a.total }} 座</a></div>
+</section>
+{% for w in a.windows | reverse %}
+<section class="psec">
+  <h2 class="psec-h">{{ a.name }}{{ w.label[:2] }}哪座公園不曬？</h2>
+  <p class="psec-note area-when">{{ w.label[3:] }}的平均遮陰</p>
+  {% if w.rows %}
+  <ul class="rows">{% for r in w.rows %}{% call item(r) %}<span class="area-m"><b class="row-m">{{ (r.shade * 100) | round | int }}%</b><small>遮陰</small></span>{% endcall %}{% endfor %}</ul>
+  {% if w.total > w.rows | length %}<p class="psec-note">還有 {{ w.total - w.rows | length }} 座平均遮陰六成以上，<a href="#all">看全部</a>。</p>{% endif %}
+  {% else %}<p class="m0">{{ month }} 月這個時段沒有平均遮陰六成以上的遊戲場，建議換個時段，或多帶帽子和水。</p>{% endif %}
+</section>
+{% endfor %}
+<section class="psec">
+  <h2 class="psec-h">{{ a.name }}下雨可以去哪座公園？</h2>
+  {% if a.rain %}<ul class="rows">{% for r in a.rain %}{% call item(r) %}{% endcall %}{% endfor %}</ul>
+  <p class="psec-note">依地圖上的高架和屋頂推估，有一半以上的範圍有遮蔽；風雨大時仍可能淋到。</p>
+  {% else %}<p class="m0">目前沒有找到有高架或屋頂遮蔽的遊戲場。資料沒標示不代表一定沒有，室內場館也不在這份名單裡。</p>{% endif %}
+</section>
+{% if a.near_lot %}
+<section class="psec">
+  <h2 class="psec-h">{{ a.name }}哪座公園好停車？</h2>
+  <ul class="rows">{% for r in a.near_lot %}{% call item(r) %}<b class="row-m">{{ r.parking_m }}m</b>{% endcall %}{% endfor %}</ul>
+  <p class="psec-note">共 {{ a.near_lot_total }} 座的 {{ parking_m }}m 內有停車場（直線距離），不含限顧客的；車位是否有空請以現場為準。</p>
+</section>
+{% endif %}
+<section class="psec">
+  <h2 class="psec-h">{{ a.name }}每個月各時段，有幾座適合？</h2>
+  <div class="tablewrap"><table><thead><tr><th scope="col">月份</th>{% for w in a.windows %}<th scope="col">{{ w.label[:2] }}<br><small>{{ w.label[3:] }}</small></th>{% endfor %}</tr></thead>
+  <tbody>{% for y in a.year %}<tr{% if y.month == month %} class="area-now"{% endif %}><th scope="row" class="nowrap">{{ y.month }} 月</th>{% for n in y.counts %}<td>{{ n }} 座</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  <p class="psec-note">平均遮陰六成以上算適合。</p>
+</section>
+<section class="psec" id="all">
+  <h2 class="psec-h">{{ a.name }}全部 {{ a.total }} 座遊戲場</h2>
+  <ul class="rows">{% for r in a.all %}{% call item(r) %}<span class="area-m">{% if r.best %}<b class="row-m">{{ r.best.start }}–{{ r.best.end }}</b><small>最陰涼</small>{% else %}<small>沒有明顯遮陰</small>{% endif %}</span>{% endcall %}{% endfor %}</ul>
+  {% if a.unsure %}<p class="psec-note">另有 {{ a.unsure }} 座公園還不確定有沒有遊具，沒有列入；可以在<a href="{{ root }}">地圖</a>上看到。</p>{% endif %}
+</section>
+<section class="psec">
+  <h2 class="psec-h">這些是怎麼算的？</h2>
+  <p class="m0">依建物、高架與 {{ month }} 月 15 日的太陽位置推算遊戲場有多少面積在影子裡，沒有算雲和地形，也未實地驗證，請以現場為準。距離是直線。資料：© OpenStreetMap 貢獻者與各縣市政府開放資料。<a href="{{ root }}about/">資料與方法</a></p>
+</section>
+</div>
+{% endblock %}

@@ -187,7 +187,7 @@
     if (!best) return null;
     var lab = function (k) { var m = 360 + k * 30; return Math.floor(m / 60) + ":" + (m % 60 ? "30" : "00"); };
     var vals = row.slice(best.from, best.from + best.n);
-    return { start: lab(best.from), end: lab(best.from + best.n), start_slot: best.from,
+    return { start: lab(best.from), end: lab(best.from + best.n), start_slot: best.from, end_slot: best.from + best.n,
              mean: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length };
   }
 
@@ -205,7 +205,9 @@
     var row = f.properties.timetable[String(month())] || [], later = -1;
     for (var i = Math.max(state.slot + 1, 4); i < 22 && later < 0; i++) if (row[i] !== null && row[i] >= 0.6) later = i;
     var out = "";
-    if (later >= 0) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
+    var best = bestDaytime(row);
+    // The answer band already offers the shadiest time; this line only for a different, earlier one.
+    if (later >= 0 && !(best && best.start_slot === later)) out += '<div class="pp-alt">' + I("sun") + slotLabel(later) + ' 後這裡會變陰涼 <button type="button" class="link" data-jump="' + later + '">跳到 ' + slotLabel(later) + "</button></div>";
     if (alt) out += '<div class="pp-alt">' + I("trees") + '附近較陰涼：<button type="button" class="link" data-goto="' + esc(alt.properties.id) + '">' +
       esc(alt.properties.name) + "</button> " + Math.round(altD) + "m</div>";
     return out;
@@ -229,29 +231,90 @@
       near(I("toilet"), "廁所", p.toilet_m, "toilet", "廁所") + near(I("store"), "超商", p.shop_m, "shop", "超商") + charge;
   }
 
+  // At most one line about rain and air on a park's card, and nothing when both are fine. Filled from what
+  // has arrived; the open card is redrawn when the forecast or radar does.
+  var rainGot = {}, RAIN_KEEP_MS = 180000;
+  function conditions(f) {
+    var p = f.properties, r = state.regions.find(function (x) { return x.id === p.region; });
+    if (!window.ShadeHopRain || !r || !p.district) return null;
+    var key = r.city + p.district, got = rainGot[key];
+    if (!got || Date.now() - got.t > RAIN_KEEP_MS) {
+      got = rainGot[key] = { t: Date.now(), w: got && got.w, r: got && got.r, a: got && got.a };
+      // Each is drawn as it arrives: a slow one must not hold back the others.
+      var show = function (k) { return function (x) { got[k] = x; if (view === "saved" || state.selected === p.id) render(); }; };
+      window.ShadeHopRain.district("", r.city, p.district).then(show("w"));
+      window.ShadeHopRain.radar("").then(show("r"));
+      window.ShadeHopRain.air("").then(show("a"));
+    }
+    return got;
+  }
+  function spot(f) { var c = f.geometry.coordinates; return { lat: c[1], lng: c[0] }; }
+  function rainLine(f) {
+    var p = f.properties, got = p.indoor === true ? null : conditions(f);
+    var say = got && window.ShadeHopRain.line(got.w, got.r, spot(f), state.date, p.district, got.a);
+    return say ? '<p class="pp-rain ' + say.kind + '">' + esc(say.text) + "</p>" : "";
+  }
+
+  // A day's shade with its 3-hour rain chances underneath, on one time axis (the park card and 已儲存). Only
+  // spans: in 已儲存 it sits inside a button. `bars` are Rain.day's slots; `cur` the half hour to mark, or -1.
+  // `waiting`: the forecast is on its way, so its row is kept free and the card does not grow when it arrives.
+  function dayChart(row, bars, date, cur, district, waiting) {
+    var cells = row.map(function (x, i) { return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === cur ? " cur" : "") + '"></i>'; }).join("");
+    var rain = bars.map(function (x) {
+      var from = Math.max(6, x.from), to = Math.min(18, x.to);
+      return '<span class="' + (x.pop >= window.ShadeHopRain.MAY ? "wet" : "") + '" style="grid-row:1;grid-column:' + (from - 5) + "/" + (to - 5) + '"><em style="height:' + x.pop + '%"></em><b>' + x.pop + "%</b></span>";
+    }).join("");
+    return '<span class="day-chart"><em>遮陰</em><span class="pstrip" role="img" aria-label="' +
+      esc(date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span>" +
+      (waiting ? '<em>降雨</em><span class="rain-bars wait"></span>' : rain ? '<em>降雨</em><span class="rain-bars" role="img" aria-label="' + esc(district + "降雨機率：" + bars.map(function (x) { return x.from + " 到 " + x.to + " 點 " + x.pop + "%"; }).join("，")) + '">' + rain + "</span>" : "") +
+      '<em></em><span class="now-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18 點</span></span></span>';
+  }
+  function rainDay(w, date) { return window.ShadeHopRain.day(w, date).filter(function (x) { return x.pop !== null; }); }
+
   function popupHtml(f) {
     // What a parent decides on at a glance: is it hot now, can we play in the rain, when is it
     // shadiest, are parking / toilets / chargers close. Everything else is on the park page.
     var p = f.properties, v = shadeAt(f), t = slotLabel(state.slot);
     var now = taipeiNow(), today = state.date === now.y + "-" + String(now.m).padStart(2, "0") + "-" + String(now.d).padStart(2, "0");
-    var vd = verdict(v), shade = '<span class="pp-pill ' + vd.cls + '">' + t + " " + vd.text + "</span>";
-    // Rain only earns a pill when it is good news; "not for rain" is the default and said on the park page.
-    var rain = p.rain === true ? '<span class="pp-pill a">下雨可玩</span>' : p.rain === "partial" ? '<span class="pp-pill">部分可躲雨</span>' : "";
+    var vd = verdict(v);
     var best = bestDaytime((p.timetable || {})[String(month())] || []);
     var places = nearTiles(p);
+    // Once today's shadiest time has really passed (or it is dark), what helps is tomorrow's, as on the park page.
+    var nowSlot = Math.floor((now.min - 360) / 30), dark = v === null || v === undefined, day = today ? "今天" : "這天", tom = null;
+    if (today && state.slot >= 12 && (best ? nowSlot >= best.end_slot && state.slot >= best.end_slot : dark && nowSlot >= state.slot)) {
+      tom = new Date(Date.UTC(now.y, now.m - 1, now.d + 1));
+      best = bestDaytime((p.timetable || {})[String(tom.getUTCMonth() + 1)] || []);
+      day = "明天";
+    }
+    // Said in the notice already when it is bad; otherwise phones put it in the answer band, wider screens above the chart.
+    var got = p.indoor === true ? null : conditions(f), air = got && today ? window.ShadeHopRain.airAt(got.a, spot(f)) : null;
+    var airText = air && !air.kind ? (phone.matches && !tom ? "空氣 " : "現在空氣 ") + air.aqi + " " + esc(air.word) : "";
+    var date = tom ? tom.toISOString().slice(0, 10) : state.date;
+    var bars = got ? rainDay(got.w, date) : [], waiting = !!got && got.w === undefined;
+    // Short screens: the chart is below the fold, so the band says the rain chance at the shadiest time.
+    var then = best ? bars.filter(function (x) { return x.from * 2 - 12 < best.end_slot && x.to * 2 - 12 > best.start_slot; }).map(function (x) { return x.pop; }) : [];
+    var rainThen = phone.matches && window.innerHeight <= 720 && then.length ? "・降雨 " + Math.max.apply(null, then) + "%" : "";
+    var tonight = dark && day === "明天" && best;  // sun is down: say when to go instead
+    var answer = '<div class="pp-answer ' + (tonight ? "hi" : vd.cls) + '"><b>' + (tonight ? "明天 " + best.start + " 後去" : t + " " + vd.word) + "</b><span>" +
+      (tonight ? "現在已日落・" : dark ? "" : "遮陰 " + Math.round(v * 100) + "%・") + (tonight ? "" : day) +
+      (best ? "最陰涼 " + best.start + "–" + best.end + rainThen +
+        (day !== "明天" && vd.cls === "lo" && best.start_slot > state.slot ? ' <button type="button" class="link" data-jump="' + best.start_slot + '">跳到 ' + best.start + "</button>" : "") : "沒有明顯遮陰時段") +
+      (p.rain === true ? "・下雨可玩" : p.rain === "partial" ? "・部分可躲雨" : "") + (phone.matches && !tom && airText ? "・" + airText : "") + "</span></div>";
+    var chart = '<div class="pp-day' + (tom ? " tom" : "") + '"><p class="pp-cap"><b>' + (day === "這天" ? Number(date.slice(5, 7)) + "/" + Number(date.slice(8)) + " " : day) + "的遮陰" +
+      (bars.length || waiting ? "和" + esc(p.district) + "降雨" : "") + "</b>" + (airText && (tom || !phone.matches) ? "<span>" + airText + "</span>" : "") + "</p>" +
+      dayChart((p.timetable || {})[String(Number(date.slice(5, 7)))] || [], bars, date, tom ? -1 : state.slot, p.district, waiting) + "</div>";
     return '<div class="pp">' +
       '<div class="pp-head"><div><div class="pp-name">' + esc(p.name) + '</div><div class="pp-sub">' + esc(p.district) +
       (reportNote(p) || (unsure(p) ? "・遊具待確認" : "")) + (p.indoor === true ? "・室內" : "") + "</div></div>" + Favs.button(p.id) + "</div>" +
-      '<div class="pp-pills">' + shade + rain + '<span class="pp-best">' + (today ? "今天" : "這天") + "最陰涼 " +
-      (best ? "<b>" + best.start + "–" + best.end + "</b>" : '<span class="muted">沒有明顯遮陰時段</span>') + "</span></div>" +
+      answer +
+      rainLine(f) + chart +
       (vd.cls === "lo" ? sunnyAlternatives(f) : "") +
       (places ? '<div class="pp-grid">' + places + "</div>" : "") +
       // Most parents looking at this card are deciding whether to go: navigating is the main action.
-      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" data-nav="' + esc(p.id) + '" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航到公園</a>' : "") +
-      '<a class="pp-btn' + (p.nav ? "" : " primary") + '" href="' + parkHref(p.id) + '">詳情</a>' +
-      '<details class="pp-more"><summary class="pp-btn" aria-label="更多動作" title="更多">' + I("dots") + "</summary><div class=\"pp-menu\">" +
-      (p.gmaps ? '<a href="' + esc(p.gmaps) + '" target="_blank" rel="noopener">Google 評論</a>' : "") +
-      '<button type="button" data-share="' + esc(p.id) + '">分享</button></div></details>' +
+      '<div class="pp-btns">' + (p.nav ? '<a class="pp-btn primary" data-nav="' + esc(p.id) + '" href="' + esc(p.nav) + '" target="_blank" rel="noopener">導航</a>' : "") +
+      '<a class="pp-btn' + (p.nav ? "" : " primary") + '" data-count="detail_click" data-count-park="' + esc(p.id) + '" href="' + parkHref(p.id) + '">詳情</a>' +
+      '<button type="button" class="pp-btn" data-share="' + esc(p.id) + '">分享</button>' +
+      (p.gmaps ? '<a class="pp-btn" data-count="review_click" data-count-park="' + esc(p.id) + '" href="' + esc(p.gmaps) + '" target="_blank" rel="noopener" title="Google 地圖上的評論">評論</a>' : "") +
       "</div></div>";
   }
 
@@ -328,7 +391,7 @@
     markers = {};
     looks = {};
     // Parks that suit the selected time stand out by size and a white ring, not by colour alone (a larger
-    // disc, drawn last so they sit on top); 部分遮陰 is a smaller amber dot, and 太曬 parks a quiet ring, so a
+    // disc, drawn last so they sit on top); 有點曬 is a smaller amber dot, and 太曬 parks a quiet ring, so a
     // midday map of mostly sunny parks is not a wall of red.
     var discs = discMode = map.getZoom() >= DISC_ZOOM;
     var ordered = state.features.filter(passes).map(function (f) {
@@ -341,7 +404,7 @@
       var f = o.f, p = f.properties, cls = o.cls, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]], m;
       var rain = p.rain === true;
       if (Favs.has(p.id)) {
-        // A saved park is a star instead of a dot: same colour (適合 / 部分遮陰 / 太曬), so the answer still reads.
+        // A saved park is a star instead of a dot: same colour (適合 / 有點曬 / 太曬), so the answer still reads.
         var star = starHtml(cls);
         m = L.marker(ll, { title: p.name + "（已儲存）", zIndexOffset: 2000, icon: L.divIcon({
           className: "mk-star-wrap", html: star, iconSize: [STAR_SIZE, STAR_SIZE], iconAnchor: [STAR_SIZE / 2, STAR_SIZE / 2] }) });
@@ -357,7 +420,7 @@
       } else if (cls === "lo") {
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : css("--lo"), weight: rain ? 3 : 1.5, fillColor: css("--surface"), fillOpacity: .9 });
       } else {
-        // 部分遮陰, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
+        // 有點曬, 不太曬 (low sun) and night: a plain filled dot (the brown edge keeps the amber visible on light map areas).
         // Smaller than 適合 (radius 7 + white ring): the dark edge reads as part of the dot, so equal radii looked bigger.
         var mid = cls === "mid";
         m = L.circleMarker(ll, { radius: rain ? 8 : 5, color: rain ? css("--a") : mid ? "#6b5000" : css("--surface"),
@@ -374,7 +437,11 @@
     drawSel();
     if (phone.matches && state.selected && !$("#sheetPark").hidden) {
       var sel = state.features.find(function (x) { return x.properties.id === state.selected; });
-      if (sel && passes(sel)) parkCard(sel);  // the selected time changed
+      if (sel && passes(sel)) {  // the selected time changed, or the rain line arrived
+        var tall = $("#sheetPark").offsetHeight;
+        parkCard(sel);
+        if (sheetState === "half" && $("#sheetPark").offsetHeight !== tall) setSheet("half");  // still shows all of it
+      }
       else { closePark(); setSheet("peek"); }  // a filter just hid it
     }
     if (panelOpen() && state.selected) {
@@ -516,20 +583,16 @@
       var vx = window.ShadeHopVerdict(x, i);
       return '<span class="' + vx.cls + (i === state.slot ? " cur" : "") + '" title="' + slotLabel(i) + " " + vx.text + '"></span>';
     }).join("");
-    var dist = state.user ? " · 距離你 " + (distM(state.user, f.geometry.coordinates) / 1000).toFixed(1) + " km" : "";
-    // The verdict for the selected time leads; the all-year grade is background, so it is a small note.
-    var year = { B: "部分遮陽/樹蔭", C: "大樓陰影", none: "大多曝曬" }[p.level];
-    var tiles = nearTiles(p);
-    return '<article class="card' + (state.selected === p.id ? " selected" : "") + '" data-park="' + esc(p.id) + '"><h3>' + Favs.button(p.id) + ' <button type="button" class="card-name" data-focus="' + esc(p.id) + '">' + esc(p.name) + "</button>" +
-      (dupName[p.name] > 1 && p.district ? '<span class="h-district">' + esc(p.district) + "</span>" : "") + "</h3>" +
-      '<div class="badges"><span class="badge v-' + verdict(v).cls + '">' + slotLabel(state.slot) + " " + verdict(v).text + "</span>" +
-      (p.level === "A" ? '<span class="badge A">' + I("umbrella") + "下雨可玩</span>" : "") +
-      (reportNote(p) ? '<span class="badge">' + reportNote(p).slice(1) + "</span>" : unsure(p) ? '<span class="badge">遊戲設施待確認</span>' : "") + (p.indoor === true ? '<span class="badge">室內</span>' : p.indoor === "possible" ? '<span class="badge">可能室內/中庭</span>' : "") +
-      (year ? '<span class="year">全年：' + year + "</span>" : "") + "</div>" +
-      '<div class="timeline" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells +
-      '</div><div class="tl-axis" aria-hidden="true"><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span></div>' +
-      (dist ? '<div class="facts"><span class="small">' + dist.replace(/^ · /, "") + "</span></div>" : "") +
-      (tiles ? '<div class="pp-grid">' + tiles + "</div>" : "") + "</article>";
+    var vd = verdict(v), note = reportNote(p) ? reportNote(p).slice(1) : unsure(p) ? "遊具待確認" : "";
+    var sub = [state.user ? "距離你 " + kmLabel(distM(state.user, f.geometry.coordinates)) : "", p.district, v === null || v === undefined || vd.cls === "weak" ? "" : "遮陰 " + Math.round(v * 100) + "%",
+      p.level === "A" ? "下雨可玩" : "", p.indoor === true ? "室內" : "", note].filter(Boolean).join("・");
+    var at = [["停車", p.parking_display_m], ["廁所", p.toilet_m], ["超商", p.shop_m]].filter(function (x) { return x[1] !== null && x[1] !== undefined; })
+      .map(function (x) { return "<span>" + x[0] + " <b>" + x[1] + "m</b></span>"; }).join("");
+    return '<article class="card hrow' + (state.selected === p.id ? " selected" : "") + '" data-park="' + esc(p.id) + '">' +
+      '<div class="hrow-top"><h3><button type="button" class="card-name" data-focus="' + esc(p.id) + '">' + esc(p.name) + "</button></h3>" + Favs.button(p.id) + "</div>" +
+      '<p class="hrow-sub"><span class="vword ' + vd.cls + '">' + vd.word + "</span>" + esc(sub) + "</p>" +
+      '<div class="timeline" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</div>" +
+      (at ? '<p class="hrow-near">' + at + "</p>" : "") + "</article>";
   }
 
   // One park in the panel beside the map: shade verdict, name, a one-line answer and the day's shade as a thin strip.
@@ -539,11 +602,11 @@
       return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
     }).join("");
     var note = reportNote(p) ? reportNote(p).slice(1) : unsure(p) ? "遊具待確認" : "";
-    var sub = [p.district, vd.text, p.level === "A" ? "下雨可玩" : "", note,
+    var sub = [p.district, shadeAt(f) === null || shadeAt(f) === undefined || vd.cls === "weak" ? "" : "遮陰 " + Math.round(shadeAt(f) * 100) + "%", p.level === "A" ? "下雨可玩" : "", note,
       state.user ? "距離你 " + kmLabel(distM(state.user, f.geometry.coordinates)) : ""].filter(Boolean).join("・");
     return '<div class="prow' + (state.selected === p.id ? " sel" : "") + '" data-prow="' + esc(p.id) + '">' +
-      '<button type="button" class="prow-go" data-prow-go="' + esc(p.id) + '"><span class="prow-l1"><i class="dot ' + vd.cls + '"></i><b>' + esc(p.name) + "</b></span>" +
-      "<small>" + esc(sub) + '</small><span class="pstrip" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+      '<button type="button" class="prow-go" data-prow-go="' + esc(p.id) + '"><span class="prow-l1"><b>' + esc(p.name) + "</b></span>" +
+      '<small><span class="vword ' + vd.cls + '">' + vd.word + "</span>" + esc(sub) + '</small><span class="pstrip" role="img" aria-label="' + esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
       Favs.button(p.id) + "</div>";
   }
 
@@ -734,6 +797,20 @@
     if (!parkCache[id]) parkCache[id] = fetch("api/parks/" + encodeURIComponent(id) + ".json").then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
+    }).then(function (d) {
+      if (!window.ShadeHopLots || !d.location) return d;
+      return window.ShadeHopLots.ready("").then(function (lots) {
+        // Lots added on the admin page since the data was built go in by distance, ahead of nameless ones.
+        var list = (d.parking || []).slice().sort(function (a, b) { return a.display_rank - b.display_rank; });
+        window.ShadeHopLots.near(lots, d.location, list).forEach(function (lot) {
+          var i = 0;
+          while (i < list.length && !window.ShadeHopLots.goesBefore(lot, list[i])) i++;
+          list.splice(i, 0, lot);
+        });
+        list.forEach(function (q, i) { q.display_rank = i; });
+        d.parking = list;
+        return d;
+      });
     }).catch(function (e) { delete parkCache[id]; throw e; });
     return parkCache[id];
   }
@@ -1440,6 +1517,31 @@
   });
 
   // ------------------------------------------------------- regions & view
+  // Car parks added on the admin page (static/lots.js) count as a park's nearest lot when they are
+  // closer than the one the data names, or it has no name - the same order the park's list uses.
+  var adminLots = null;
+  function addLots(features) {
+    if (!adminLots || !adminLots.length) return;
+    features.forEach(function (f) {
+      var p = f.properties, c = f.geometry && f.geometry.coordinates;
+      if (!c || f.geometry.type !== "Point" || p.parking_lot_added) return;
+      var lot = window.ShadeHopLots.near(adminLots, { lat: c[1], lng: c[0] },
+        (p.parking_at || []).map(function (q) { return { location: { lat: q[0], lng: q[1] } }; }))[0];
+      if (!lot) return;
+      var cur = { distance_m: p.parking_display_m == null ? Infinity : p.parking_display_m, display_name: p.parking_display_name };
+      if (!window.ShadeHopLots.goesBefore(lot, cur)) return;
+      p.parking_display_m = lot.distance_m;
+      p.parking_display_name = lot.name;
+      p.parking_lot_added = true;
+    });
+  }
+  if (window.ShadeHopLots) window.ShadeHopLots.ready("").then(function (lots) {
+    adminLots = lots;
+    if (!lots.length || !state.features.length) return;
+    addLots(state.features);
+    render();
+  });
+
   function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function regionBounds(r) { return L.latLngBounds([r.bbox[1], r.bbox[0]], [r.bbox[3], r.bbox[2]]); }
@@ -1450,6 +1552,7 @@
       if (state.loaded[r.id] || !map.getBounds().pad(0.2).intersects(regionBounds(r))) return;
       state.loaded[r.id] = true;
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
+        addLots(gj.features);
         state.features = state.features.concat(gj.features);
         render();
         openPending();
@@ -1464,6 +1567,7 @@
       if (state.loaded[r.id]) return;
       state.loaded[r.id] = true;
       fetch("api/regions/" + r.id + ".geojson").then(function (res) { return res.json(); }).then(function (gj) {
+        addLots(gj.features);
         state.features = state.features.concat(gj.features);
         render();
         openPending();
@@ -1477,12 +1581,6 @@
   map.on("popupopen", function () { map.getContainer().classList.add("popup-open"); });
   map.on("popupclose", function () { map.getContainer().classList.remove("popup-open"); });
 
-  // The ⋯ menu on a park card closes on any tap outside it, and after one of its items is used.
-  document.addEventListener("click", function (e) {
-    document.querySelectorAll(".pp-more[open]").forEach(function (d) {
-      if (!d.contains(e.target) || e.target.closest(".pp-menu a, .pp-menu button")) d.open = false;
-    });
-  });
   // 分享 on a park card: the system share sheet on phones (LINE, Messages...), else copy the link.
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-share]");
@@ -1490,11 +1588,12 @@
     e.preventDefault();
     var f = state.features.find(function (x) { return x.properties.id === b.dataset.share; });
     if (!f) return;
-    var p = f.properties, url = new URL(parkHref(p.id), location.href).href;
+    var p = f.properties, url = new URL(parkHref(p.id) + "?open=map&utm_source=share&utm_medium=social&utm_campaign=park_share", location.href).href;  // opens the map on this card
     if (window.ShadeHopTrack) window.ShadeHopTrack("share_click", { park_id: p.id });
-    var text = p.name + "：" + (p.share || "");
-    if (navigator.share) navigator.share({ title: p.name + "（" + p.district + "）幾點去不曬？", text: text, url: url }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
+    // Only the link: with text as well, the share sheet's 複製 copies both, which is a broken address once
+    // pasted into an address bar. The link preview (the park page's og: tags) carries the description.
+    if (navigator.share) navigator.share({ title: p.name + "（" + p.district + "）幾點去不曬？", url: url }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { mapToast("已複製連結，可以貼給朋友"); }, function () {});
   });
 
   // ------------------------------------------------------------ 已儲存
@@ -1534,28 +1633,42 @@
       return;
     }
     // Grouped by how the park suits the selected time, best shade first: the top of the page is where to go.
-    var GROUPS = [["hi", "現在適合"], ["mid", "現在部分遮陰"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
+    var GROUPS = [["hi", "現在適合"], ["mid", "現在有點曬"], ["lo", "現在太曬"], ["weak", "現在沒什麼太陽"]];
     var groups = { hi: [], mid: [], lo: [], weak: [] };
     fs.forEach(function (f) {
       var c = verdict(shadeAt(f)).cls;
       groups[c === "night" ? "weak" : c].push(f);
     });
     var key = function (f) { var v = shadeAt(f); return v === null || v === undefined ? -1 : v; };
+    // After dark the charts are about tomorrow, as on the park page.
+    var now = taipeiNow(), iso = function (d) { return d.toISOString().slice(0, 10); };
+    var todayIso = iso(new Date(Date.UTC(now.y, now.m - 1, now.d))), isToday = state.date === todayIso;
+    var tomorrow = isToday && state.slot >= 12 && now.min >= 360 + state.slot * 30 && fs.length > 0 && fs.every(function (f) { return key(f) < 0; });
+    var date = tomorrow ? iso(new Date(Date.UTC(now.y, now.m - 1, now.d + 1))) : state.date, Rain = window.ShadeHopRain;
+    var info = {};
+    fs.forEach(function (f) {
+      var p = f.properties, got = conditions(f), out = { bars: [], air: null, say: null };
+      if (got && p.indoor !== true) {
+        out.bars = rainDay(got.w, date);
+        // The bars already show likely rain; the notice is for radar and bad air, the same words as the park card.
+        if (isToday && !tomorrow) { out.say = Rain.line(null, got.r, spot(f), state.date, p.district, got.a); out.air = Rain.airAt(got.a, spot(f)); }
+      }
+      out.later = !!out.say && !(p.rain === true && out.say.kind === "soon");  // rain does not spoil a covered park
+      info[p.id] = out;
+    });
     var html = "";
     GROUPS.forEach(function (g) {
-      var list = groups[g[0]].sort(function (a, b) { return key(b) - key(a); });
+      var list = groups[g[0]].sort(function (a, b) { return info[a.properties.id].later - info[b.properties.id].later || key(b) - key(a); });
       if (!list.length) return;
-      html += '<h3 class="saved-grp g-' + g[0] + '">' + g[1] + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
-        var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(month())] || [];
-        var cells = row.map(function (x, i) {
-          return '<i class="' + window.ShadeHopVerdict(x, i).cls + (i === state.slot ? " cur" : "") + '"></i>';
-        }).join("");
-        var sub = g[0] === "hi" ? v.text : g[0] === "weak" ? v.text : v.word + "・" + nextGood(p);
-        return '<li class="saved-row">' + starHtml(v.cls, 26) +
-          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + "</b><small>" +
-          esc(p.district || "") + (p.district ? "・" : "") + esc(sub) + (p.rain === true ? "・下雨可玩" : "") +
-          '</small><span class="pstrip" role="img" aria-label="' +
-          esc(state.date.slice(5).replace("-", "/") + " 遮陰：" + window.ShadeHopStripText(row)) + '">' + cells + "</span></button>" +
+      html += '<h3 class="saved-grp g-' + g[0] + '">' + (tomorrow ? "現在天黑了，看明天" : g[1]) + " <span>" + list.length + "</span></h3><ul class=\"saved-list\">" + list.map(function (f) {
+        var p = f.properties, v = verdict(shadeAt(f)), row = (p.timetable || {})[String(Number(date.slice(5, 7)))] || [], c = info[p.id];
+        var best = tomorrow ? bestDaytime(row) : null;
+        var sub = tomorrow ? (best ? "明天 " + best.start + " 後適合" : "明天沒有明顯遮陰時段") : g[0] === "weak" ? "" : g[0] === "hi" ? "遮陰 " + Math.round(shadeAt(f) * 100) + "%" : nextGood(p);
+        return '<li class="saved-row">' +
+          '<button type="button" class="saved-go" data-sgo="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + (tomorrow ? "" : '<span class="vword ' + v.cls + '">' + v.word + "</span>") +
+          esc([p.district, sub, p.rain === true ? "下雨可玩" : ""].filter(Boolean).join("・")) +
+          "</small>" + dayChart(row, c.bars, date, tomorrow ? -1 : state.slot, p.district) +
+          (c.say ? '<span class="pp-rain ' + c.say.kind + '">' + esc(c.say.text) + "</span>" : c.air ? '<small class="saved-air">空氣 ' + c.air.aqi + " " + esc(c.air.word) + "</small>" : "") + "</button>" +
           Favs.button(p.id) + "</li>";
       }).join("") + "</ul>";
     });
@@ -1908,7 +2021,7 @@
       box.type = "button";
       box.setAttribute("aria-haspopup", "dialog");
       box.setAttribute("aria-label", "圖例與說明");
-      box.innerHTML = '<span class="mk-dots"><span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>部分遮陰</span><span><i class="dot lo"></i>太曬</span>' +
+      box.innerHTML = '<span class="mk-dots"><span><i class="dot hi"></i>適合</span><span><i class="dot mid"></i>有點曬</span><span><i class="dot lo"></i>太曬</span>' +
         '<span><i class="dot a"></i>下雨可玩</span></span><span class="mk-more">圖例說明 ›</span>';
       L.DomEvent.disableClickPropagation(box);
       box.addEventListener("click", openLegend);
@@ -2080,7 +2193,12 @@
   function sheetMetrics() {
     var full = sheet.offsetHeight, peek = sheetHead.offsetHeight, half = Math.round(window.innerHeight * 0.48);
     // With a park open, "half" is just tall enough to show all of it (actions included).
-    if (!sheetPark.hidden) half = peek + sheetPark.offsetHeight + 4;
+    // On a short screen the chart is last and only peeks out, so the map keeps room for the nearby places;
+    // dragging the card up shows the rest.
+    if (!sheetPark.hidden) {
+      var chart = window.innerHeight <= 720 && sheetPark.querySelector(".pp-day");
+      half = peek + sheetPark.offsetHeight + 4 - (chart ? Math.max(0, chart.offsetHeight - 22) : 0);
+    }
     return { full: full, peek: peek, half: Math.min(full, Math.max(peek + 160, half)) };
   }
   function sheetOffset(st) {
@@ -2167,7 +2285,7 @@
       setTimeout(function () { if (savedParkOrigin === origin) showPark(f); }, 60);
       return;
     }
-    if (window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: f.properties.id });
+    if (window.ShadeHopTrack) window.ShadeHopTrack("park_open", { park_id: f.properties.id, detail: "card" });
     if (!phone.matches) { openPanel(f); return; }
     if (nearShown && nearShown.split("|")[0] !== f.properties.id) clearNear();
     if (!phoneViewBefore) { phoneViewBefore = { c: map.getCenter(), z: map.getZoom() }; viewMoved = false; }
@@ -2213,14 +2331,14 @@
       el.innerHTML = noMatch();
       return;
     }
-    if (dark) { el.innerHTML = "<b>" + esc(nightText(map.getCenter())) + "</b>・畫面中 " + fs.length + " 座公園"; return; }
-    if (low) { el.innerHTML = "<b>" + when + "太陽低，哪座都不太曬</b>，挑近的就好・畫面中 " + fs.length + " 座公園"; return; }
+    if (dark) { el.innerHTML = "<b>" + esc(nightText(map.getCenter())) + "</b> 畫面中 " + fs.length + " 座公園"; return; }
+    if (low) { el.innerHTML = "<b>" + when + "太陽低，哪座都不太曬</b> 挑近的就好・畫面中 " + fs.length + " 座公園"; return; }
     var good = fs.filter(function (f) { return verdict(shadeAt(f)).cls === "hi" || f.properties.rain === true && verdict(shadeAt(f)).cls !== "lo"; });
     if (good.length) {
       var ref = state.user || [map.getCenter().lng, map.getCenter().lat];
       good.sort(function (a, b) { return distM(ref, a.geometry.coordinates) - distM(ref, b.geometry.coordinates); });
       var g = good[0], d = distM(ref, g.geometry.coordinates);
-      el.innerHTML = "<b>" + when + "有 " + good.length + " 座適合</b>・" + (state.user ? "離你最近 " : "最近：") +
+      el.innerHTML = "<b>" + when + "有 " + good.length + " 座適合</b> " + (state.user ? "離你最近 " : "最近：") +
         '<button type="button" class="link" data-goto="' + esc(g.properties.id) + '">' + esc(g.properties.name) + "</button>" +
         (state.user ? " " + (d < 1000 ? Math.round(d) + "m" : (d / 1000).toFixed(1) + " km") : "");
       return;
@@ -2233,7 +2351,7 @@
     }
     state.slot = keep;
     el.innerHTML = "<b>" + when + "畫面中沒有適合的公園</b>" +
-      (later >= 0 ? '・<button type="button" class="link" data-jump="' + later + '">' + slotLabel(later) + " 起有 " + n + " 座</button>" : "・往上拉清單，看哪座遮陰最多");
+      (later >= 0 ? ' <button type="button" class="link" data-jump="' + later + '">' + slotLabel(later) + " 起有 " + n + " 座</button>" : " 往上拉清單，看哪座遮陰最多");
   }
   sheetHead.addEventListener("click", function (e) {
     var c = e.target.closest("[data-clear]"), j = e.target.closest("[data-jump]"), go = e.target.closest("[data-goto]");

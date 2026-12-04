@@ -12,7 +12,7 @@ import os
 import shutil
 from pathlib import Path
 
-VERSION = "1"  # bump when the drawing changes, so cached cards are redrawn
+VERSION = "2"  # bump when the drawing changes, so cached cards are redrawn
 W, H = 1200, 630
 PAD = 72
 
@@ -135,7 +135,7 @@ class Painter:
         d.text((PAD, 330), cap, font=self.font(False, 24), fill=MUTED)
         # Legend, right-aligned on the caption line: the same words as the map's legend.
         lf = self.font(False, 22)
-        items = [("hi", "適合"), ("mid", "部分遮陰"), ("lo", "太曬"), ("weak", "不太曬")]
+        items = [("hi", "適合"), ("mid", "有點曬"), ("lo", "太曬"), ("weak", "不太曬")]
         lw = sum(22 + d.textlength(t, font=lf) + 20 for _, t in items) - 20
         lx = W - PAD - lw
         for k, t in items:

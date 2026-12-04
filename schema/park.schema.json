@@ -172,7 +172,7 @@
         "maxheight_m": { "type": ["number", "null"] },
         "access": { "type": ["string", "null"] },
         "location": { "$ref": "#/$defs/LatLng" },
-        "osm": { "$ref": "#/$defs/OsmRef" }
+        "osm": { "anyOf": [{ "$ref": "#/$defs/OsmRef" }, { "type": "null" }], "description": "null for a lot added by hand (method \"manual\") that OSM does not have yet" }
       }
     },
     "Charger": {

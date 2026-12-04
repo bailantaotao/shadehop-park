@@ -277,7 +277,7 @@ footer p { margin: 0 0 4px; }
 .map-start h2 { margin: 0 0 6px; font-size: 1.2rem; line-height: 1.35; text-wrap: balance; }
 .map-start p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .start-locate { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 16px 0 0;
-  border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
 .start-locate:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
 .start-locate.busy { opacity: .75; cursor: progress; }
 .map-start .start-or { margin: 14px 0 8px; font-size: .82rem; }
@@ -1011,3 +1011,6 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 :is(.sheet-card-head, .panel-head) .fav .i { vertical-align: 0; }
 .sheet-card-head .pp-head { padding-right: 84px; }
 .panel-head .pp-head { padding-right: 44px; }
+/* Information is a small square-cornered label; only things to tap are pills. */
+.badge, .tag:not(label), .pp-pill, .vword { border-radius: 6px; }
+label.tag { border-radius: 999px; }

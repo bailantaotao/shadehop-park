@@ -911,7 +911,8 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 :is(.sheet-park, .panel-body) .pp-tile[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: inset 0 -3px 0 var(--accent); }
 :is(.sheet-park, .panel-body) .pp-btn { border-radius: 999px; }
 :is(.sheet-park, .panel-body) .pp-btn.primary { font-size: 1rem; font-weight: 700; }
-.vword { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--chip); color: #fff; }
+/* Every verdict tag is as wide as the longest one (three characters), so a list lines up. */
+.vword { display: inline-block; box-sizing: border-box; min-width: calc(3em + 20px); margin-right: 8px; padding: 1px 9px; text-align: center; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--chip); color: #fff; }
 .vword.hi { background: var(--ans-hi); } .vword.mid { background: var(--ans-mid); } .vword.weak { background: var(--ans-weak); }
 .vword.lo { background: var(--ans-lo); } .vword.night { color: var(--text); opacity: 1; }
 #list:has(.hrow) { display: block; }

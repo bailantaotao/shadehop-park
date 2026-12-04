@@ -1,17 +1,17 @@
 :root {
   --bg: #f7f7f4; --surface: #ffffff; --text: #1d2321; --muted: #5d6763; --line: #dde1dc;
   --accent: #1f6f5c; --accent-ink: #ffffff;
-  --a: #2563c9; --hi: #0e6e50; --mid: #c08a00; --lo: #d4462f; --night: #9aa3a0; --weak: #5b8fc4;
+  --a: #2563c9; --hi: #0e6e50; --mid: #c08a00; --lo: #d4462f; --night: #9aa3a0; --weak: #5b8fc4; --wet: #465064;
   --chip: #eef1ec; --shadow: rgba(30, 40, 60, .38);
   /* Answer blocks and verdict tags: deep enough for white text (5:1 or more), the same in both themes */
-  --ans-hi: #0e6e50; --ans-mid: #8f6400; --ans-lo: #b23b27; --ans-weak: #3d6fa3;
+  --ans-hi: #0e6e50; --ans-mid: #8f6400; --ans-lo: #b23b27; --ans-weak: #3d6fa3; --ans-wet: #465064;
   --chg-fast: #d9480f; --chg-slow: #1971c2;  /* charger kinds: the same orange and blue in both themes */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121615; --surface: #1b201f; --text: #e8ece9; --muted: #9aa5a0; --line: #2d3432;
     --accent: #5cc3a6; --accent-ink: #0d1412;
-    --a: #6ea2ff; --hi: #6fdba6; --mid: #d9a520; --lo: #e25a3f; --night: #5e6764; --weak: #7fa6d6;
+    --a: #6ea2ff; --hi: #6fdba6; --mid: #d9a520; --lo: #e25a3f; --night: #5e6764; --weak: #7fa6d6; --wet: #78829a;
     --chip: #232a28; --shadow: rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
@@ -19,7 +19,7 @@
 :root[data-theme="dark"] {
   --bg: #121615; --surface: #1b201f; --text: #e8ece9; --muted: #9aa5a0; --line: #2d3432;
   --accent: #5cc3a6; --accent-ink: #0d1412;
-  --a: #6ea2ff; --hi: #6fdba6; --mid: #d9a520; --lo: #e25a3f; --night: #5e6764; --weak: #7fa6d6;
+  --a: #6ea2ff; --hi: #6fdba6; --mid: #d9a520; --lo: #e25a3f; --night: #5e6764; --weak: #7fa6d6; --wet: #78829a;
   --chip: #232a28; --shadow: rgba(0, 0, 0, .5);
   color-scheme: dark;
 }
@@ -301,8 +301,6 @@ footer p { margin: 0 0 4px; }
 .map-loading[hidden] { display: none; }
 
 /* Park page: cards ordered by what parents need first */
-.park-back { max-width: 640px; margin: 0 auto 8px; font-size: .9rem; }
-.park-back a { display: inline-flex; align-items: center; min-height: 32px; }
 /* One sheet, sections divided by a line; the answer band is the only solid colour. */
 .park { max-width: 640px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .park > .psec { margin: 0; } .psec { padding: 24px 16px 14px; border-top: 1px solid var(--line); }
@@ -471,7 +469,6 @@ button.pp-tile.busy { opacity: .6; }
    card never sits on top of the parking, toilet, shop and charger pins it asks the map to show.
    Phones keep the bottom sheet; there the stage and the panel step out of the way. */
 .map-stage, .planning-rail, .planning-tools { display: contents; }
-.park-panel { display: none; }
 .timeline-toolbar { background: var(--surface); border-bottom: 1px solid var(--line); padding: 8px 16px; }
 @media (min-width: 601px) {
   .page-map {
@@ -517,8 +514,6 @@ button.pp-tile.busy { opacity: .6; }
   .planning-tools .banner { font-size: .8rem; padding: 6px 8px; }
   .view-saved .planning-tools, .view-saved .map-workspace .controls { display: none; }
   .view-saved .map-workspace { --filter-inset: 0px; }
-  .park-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--text); }
-  .park-panel[hidden] { display: none; }
   .panel-search .search-ico {
     display: block; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none;
   }
@@ -530,8 +525,6 @@ button.pp-tile.busy { opacity: .6; }
   .pv:focus { outline: none; }
   .pv:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .pv-detail { transform: translateX(100%); opacity: 0; visibility: hidden; scroll-padding-top: var(--panel-head, 0px); }
-  .park-panel[data-view="detail"] .pv-list { transform: translateX(-22%); opacity: 0; visibility: hidden; }
-  .park-panel[data-view="detail"] .pv-detail { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
   .plist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 14px 16px 2px; }
   .plist-head h2 { margin: 0; font-size: 1.05rem; text-wrap: balance; }
   .plist-head .chips { gap: 6px; }
@@ -615,7 +608,6 @@ button.pp-tile.busy { opacity: .6; }
   .near-main { min-height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .park-panel.opening .panel-in { animation: none; }
   .panel-head { transition: none; }
   .near-mk .near-in, .near-row { transition: none; }
 }
@@ -793,7 +785,7 @@ button.pp-tile.busy { opacity: .6; }
 /* A saved park is a star on the map, in the colour of its verdict. */
 .mk-star-wrap { background: none; border: 0; }
 .mk-star { display: block; --c: var(--muted); color: var(--c); }
-.mk-star.v-hi { --c: var(--hi); } .mk-star.v-mid { --c: var(--mid); } .mk-star.v-lo { --c: var(--lo); } .mk-star.v-weak { --c: var(--weak); }
+.mk-star.v-hi { --c: var(--hi); } .mk-star.v-mid { --c: var(--mid); } .mk-star.v-lo { --c: var(--lo); } .mk-star.v-weak { --c: var(--weak); } .mk-star.v-wet { --c: var(--wet); }
 .mk-star .i { width: 100%; height: 100%; vertical-align: top; stroke: #fff; stroke-width: 1.6px; paint-order: stroke; stroke-linejoin: round;
   filter: drop-shadow(0 1px 1.5px rgba(30, 40, 60, .4)); }
 
@@ -827,13 +819,8 @@ button.pp-tile.busy { opacity: .6; }
   body.page-map .fav-toast { bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); }
   /* Tapping a park: its card eases up into the sheet; ✕ eases it out and the list comes back. */
   .sheet-park:not([hidden]), .sheet-card-head:not([hidden]), .sheet.list-in :is(.sheet-summary, .sheet-key, #list) {
-    animation: park-in var(--push) var(--ease-out) both; }
-  @keyframes park-in { from { opacity: 0; transform: translateY(14px); } }
-  .sheet.park-out :is(.sheet-park, .sheet-card-head) { animation: park-out .17s ease-in both; }
-  @keyframes park-out { to { opacity: 0; transform: translateY(10px); } }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
-  .sheet-park:not([hidden]), .sheet-card-head:not([hidden]), .sheet.list-in :is(.sheet-summary, .sheet-key, #list), .sheet.park-out :is(.sheet-park, .sheet-card-head) { animation: none; }
 }
 
 /* Nothing in view matches: the sort controls have nothing to sort. */
@@ -846,7 +833,8 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .pp-rain.soon { background: #1f6aa8; color: #fff; }
 /* "Is now a good time?": one answer, one chart with one time axis, four facts. */
 .now-answer { margin: 0 -16px 18px; padding: 18px 16px 16px; background: var(--chip); }
-.now-answer.hi, .now-answer.mid, .now-answer.lo, .now-answer.weak { color: #fff; }
+.now-answer.hi, .now-answer.mid, .now-answer.lo, .now-answer.weak, .now-answer.wet { color: #fff; }
+.now-answer.wet { background: var(--ans-wet); }
 .now-answer.hi { background: var(--ans-hi); }
 .now-answer.mid { background: var(--ans-mid); }
 .now-answer.lo { background: var(--ans-lo); }
@@ -899,6 +887,7 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .pp-answer.night { background: var(--chip); color: var(--text); opacity: 1; }
 .pp-answer.weak { background: var(--ans-weak); color: #fff; }
 .pp-answer.lo { background: var(--ans-lo); color: #fff; }
+.pp-answer.wet { background: var(--ans-wet); color: #fff; }
 .pp-answer b { display: block; font-size: 1.5rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .pp-answer .link { color: inherit; font: inherit; font-weight: 700; margin-left: 6px; }
 .pp-answer { padding-block: 10px; margin-block: 0 10px; }
@@ -913,7 +902,7 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 :is(.sheet-park, .panel-body) .pp-btn.primary { font-size: 1rem; font-weight: 700; }
 /* Every verdict tag is as wide as the longest one (three characters), so a list lines up. */
 .vword { display: inline-block; box-sizing: border-box; min-width: calc(3em + 20px); margin-right: 8px; padding: 1px 9px; text-align: center; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--chip); color: #fff; }
-.vword.hi { background: var(--ans-hi); } .vword.mid { background: var(--ans-mid); } .vword.weak { background: var(--ans-weak); }
+.vword.hi { background: var(--ans-hi); } .vword.mid { background: var(--ans-mid); } .vword.weak { background: var(--ans-weak); } .vword.wet { background: var(--ans-wet); }
 .vword.lo { background: var(--ans-lo); } .vword.night { color: var(--text); opacity: 1; }
 #list:has(.hrow) { display: block; }
 .card.hrow { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; gap: 0; background: none; }
@@ -1096,3 +1085,33 @@ label.tag { border-radius: 999px; }
 .pstrip i.mid.mid, .timeline span.mid.mid, .now-legend i.mid.mid { background: color-mix(in srgb, var(--mid) 45%, var(--surface)); }
 .pstrip i.weak.weak, .timeline span.weak.weak, .now-legend i.weak.weak { background: color-mix(in srgb, var(--muted) 22%, var(--surface)); }
 .pstrip i.night.night, .timeline span.night.night { background: var(--chip); opacity: 1; }
+
+/* 雨區 (radar rain on the map): the button is a pill, the key is information so it is square. */
+.rain-ctl[hidden] { display: none; }
+#map .rain-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+#map .rain-btn[aria-pressed="true"] { background: #1f5fb8; border-color: #1f5fb8; color: #fff; }
+  display: grid; gap: 4px; padding: 7px 10px; border-radius: 6px; background: var(--surface); color: var(--text); font-size: .8rem; line-height: 1.35;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.card-open .rain-ctl { display: none; }
+
+/* Parks merged into one circle while zoomed out; coloured by the best there, with how many are that colour. */
+.mk-cl-wrap { display: flex !important; align-items: center; justify-content: center; background: none; border: 0; }
+.mk-cl { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #fff; color: #fff;
+  font-size: .9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.mk-cl.hi { background: var(--ans-hi); } .mk-cl.weak { background: var(--ans-weak); } .mk-cl.night { background: #55606e; }
+.mk-cl.mid { background: var(--ans-mid); } .mk-cl.wet { background: var(--ans-wet); }
+.mk-cl.lo { background: var(--surface); color: var(--lo); border-color: var(--lo); border-width: 2px; box-shadow: none; }
+.mk-cl.split { animation: cl-split .28s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes cl-split { from { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .mk-cl.split { animation: none; } }
+.dot.wet { background: var(--wet); }
+.k-wet { display: none; } .rain-soon .k-wet { display: inline; }
+.sheet-key .k-wet .dot { width: 10px; height: 10px; margin: 0 4px 0 8px; }
+@media (max-width: 390px) { .rain-soon .sheet-key .mk-more { display: none; } }  /* the whole row opens the legend */
+/* Short phones: beside the charger button, or the column would reach the filters. */
+@media (max-width: 600px) and (max-height: 620px) { #map .leaflet-bottom.leaflet-right .rain-ctl { margin-right: 56px; margin-bottom: -44px; } }
+.legend .rain-swatch { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .rain-swatch i { width: 12px; height: 12px; border-radius: 2px; }
+.rain-on #map .leaflet-control-attribution { white-space: normal; max-width: calc(100vw - 16px); text-align: right; }
+.leaflet-control-attribution .nowrap { white-space: nowrap; }

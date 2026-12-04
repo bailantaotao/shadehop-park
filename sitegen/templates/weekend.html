@@ -29,6 +29,7 @@
 .wk-grid .pp-tile b { font-size: 15px; font-weight: 600; }
 .wk-tag { display: inline-block; margin: 10px 0 0; padding: 3px 10px; border-radius: 6px; background: var(--chip); font-weight: 600; font-size: .9rem; }
 .wk-days { display: flex; gap: 8px; margin: 0 0 16px; }
+.wk-days[hidden] { display: none; }
 .wk-days .pbtn { flex: 1; min-height: 44px; font-weight: 700; }
 .wk-days .pbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .wk .pbtns { margin-top: 14px; }
@@ -104,14 +105,22 @@
   add("週日", (7 - dow) % 7);
   var cards = [].slice.call(document.querySelectorAll(".wk-card")), pick = 0, weather = {}, air = null, radar = null, chosen = {};
   var label = function (s) { var m = 360 + s * 30; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + (m % 60 ? "30" : "00"); };
-  function paint(card, held) {
-    var id = card.dataset.id, p = parks[id], date = days[pick].date, box = card.querySelector("[data-day]");
+  // A card's answer, rain bars and air for one of the days, as painted.
+  function dayView(card, i) {
+    var id = card.dataset.id, p = parks[id], date = days[i].date, box = card.querySelector("[data-day]");
     var row = p.slots[String(Number(date.slice(5, 7)))] || [], w = weather[box.dataset.city + box.dataset.district], best = window.ShadeHopBest(row);
     var slot = chosen[id + date] !== undefined ? chosen[id + date] : best ? best.start_slot : 8, v = row[slot], isToday = date === todayIso;
     var nowSlot = Math.floor((t.getUTCHours() * 60 + t.getUTCMinutes() - 360) / 30);
     var bars = R.day(w, date).filter(function (x) { return x.pop !== null; });
-    var ans = R.answer({ rain: p.rain, indoor: false, v: v, vd: window.ShadeHopVerdict(v, slot), t: label(slot), slot: slot, best: best, tom: null,
+    var ans = R.answer({ rain: p.rain, covered: p.covered, indoor: false, v: v, vd: window.ShadeHopVerdict(v, slot), t: label(slot), slot: slot, best: best, tom: null,
       dark: v === null || v === undefined, bars: bars, waiting: w === undefined, soon: isToday && nowSlot === slot && R.radarMm(radar, p.at, Date.now()) >= 1 });
+    // Only when 環境部 forecasts unhealthy air (101 or more) for that day.
+    var bad = ((air && air.forecast) || []).some(function (x) { return x.area === box.dataset.airArea && x.date === date && x.aqi > 100; });
+    return { id: id, p: p, date: date, box: box, row: row, w: w, slot: slot, isToday: isToday, bars: bars, ans: ans, bad: bad,
+      key: [ans.cls, ans.head, ans.sub, bars.map(function (x) { return x.from + ":" + x.pop; }).join(","), bad].join("|") };
+  }
+  function paint(card, held) {
+    var d = dayView(card, pick), id = d.id, p = d.p, date = d.date, box = d.box, row = d.row, w = d.w, slot = d.slot, isToday = d.isToday, bars = d.bars, ans = d.ans;
     var band = card.querySelector("[data-answer]");
     band.className = "pp-answer " + ans.cls;
     band.firstElementChild.textContent = ans.head;
@@ -126,17 +135,34 @@
     var share = card.querySelector("[data-share]");
     share.dataset.url = share.dataset.base + "&" + when;
     if (held) return;
-    box.querySelector("[data-dayname]").textContent = days[pick].label;
-    var note = isToday ? R.notice(radar, p.at, air) : null, ne = card.querySelector("[data-note]");
+    box.querySelector("[data-dayname]").textContent = same ? days.map(function (x) { return x.label; }).join("、") : days[pick].label;
+    var note = isToday ? R.notice(ans.soon ? null : radar, p.at, air) : null, ne = card.querySelector("[data-note]");
     ne.hidden = !note;
     if (note) { ne.textContent = note.text; ne.className = "pp-rain " + note.kind; }
-    // Only when 環境部 forecasts unhealthy air (101 or more) for that day.
-    var bad = ((air && air.forecast) || []).some(function (x) { return x.area === box.dataset.airArea && x.date === date && x.aqi > 100; });
-    var fe = card.querySelector("[data-air]");
+    var bad = d.bad, fe = card.querySelector("[data-air]");
     fe.hidden = !bad;
     if (bad) fe.textContent = days[pick].label + " 空氣可能變差（" + box.dataset.airArea + "空品區預報・環境部）";
   }
-  function show() { cards.forEach(function (c) { paint(c, false); }); }
+  // Saturday and Sunday often look the same (shade goes by the month, and a dry weekend has the same 0% bars):
+  // then there is no day to pick, and the cards say both days. When they differ, each button says what is worse.
+  var same = true;
+  function compare() {
+    var group = document.getElementById("wkDays");
+    var ready = days.length > 1 && cards.every(function (c) { var b = c.querySelector("[data-day]"); return weather[b.dataset.city + b.dataset.district] !== undefined; });
+    var views = days.map(function (d, i) { return cards.map(function (c) { return dayView(c, i); }); });
+    same = days.length < 2 || !ready || views[0].every(function (v, k) { return v.key === views[1][k].key; });
+    group.hidden = same;
+    if (same) { pick = 0; return; }
+    group.querySelectorAll("button").forEach(function (b, i) {
+      var wet = views[i].some(function (v) { return v.bars.some(function (x) { return x.pop >= R.MAY; }); });
+      var smog = views[i].some(function (v) { return v.bad; });
+      var other = views[1 - i];
+      var why = wet && !other.some(function (v) { return v.bars.some(function (x) { return x.pop >= R.MAY; }); }) ? "可能下雨"
+        : smog && !other.some(function (v) { return v.bad; }) ? "空氣較差" : "";
+      b.textContent = days[i].label + (why ? "・" + why : "");
+    });
+  }
+  function show() { compare(); cards.forEach(function (c) { paint(c, false); }); }
   // Tap or slide on the chart, or arrow keys, to pick the time: as on the map card.
   cards.forEach(function (card) {
     var pickEl = card.querySelector(".pp-pick"), hold = null;
@@ -174,7 +200,6 @@
     });
     group.appendChild(b);
   });
-  group.hidden = false;
   show();
   cards.forEach(function (card) {
     var box = card.querySelector("[data-day]"), key = box.dataset.city + box.dataset.district;

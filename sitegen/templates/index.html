@@ -140,7 +140,7 @@
   <div class="sheet-search" id="sheetSearch"></div>
   <div class="sheet-card-head" id="sheetCardHead" hidden></div>
   <div class="sheet-summary" id="sheetSummary" role="status" aria-live="polite">地圖載入中…</div>
-  <button type="button" class="sheet-key" aria-haspopup="dialog" aria-label="圖例與說明"><span class="mk-dots"><i class="dot hi"></i>適合<i class="dot mid"></i>有點曬<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩</span><span class="mk-more">說明 ›</span></button>
+  <button type="button" class="sheet-key" aria-haspopup="dialog" aria-label="圖例與說明"><span class="mk-dots"><i class="dot hi"></i>適合<i class="dot mid"></i>有點曬<i class="dot lo"></i>太曬<i class="dot a"></i>下雨可玩<span class="k-wet"><i class="dot wet"></i>快下雨</span></span><span class="mk-more">說明 ›</span></button>
 </div>
 <div class="sheet-body" id="sheetBody">
 <div class="sheet-park" id="sheetPark" hidden></div>
@@ -152,6 +152,9 @@
   <span><span class="dot lo"></span>太曬：&lt; 30%（空心小圈）</span>
   <span><span class="dot weak"></span>不太曬：8 點前、17 點後太陽低，哪座都不太曬</span>
   <span><span class="dot night"></span>日出前／日落後</span>
+  <span><span class="mk-cl hi" style="width:24px;height:24px;font-size:.75rem">8</span>縮小地圖時合併：顏色是這一帶最好的一級，數字是這一級有幾座，點一下放大</span>
+  <span><span class="rain-swatch" aria-hidden="true"><i style="background:rgba(120,180,235,0.62)"></i><i style="background:rgba(72,140,220,0.70)"></i><i style="background:rgba(38,98,190,0.76)"></i><i style="background:rgba(24,64,150,0.82)"></i><i style="background:rgba(52,30,120,0.88)"></i></span>雨區（右側雲雨按鈕）：中央氣象署雷達預估未來 1 小時雨量，越深雨越大；放大到街道時不顯示</span>
+  <span><span class="dot wet"></span>快下雨：雷達預估 1 小時內有雨，且沒有頂蓋（有頂蓋但不到七成：黃色「半遮雨」）</span>
   <span><span class="dot a"></span>藍色外框：高架或屋頂下，下雨可玩</span>
   <span><span class="dot shadow"></span>此時建物陰影（放大地圖後顯示）</span>
   <span><span class="chg fast inline"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 1.5 4 13.5h6.5L9 22.5l10-12.5h-6.6z"/></svg></span>快充站・<span class="chg slow inline"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" d="M16 7V3h-2v4h-4V3H8v4H6v7.5L9.5 18v3h5v-3l3.5-3.5V7z"/></svg></span>慢充站（地圖右上角按鈕開關）</span>

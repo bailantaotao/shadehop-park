@@ -887,11 +887,6 @@ body.list-empty :is(.listbar, #sortNote, .plist-head, #pnote, .sheet-key, #weath
 .now-src summary { padding: 10px 0; min-height: 44px; box-sizing: border-box; cursor: pointer; }
 .now-src p { margin: 0 0 8px; }
 #rainSoon { margin: 0 0 14px; }
-.wk-rain { display: flex; gap: 8px; margin: 0 0 10px; }
-.wk-rain div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 12px; border-radius: 10px; background: var(--chip); }
-.wk-rain b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.wk-rain .wet { background: color-mix(in srgb, #2f7fc4 20%, var(--surface)); }
-.wk-rain + .muted { margin: -4px 0 10px; font-size: .78rem; }
 .pp-rain.org { background: color-mix(in srgb, #e8791a 22%, var(--surface)); }
 .pp-rain.red { background: #b3261e; color: #fff; }
 

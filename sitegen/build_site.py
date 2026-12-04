@@ -380,7 +380,7 @@ def weekend_cards(parks: list[dict], month: int) -> list[dict]:
         return {
             **pick, "name": p["name"], "lat": p["location"]["lat"], "lng": p["location"]["lng"], "city": p["region"]["city"], "district": p["region"]["district"],
             "photo": photo if (ROOT / "sitegen" / photo).exists() else None,
-            "start": ((p.get("best_shade_windows") or {}).get(str(month)) or {}).get("start"),
+            "start": (best_daytime(p["shade_timetable"]["slots"][str(month)]) or {}).get("start"), "slots": p["shade_timetable"]["slots"],
             "rain": p["rain_cover"]["value"] is True, "nav": p["directions_url"],
             "toilet_m": near("toilet"), "shop_m": near("convenience_store"), "parking_m": lot.get("distance_m"),
         }
@@ -514,7 +514,8 @@ def build(out: Path = OUT) -> None:
     # Admin page (behind Cloudflare Access, docs/ADMIN.md); noindex, not in the sitemap.
     render("admin.html", "admin/index.html")
     _write_json(out / "admin" / "parks.json", admin_index(parks))
-    render("weekend.html", "weekend/index.html", weekend=weekend_cards(parks, date.today().month),
+    weekend = weekend_cards(parks, date.today().month)
+    render("weekend.html", "weekend/index.html", weekend=weekend, slots={q["id"]: q["slots"] for q in weekend},
            event=WEEKEND_EVENT, month=date.today().month)
     month = date.today().month
     areas = area_pages(parks, month)

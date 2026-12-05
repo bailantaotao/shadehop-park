@@ -54,6 +54,7 @@ https://shadehop.nookly.cloud/parks/ty-w447066447/?utm_source=ig&utm_medium=stor
 管理頁「短連結」分頁：選公園、週末頁（或留空＝首頁）、填來源、活動，產生 `https://shadehop.nookly.cloud/s/<4 碼>`。
 - `functions/s/[code].js`：查 D1 的 `short_links`，該連結點擊數 +1、記一筆 `go_click`（用它的來源與活動），
   再 302 到 `/parks/<代號>/?utm_source=…&utm_medium=…&utm_campaign=…`，打開地圖上的公園卡片。
+- 自我表明是爬蟲、預覽縮圖程式、無頭瀏覽器或指令工具的請求照樣轉址，但不計數（`isCrawler`，`/s/`、`/go/`、`/api/track` 共用；2026-12-05 起，之前的數字含爬蟲、保留不改）。偽裝成一般瀏覽器的擋不到。
 - 找不到的短碼轉到首頁；刪除短連結後，已貼出去的那條也會改連到首頁。
 - 每條短連結的點擊數顯示在「短連結」分頁；之後的進站、開公園、導航等，在「使用統計」的來源與活動表。
 

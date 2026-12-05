@@ -14,7 +14,7 @@
    visitor can only be recognised within one day. Raw rows older than KEEP_DAYS are deleted;
    daily_counts keeps the totals (see functions/api/track.js for the shared schema). */
 
-import { capUtm, counts, moved } from "../api/track.js";
+import { capUtm, fromCrawler, moved, onSite, recordCrawler } from "../api/track.js";
 
 const CHANNELS = {
   threads: "threads",
@@ -62,7 +62,8 @@ async function sha256(text) {
 
 export async function record(env, request, rawSource, rawCampaign) {
   const db = env.ANALYTICS || env.REPORTS;
-  if (!db || !env.REPORT_SALT || !counts(request)) return;
+  if (!db || !env.REPORT_SALT || !onSite(request)) return;
+  if (fromCrawler(request)) return recordCrawler(db, "go_click", rawSource, rawCampaign);
   await init(db);
   const now = new Date();
   const day = taipeiDay(now);

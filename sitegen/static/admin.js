@@ -232,6 +232,14 @@
       var e = u.ev[r.event] || (u.ev[r.event] = { total: 0, visitors: 0 });
       e.total += r.total; e.visitors += r.visitors;
     });
+    // Crawlers and link-preview fetchers, counted apart: their link clicks get a column next to people's.
+    (d.crawler_counts || []).forEach(function (r) {
+      if (r.event !== "go_click" || !r.source) return;
+      var k = r.source + "\u0000" + (r.campaign || "");
+      var u = byUtm[k] || (byUtm[k] = { source: r.source, campaign: r.campaign || "", ev: {} });
+      var e = u.ev.crawler || (u.ev.crawler = { total: 0 });
+      e.total += r.total;
+    });
     var days = Object.keys(byDay).sort().reverse();
     var html = '<section class="pcard"><h2 class="ptitle">每日事件（次數／不重複訪客）</h2>';
     html += days.length ? table(["日期"].concat(ORDER.map(function (e) { return NAMES[e]; })), days.map(function (day) {
@@ -241,14 +249,14 @@
     var utm = Object.keys(byUtm).map(function (k) { return byUtm[k]; });
     var weight = function (u) { var l = u.ev.landing, g = u.ev.go_click; return (l ? l.total : 0) + (g ? g.total : 0); };
     utm.sort(function (a, b) { return weight(b) - weight(a) || a.source.localeCompare(b.source); });
-    var UTM_COLS = ["go_click", "landing", "park_open", "navigate_click", "fav_add", "share_click", "detail_click", "review_click"];
+    var UTM_COLS = ["go_click", "crawler", "landing", "park_open", "navigate_click", "fav_add", "share_click", "detail_click", "review_click"];
     var cell = function (u, e) { var c = u.ev[e]; return c ? c.total + (e === "landing" || e === "go_click" ? " / " + c.visitors : "") : "–"; };
     html += '<section class="pcard"><h2 class="ptitle">來源與活動（UTM）</h2>' + (utm.length ?
-      table(["來源／活動"].concat(UTM_COLS.map(function (e) { return e === "go_click" ? "連結點擊" : NAMES[e]; })), utm.map(function (u) {
+      table(["來源／活動"].concat(UTM_COLS.map(function (e) { return e === "go_click" ? "連結點擊" : e === "crawler" ? "爬蟲點擊" : NAMES[e]; })), utm.map(function (u) {
         return [esc(u.source) + '<span class="muted">／' + esc(u.campaign || "–") + "</span>"].concat(UTM_COLS.map(function (e) { return cell(u, e); }));
       }))
       : "<p>這段期間沒有帶來源的造訪。</p>") +
-      '<p class="small muted">「連結點擊」是 /go/ 連結在伺服器記到的點擊；進站與連結點擊顯示「次數 / 不重複訪客」。之後的開公園、導航等，是同一次瀏覽帶著這個來源發生的。站內分享按鈕的連結記為 share／park_share；從其他網站點進來、沒帶 UTM 的，來源是那個網站的網域。</p></section>';
+      '<p class="small muted">「連結點擊」是 /go/ 和短網址在伺服器記到的真人點擊，爬蟲和貼文縮圖程式另記在「爬蟲點擊」（2026-12-05 起；更早的「連結點擊」兩種混在一起）；進站與連結點擊顯示「次數 / 不重複訪客」。之後的開公園、導航等，是同一次瀏覽帶著這個來源發生的。站內分享按鈕的連結記為 share／park_share；從其他網站點進來、沒帶 UTM 的，來源是那個網站的網域。</p></section>';
     var tp = d.top_navigate_parks_7d || [];
     html += '<section class="pcard"><h2 class="ptitle">近 7 天最常被導航的公園</h2>' + (tp.length ?
       table(["公園", "點擊"], tp.map(function (p) {
@@ -471,7 +479,7 @@
   function loadLinks() {
     fillParkList();
     api("links").then(function (j) {
-      $("#lkList").innerHTML = j.links.length ? '<table class="adm-tbl"><thead><tr><th>短網址</th><th>連到</th><th>來源／活動</th><th class="num">點擊</th><th>建立</th><th></th></tr></thead><tbody>' +
+      $("#lkList").innerHTML = j.links.length ? '<table class="adm-tbl"><thead><tr><th>短網址</th><th>連到</th><th>來源／活動</th><th class="num">真人點擊</th><th class="num">爬蟲</th><th>建立</th><th></th></tr></thead><tbody>' +
         j.links.map(function (l) {
           var p = byId[l.park_id], u = shortUrl(l.code);
           return '<tr><td><a href="' + esc(u) + '" target="_blank" rel="noopener">/s/' + esc(l.code) + '</a> <button type="button" class="btn ghost" data-lkcopy="' + esc(u) + '">複製</button>' +
@@ -479,7 +487,7 @@
             (l.park_id === "weekend" ? '<a href="' + root + 'weekend/" target="_blank" rel="noopener">週末頁</a>' :
              l.park_id ? '<a href="' + root + "parks/" + esc(l.park_id) + '/?view=detail" target="_blank" rel="noopener">' + esc(p ? p[1] : l.park_id) + "</a>" : "首頁") +
             "</td><td>" + esc(l.source) + '<span class="muted">／' + esc(l.campaign || "–") + (l.medium && l.medium !== "social" ? "・" + esc(l.medium) : "") + "</span></td>" +
-            '<td class="num">' + l.clicks + "</td><td>" + esc(when(l.created_at)) + "<div class=\"small muted\">" + esc(l.created_by) + "</div></td>" +
+            '<td class="num">' + l.clicks + '</td><td class="num">' + l.bot_clicks + "</td><td>" + esc(when(l.created_at)) + "<div class=\"small muted\">" + esc(l.created_by) + "</div></td>" +
             '<td><button type="button" class="btn warn" data-lkdel="' + esc(l.code) + '">刪除</button></td></tr>';
         }).join("") + "</tbody></table>" : '<p class="small muted">還沒有。</p>';
     }).catch(function (e) { msg(e.message, true); });

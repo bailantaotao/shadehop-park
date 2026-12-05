@@ -63,7 +63,13 @@ async function init(db) {
 // so *.pages.dev and preview addresses must not be a way around it.
 export const SITE_HOST = "shadehop.nookly.cloud";
 export const OLD_HOST = "shadehop-park.pages.dev";
-export const counts = (request) => [SITE_HOST, "localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
+// Programs that say they are programs: link-preview fetchers (Threads and Facebook, Slack, LINE, iMessage...),
+// search crawlers, headless browsers and scripts. They are redirected and served as usual, only not counted.
+// In-app browsers of those apps are people and do not match. ("cubot" is a phone brand.)
+const CRAWLER = /(?<!cu)bot\b|bot[\/-]|crawl|spider|slurp|externalhit|externalagent|imgproxy|externalfetcher|facebookcatalog|preview|^whatsapp\/|headless|lighthouse|inspectiontool|mediapartners|^curl\/|^wget\/|python-|go-http|okhttp|node-fetch|axios\//i;
+export const isCrawler = (ua) => !ua || CRAWLER.test(ua);
+export const counts = (request) => [SITE_HOST, "localhost", "127.0.0.1"].includes(new URL(request.url).hostname)
+  && !isCrawler(request.headers.get("user-agent"));
 
 // A /go/ or /s/ link shared with the old address: send it to the same path here, where it is counted.
 export function moved(request) {

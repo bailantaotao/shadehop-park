@@ -1,6 +1,6 @@
 /* Short links for social posts (the gate is ./_middleware.js).
 
-   GET    /admin/api/links   -> {"links": [{code, park_id, source, medium, campaign, note, clicks, created_by, created_at}]}
+   GET    /admin/api/links   -> {"links": [{code, park_id, source, medium, campaign, note, clicks, bot_clicks, created_by, created_at}]}
    POST   /admin/api/links   {"park_id" ("" = home page, "weekend" = /weekend/), "source", "medium", "campaign", "note"} -> {"code"}
    DELETE /admin/api/links   {"code"}
 

@@ -54,10 +54,12 @@ export async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS short_links (
       code TEXT PRIMARY KEY, park_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL, medium TEXT NOT NULL DEFAULT '',
       campaign TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', clicks INTEGER NOT NULL DEFAULT 0,
-      created_by TEXT NOT NULL, created_at TEXT NOT NULL)`),
+      created_by TEXT NOT NULL, created_at TEXT NOT NULL, bot_clicks INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS admin_log (
       at TEXT NOT NULL, email TEXT NOT NULL, park_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`),
   ]);
+  // short_links made before crawlers were counted apart have no bot_clicks column.
+  try { await db.prepare("ALTER TABLE short_links ADD COLUMN bot_clicks INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   const { n } = await db.prepare("SELECT COUNT(*) AS n FROM equipment_options").first();
   if (!n) {
     await db.batch(EQUIPMENT.map((e, i) => db.prepare("INSERT OR IGNORE INTO equipment_options (name, sort) VALUES (?, ?)").bind(e, i)));

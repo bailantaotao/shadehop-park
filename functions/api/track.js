@@ -53,6 +53,10 @@ async function init(db) {
       campaign TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0,
       visitors INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (day, event, source, campaign))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS crawler_counts (
+      day TEXT NOT NULL, event TEXT NOT NULL, source TEXT NOT NULL DEFAULT '',
+      campaign TEXT NOT NULL DEFAULT '', total INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (day, event, source, campaign))`),
   ]);
   // Tables created by Phase 1 have no detail column yet.
   try { await db.prepare("ALTER TABLE events ADD COLUMN detail TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* already there */ }
@@ -64,12 +68,25 @@ async function init(db) {
 export const SITE_HOST = "shadehop.nookly.cloud";
 export const OLD_HOST = "shadehop-park.pages.dev";
 // Programs that say they are programs: link-preview fetchers (Threads and Facebook, Slack, LINE, iMessage...),
-// search crawlers, headless browsers and scripts. They are redirected and served as usual, only not counted.
+// search crawlers, headless browsers and scripts. They are redirected and served as usual, and counted apart
+// (crawler_counts, short_links.bot_clicks) so every other number stays real traffic.
 // In-app browsers of those apps are people and do not match. ("cubot" is a phone brand.)
 const CRAWLER = /(?<!cu)bot\b|bot[\/-]|crawl|spider|slurp|externalhit|externalagent|imgproxy|externalfetcher|facebookcatalog|preview|^whatsapp\/|headless|lighthouse|inspectiontool|mediapartners|^curl\/|^wget\/|python-|go-http|okhttp|node-fetch|axios\//i;
 export const isCrawler = (ua) => !ua || CRAWLER.test(ua);
-export const counts = (request) => [SITE_HOST, "localhost", "127.0.0.1"].includes(new URL(request.url).hostname)
-  && !isCrawler(request.headers.get("user-agent"));
+export const onSite = (request) => [SITE_HOST, "localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
+export const fromCrawler = (request) => isCrawler(request.headers.get("user-agent"));
+
+// A crawler's hit: one daily total, no row, no visitor. Capped like capUtm, on its own table.
+export async function recordCrawler(db, event, source, campaign) {
+  await init(db);
+  const day = taipeiDay();
+  const r = await db.prepare(`SELECT COUNT(DISTINCT source || '|' || campaign) AS n,
+      MAX(source = ? AND campaign = ?) AS known FROM crawler_counts WHERE day = ?`).bind(source, campaign, day).first();
+  if (!r.known && r.n >= DAILY_PAIRS_MAX) [source, campaign] = ["other", ""];
+  await db.prepare(`INSERT INTO crawler_counts (day, event, source, campaign, total) VALUES (?, ?, ?, ?, 1)
+                    ON CONFLICT (day, event, source, campaign) DO UPDATE SET total = total + 1`)
+    .bind(day, event, source, campaign).run();
+}
 
 // A /go/ or /s/ link shared with the old address: send it to the same path here, where it is counted.
 export function moved(request) {
@@ -94,7 +111,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 export async function onRequestPost({ request, env }) {
   const db = env.ANALYTICS || env.REPORTS;
-  if (!db || !env.REPORT_SALT || !counts(request)) return new Response(null, { status: 204 });
+  if (!db || !env.REPORT_SALT || !onSite(request)) return new Response(null, { status: 204 });
   let body;
   try { body = await request.json(); } catch (e) { return new Response(null, { status: 400 }); }
   const event = clean(body.event);
@@ -103,6 +120,10 @@ export async function onRequestPost({ request, env }) {
   const rawCampaign = clean(body.campaign);
   const parkId = PARK_ID.test(String(body.park_id || "")) ? String(body.park_id) : "";
   const detail = clean(body.detail);
+  if (fromCrawler(request)) {
+    await recordCrawler(db, event, rawSource, rawCampaign);
+    return new Response(null, { status: 204 });
+  }
 
   await init(db);
   const now = new Date();
@@ -147,5 +168,9 @@ export async function summary(db, daysParam) {
      WHERE event = 'navigate_click' AND park_id != '' AND day >= ?
      GROUP BY park_id ORDER BY clicks DESC LIMIT 20`
   ).bind(taipeiDay(new Date(Date.now() - 6 * 86400000))).all();
-  return { generated_at: new Date().toISOString(), since, daily_counts: daily.results, top_navigate_parks_7d: topParks.results };
+  const crawlers = await db.prepare(
+    "SELECT day, event, source, campaign, total FROM crawler_counts WHERE day >= ? ORDER BY day DESC, total DESC"
+  ).bind(since).all();
+  return { generated_at: new Date().toISOString(), since, daily_counts: daily.results, crawler_counts: crawlers.results,
+    top_navigate_parks_7d: topParks.results };
 }
